@@ -15,6 +15,17 @@ function pose(fighter) {
     const bone = fighter.getObjectByName(name);
     if (bone?.isBone) joints[name] = {bone, rest:bone.quaternion.clone()};
   }
+  // The supplied rig stops at the spine. Bend the lower leg mesh in bind space.
+  let legs;fighter.traverse(o=>{if(o.isMesh&&o.name.includes('0204'))legs=o;});
+  const stride={value:0},original=legs?.material;
+  if(original){
+    legs.material=original.clone();
+    legs.material.onBeforeCompile=shader=>{
+      shader.uniforms.stride=stride;
+      shader.vertexShader='uniform float stride;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+       '#include <begin_vertex>\n float foot=1.-smoothstep(.0,.81,position.y); transformed.z+=stride*foot*sign(position.x)*.18; transformed.y+=stride*foot*.08;');
+    };
+  }
   const dir = new T.Vector3(), axis = new T.Vector3(), parentQ = new T.Quaternion();
   const worldQ = new T.Quaternion(), delta = new T.Quaternion();
   function aim(name, x,y,z, weight) {
@@ -30,11 +41,13 @@ function pose(fighter) {
   }
   function update(p,k) {
     for (const {bone,rest} of Object.values(joints)) bone.quaternion.copy(rest);
+    stride.value=k===2?hold(p,0,.26,.78,1):0;
     if (p<0) return;
     const t=p*durations[k];
     const cast=k===0?hold(t,70,350,1290,1890):k===1?hold(t,0,840,1250,2110):hold(t,0,680,3810,4680);
     const thrust=k===0?hold(t,960,1160,1240,1510):0;
     const release=k===2?ease(t,790,1360):0;
+    if(k===2&&joints.Spine)joints.Spine.bone.rotateY(.18*hold(t,0,620,830,1380)-.14*hold(t,3490,3780,3900,4660));
     if(joints.Spine) joints.Spine.bone.rotateX(-.12*cast+.29*thrust);
     if(joints.Head) joints.Head.bone.rotateX((k===1?.22:.08)*cast-.28*release*cast);
     if(k===0) {
@@ -45,7 +58,7 @@ function pose(fighter) {
       aim(side+'ForeArm',sign*(k===1?.50:-.90),k===1?.72:.60+release,.55,cast);
     }
   }
-  return {update,dispose:()=>update(-1,0),inspect:()=>({rigged:!!joints.RightArm,joints:Object.keys(joints)})};
+  return {update,dispose(){update(-1,0);if(original){legs.material.dispose();legs.material=original}},inspect:()=>({rigged:!!joints.RightArm,joints:Object.keys(joints)})};
 }
 function create(scene,slot,target,k) {
   const T=THREE, v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -80,7 +93,7 @@ function create(scene,slot,target,k) {
     };
   }
   const field=pressure(k===1?3:2);
-  let rod,dust,core,rocks,burst;
+  let rod,dust,core,rocks,burst,cloud,cracks;
   const shards=[];
   if(k===0) rod=mesh(new T.CylinderBufferGeometry(.013,.032,.84,8),solid(0x161321));
   if(k===1) {
@@ -88,22 +101,34 @@ function create(scene,slot,target,k) {
     dust.rotation.x=-Math.PI/2;
   }
   if(k===2) {
-    core=mesh(new T.IcosahedronBufferGeometry(1,2),solid(0x100d19));
-    const geometry=new T.IcosahedronBufferGeometry(1,0),material=solid(0xffffff);
+    cloud=window.ArenaCuts?.cloud(root,center,false);
+    core=mesh(new T.IcosahedronBufferGeometry(1,2),new T.MeshBasicMaterial({color:0x07050a}));
+    const geometry=new T.DodecahedronBufferGeometry(1,0),material=solid(0xffffff);
+    const count=window.innerWidth<700?144:240;
     owned.add(geometry);owned.add(material);
-    rocks=new T.InstancedMesh(geometry,material,32);rocks.frustumCulled=false;root.add(rocks);
-    for(let i=0;i<32;i++){
-      const a=i*2.399963, y=1-2*(i+.5)/32, r=Math.sqrt(1-y*y);
-      shards.push({a, end:v(r*Math.cos(a),y,r*Math.sin(a)), span:1.15+(i%7)*.22,size:.40+(i%5)*.060});
-      rocks.setColorAt(i,new T.Color([0x58493d,0x7d6857,0x433b3b,0x6a5b50,0x8d8070][i%5]));
+    rocks=new T.InstancedMesh(geometry,material,count);rocks.frustumCulled=false;root.add(rocks);
+    const lines=[];
+    for(let i=0;i<count;i++){
+      const a=i*2.399963,y=1-2*(i+.5)/count,r=Math.sqrt(1-y*y);
+      const layer=i%4===0?.83:1.42,delay=(i%17)*58+(layer>1?340:0);
+      shards.push({a,end:v(r*Math.cos(a),y,r*Math.sin(a)),span:1.1+(i%13)*.23,
+        size:(.235+(i%5)*.064)*(count===144?1.17:1),layer,delay});
+      rocks.setColorAt(i,new T.Color([0x423329,0x82634d,0x282127,0x514134,0x968672][i%5]));
+      if(i<18)for(let j=0;j<7;j++){
+        const point=k=>[Math.cos(a+.065*Math.sin(k*5+i))*k*.52,0,Math.sin(a+.065*Math.sin(k*5+i))*k*.52];
+        lines.push(...point(j),...point(j+1));
+      }
     }
+    const geo=new T.BufferGeometry(),ink=new T.LineBasicMaterial({color:0x35271e,transparent:true});
+    geo.setAttribute('position',new T.Float32BufferAttribute(lines,3));owned.add(geo);owned.add(ink);
+    cracks=new T.LineSegments(geo,ink);root.add(cracks);
     burst=pressure(3);
   }
   let hit=false,disposed=false,elapsedMs=0;
   function motion(victim,t,out) {
     out.set(0,0,0);
     if(victim===slot && k===2)out.y=.52*hold(t,0,820,4000,4730);
-    if(!victims.includes(victim))return;
+    if(t>=durations[k]||!victims.includes(victim))return;
     if(k===0){
       const pull=hold(t,370,990,1160,1690);
       out.subVectors(contact,victim.home).multiplyScalar(pull);
@@ -111,10 +136,22 @@ function create(scene,slot,target,k) {
     }else if(k===1){
       out.subVectors(victim.home,source).normalize().multiplyScalar(.63*hold(t,1040,1240,1330,1920));
       out.y=.19*hold(t,1040,1240,1330,1690);
+    }else{
+      const i=victims.indexOf(victim),lift=ease(t,1490+i*105,3610+i*38);
+      const fall=Math.min(1,Math.max(0,(t-3780)/810)),pull=lift*(1-ease(t,3780,4590));
+      out.subVectors(center,victim.home).multiplyScalar(.79*pull);
+      const a=i*2.4+lift*1.2;
+      out.x+=Math.cos(a)*1.14*pull;out.z+=(1.21+Math.sin(a)*.53)*pull;
+      out.y=lift*(2.19+.28*Math.sin(a))*(1-fall*fall)+.37*Math.sin(fall*Math.PI);
     }
   }
   function update(t,ground){
     if(disposed)return false;
+    if(k===2){
+      if(elapsedMs<820&&t>=820)window.ArenaCuts?.cue(1800,90,.24,.63);
+      if(elapsedMs<1510&&t>=1510)window.ArenaCuts?.cue(95,520,.4,.99);
+      if(elapsedMs<3780&&t>=3780)window.ArenaCuts?.cue(2200,48,.62,.96);
+    }
     elapsedMs=t;
     if(!hit&&t>=impactTimes[k]){hit=true;const impact=slot.onImpact;slot.onImpact=null;impact?.();}
     if(t>=durations[k]){dispose();return false;}
@@ -138,6 +175,10 @@ function create(scene,slot,target,k) {
       dust.material.opacity=.4*hold(t,850,995,1100,1640);
     }else{
       if(leftBone)hand.lerp(leftBone.getWorldPosition(left),.5);
+      cloud?.update(t,ground);
+      cracks.position.copy(center).setY(ground+.025);
+      cracks.scale.setScalar(ease(t,1250,2130));cracks.material.opacity=.84*(1-ease(t,4120,4770));
+      t=window.ArenaCuts?.slow(t,3780)??t;
       const fly=ease(t,820,1600),compress=ease(t,3470,3780),blast=ease(t,3780,4440);
       const impulse=1-Math.pow(1-Math.min(1,Math.max(0,(t-3780)/660)),2.8);
       temp.copy(center);temp.y=ground+4.65;
@@ -146,21 +187,22 @@ function create(scene,slot,target,k) {
       field(core.position,.20+.20*fly,hold(t,140,480,2100,2660));
       rocks.visible=t>=1410&&t<4450;
       for(let i=0;rocks.visible&&i<shards.length;i++){
-        const {a,end,span,size}=shards[i], rise=ease(t,1410+(i%8)*76,2810+(i%8)*78);
-        const angle=a+rise*2.75, radius=span*(1-rise);
-        dummy.position.copy(temp).addScaledVector(end,1.08*(1-.47*compress)+impulse*span*1.55);
+        const {a,end,span,size,layer,delay}=shards[i],rise=ease(t,1320+delay,2210+delay);
+        const angle=a+rise*1.55, radius=span*(1-rise);
+        dummy.position.copy(temp).addScaledVector(end,layer*(1-.32*compress)+impulse*span*1.22);
         dummy.position.x+=Math.cos(angle)*radius;dummy.position.z+=Math.sin(angle)*radius;
-        dummy.position.y=ground+(dummy.position.y-ground)*rise-.85*blast*blast;
-        dummy.rotation.set(a+.9*rise+blast*2,a*2+rise,a*.5);
-        const scale=size*ease(t,1410+(i%8)*76,1650+(i%8)*76)*(1-.36*compress)*(1-blast);
-        dummy.scale.set(scale*1.27,scale,scale*.88);dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix);
+        dummy.position.y=ground+(dummy.position.y-ground)*rise-4.9*blast*blast;
+        dummy.position.y=Math.max(ground+.05,dummy.position.y);
+        dummy.rotation.set(a+2.9*rise+blast*2,a*2+rise,a*.5+rise);
+        const scale=size*(.44+.56*rise)*ease(t,1250+delay,1470+delay)*(1-.25*compress)*(1-blast*blast);
+        dummy.scale.set(scale*1.37,scale*(.48+.12*(i%5)),scale*.94);dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix);
       }
       rocks.instanceMatrix.needsUpdate=true;
       burst(temp,.35+impulse*(reach*.52+2.2),t>=3780?1-blast:0);
     }
     return true;
   }
-  function dispose(){if(disposed)return;disposed=true;scene.remove(root);rocks?.dispose?.();for(const res of owned)res.dispose();slot.onImpact=null;}
+  function dispose(){if(disposed)return;disposed=true;scene.remove(root);cloud?.dispose();rocks?.dispose?.();for(const res of owned)res.dispose();slot.onImpact=null;}
   return {motion,update,dispose,inspect:()=>({id:'pain',kind:root.name,ultimate:k===2?root.name:undefined,technique:k,elapsedMs,hit,victims:victims.length})};
 }
 let fallback=null;
