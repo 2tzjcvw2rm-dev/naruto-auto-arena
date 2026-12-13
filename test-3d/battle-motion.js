@@ -68,14 +68,21 @@ function mount(f,id,index){
      aim(f,arm,fore,-.13,-.78+.86*reach,.26+.74*reach,.94*reach);
      aim(f,fore,hand,.09,.1,1,reach);
     }
-    if(id==='sasuke'&&k===2&&s<0 || id==='madara'&&k>0){
+    if(id==='sasuke'&&k===2&&s<0){
+     const lift=E(p,.09,.33)*(1-E(p,.77,.94)),cut=E(p,.54,.65);
+     aim(f,arm,fore,-.19,1-1.54*cut,.19+.65*cut,lift);
+     aim(f,fore,hand,.12,1-1.36*cut,.08+.92*cut,lift);
+     hand.rotateX(-.43*lift*cut);
+    }
+    if(id==='madara'&&k>0){
      const lift=E(p,.27,.44)*(1-E(p,.75,.95));
      aim(f,arm,fore,s*.4,.82-1.13*push,.55,lift);
      aim(f,fore,hand,-s*.17,.94-.81*push,.36+.6*push,lift);
     }
     if(id==='itachi'&&k===1&&s<0 || id==='kakashi'&&k===1){
      const spread=E(p,.32,.49)*(1-E(p,.67,.91));
-     aim(f,arm,fore,s*(.17+.67*push),-.24,.78,spread);
+     const launch=id==='kakashi'?E(p,.35,.46)*(1-E(p,.52,.67)):0;
+     aim(f,arm,fore,s*(.17+.67*push-.6*launch),-.24+.36*launch,.78,spread);
      aim(f,fore,hand,s*.28,.21,1,spread);
     }
     arm.rotateZ(s*(.019*breath+.14*flinch));

@@ -5,6 +5,7 @@ for(const page of ['index.html','test-3d/index.html']){
  const c={console};c.window=c;vm.createContext(c);
  const run=source=>vm.runInContext(source,c);
  run(fs.readFileSync('test-3d/vendor/three.min.js','utf8'));
+ run(fs.readFileSync('test-3d/dragon-effects.js','utf8'));
  run(fs.readFileSync('test-3d/sasuke-combat.js','utf8'));
  const html=fs.readFileSync(page,'utf8');
  assert(html.includes('sasuke-combat.js?v=20261213-motion1'),page+': missing module');

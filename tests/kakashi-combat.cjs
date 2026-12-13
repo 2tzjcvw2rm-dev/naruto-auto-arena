@@ -6,6 +6,7 @@ for(const page of ['index.html','test-3d/index.html']){
  const run=source=>vm.runInContext(source,c);
  run(fs.readFileSync('test-3d/vendor/three.min.js','utf8'));
  run(fs.readFileSync('test-3d/battle-pose.js','utf8'));
+ run(fs.readFileSync('test-3d/dragon-effects.js','utf8'));
  run(fs.readFileSync('test-3d/kakashi-combat.js','utf8'));
  run('function instantiateHero(o){return o.clone(true)}');
  const html=fs.readFileSync(page,'utf8');

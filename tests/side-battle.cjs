@@ -17,7 +17,7 @@ assert.equal(new Set(available.foes).size,5);
 assert(html.includes("const previousTeam="),'Unavailable old team slots must be migrated');
 
 run(html.slice(html.indexOf('function normalizedFighter('),html.indexOf('function openModelPreview(')));
-load('test-3d/pain-combat.js');load('test-3d/konan-combat.js');load('test-3d/madara-susanoo.js');load('test-3d/madara-combat.js');load('test-3d/kakashi-combat.js');load('test-3d/naruto-combat.js');load('test-3d/sasuke-combat.js');load('test-3d/sasuke-profile.js');load('test-3d/combat-profile.js');
+load('test-3d/dragon-effects.js');load('test-3d/pain-combat.js');load('test-3d/konan-combat.js');load('test-3d/madara-susanoo.js');load('test-3d/madara-combat.js');load('test-3d/kakashi-combat.js');load('test-3d/naruto-combat.js');load('test-3d/sasuke-combat.js');load('test-3d/sasuke-profile.js');load('test-3d/combat-profile.js');
 run(html.slice(html.indexOf('const skills='),html.indexOf('const jutsuVisuals=')));
 run(html.slice(html.indexOf('const jutsuVisuals='),html.indexOf('function ',html.indexOf('const jutsuVisuals='))));
 run(`let arena3d=null,arenaUnavailable=false,paused=false;
@@ -26,7 +26,7 @@ const s={formation:{}};let allies=[],foes=[];let nextFrame;
 function requestAnimationFrame(fn){nextFrame=fn}
 const units=new Map();let viewport={width:390,height:440};
 function unit(){const flags=new Set();return {isConnected:true,style:{setProperty(){}},classList:{add(x){flags.add(x)},contains(x){return flags.has(x)}}}}
-const host={appendChild(){},parentElement:{classList:{add(){}}},getBoundingClientRect:()=>viewport};
+const host={appendChild(){},parentElement:{classList:{add(){},toggle(){}}},getBoundingClientRect:()=>viewport};
 function el(id){if(id==='battle3d')return host;if(!units.has(id))units.set(id,unit());return units.get(id)}
 function bindBattleImages(){throw Error('Unexpected fallback')};function showBattleImage(){throw Error('Model failed')};
 THREE.WebGLRenderer=class {constructor(){this.domElement={}} setPixelRatio(){} setSize(){} getDrawingBufferSize(v){return v.set(viewport.width,viewport.height)} getRenderTarget(){return null} setRenderTarget(){} setViewport(){} render(scene,camera){scene.updateMatrixWorld(true);camera.updateMatrixWorld(true)}};

@@ -74,7 +74,7 @@ function initArena3d(){
       if(active.id==='madara'&&technique===0)active.targets=slots.filter(x=>x.side===targetSide&&!x.unit.classList.contains('down')&&!x.combatant?.kamuiUntilRound);
       const susanoo=active.id==='madara'&&technique===2;
       const duration=active.id==='pain'?PainCombat.durations[technique]:active.id==='konan'?KonanCombat.durations[technique]:active.id==='madara'?MadaraCombat.durations[technique]:active.id==='kakashi'?KakashiCombat.durations[technique]:active.id==='naruto'?NarutoCombat.durations[technique]:active.id==='sasuke'?SasukeCombat.durations[technique]:susanoo||(active.id==='itachi'&&technique===2)?2300:1400;
-      if(technique===2&&active.id!=='pain'&&active.id!=='konan')window.BattleCinematics?.start({
+      if(technique===2&&active.id!=='sasuke'&&active.id!=='pain'&&active.id!=='konan')window.BattleCinematics?.start({
         id:active.id,side,label:(skills[active.id]||[])[2],now:effectClock,duration
       });
       const visual=(jutsuVisuals[active.id]||jutsuVisuals.naruto)[technique];
@@ -239,6 +239,15 @@ function initArena3d(){
       const ms=effectClock-tendo.effectAt,ease=THREE.MathUtils.smoothstep;
       camera.zoom*=1-.17*ease(ms,640,1440)*(1-ease(ms,4030,4720));
       camera.zoom+=.017*Math.sin((ms-3780)*.045)*ease(ms,3780,3800)*(1-ease(ms,3810,4030));
+    }
+    const storm=slots.find(x=>x.id==='sasuke'&&x.technique===2&&x.effect);
+    const dragon=storm||slots.find(x=>x.id==='kakashi'&&x.technique===1&&x.effect);
+    const dragonAge=dragon?effectClock-dragon.effectAt:0;
+    host.parentElement.classList.toggle('dragon-flight',!!dragon&&dragonAge>680&&dragonAge<(storm?2990:2490));
+    if(storm){
+      if(width>height)camera.zoom*=1-.24*THREE.MathUtils.smoothstep(dragonAge,150,890)*(1-THREE.MathUtils.smoothstep(dragonAge,2120,2790));
+      const age=effectClock-storm.effectAt-SasukeCombat.impactTimes[2];
+      if(age>=0&&age<285)camera.zoom+=.026*Math.sin(age*.096)*(1-age/285);
     }
     camera.updateProjectionMatrix();
     renderer.setRenderTarget(null);renderer.setViewport(0,0,width,height);renderer.render(scene,camera);
