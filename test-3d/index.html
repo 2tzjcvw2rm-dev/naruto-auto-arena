@@ -798,7 +798,6 @@ try{s=JSON.parse(localStorage.getItem(saveKey)||(testBuild&&localStorage.getItem
 s=Object.assign({coins:0,level:1,wave:1,damage:12,speed:10,maxHp:100,critChance:5,critDamage:150},s||{});
 s.critChance=Number(s.critChance)||5;s.critDamage=Number(s.critDamage)||150;
 const fullRoster=[
-{id:'pain',name:'Пейн',role:'Контроль',color:'#33343e',hair:'#ec8c4d',skin:'#d6b7a3',hp:125,atk:16,spd:11},
 {id:'naruto',name:'Наруто',role:'Атака',color:'#f19b2c',hair:'#f8d13d',skin:'#f4bd8c',hp:125,atk:16,spd:12},
 {id:'sasuke',name:'Саске',role:'Урон',color:'#4e5793',hair:'#1c2232',skin:'#e7bba0',hp:105,atk:21,spd:15},
 {id:'sakura',name:'Сакура',role:'Лечение',color:'#d45d77',hair:'#f6a0b7',skin:'#f4c1aa',hp:115,atk:12,spd:11},
@@ -807,7 +806,8 @@ const fullRoster=[
 {id:'shikamaru',name:'Шикамару',role:'Контроль',color:'#697c57',hair:'#292b2c',skin:'#d9ad87',hp:120,atk:15,spd:12},
 {id:'gaara',name:'Гаара',role:'Защита',color:'#a05c44',hair:'#c95743',skin:'#f2c6a8',hp:145,atk:17,spd:9},
 {id:'madara',name:'Мадара Учиха',role:'Урон',color:'#982c42',hair:'#161821',skin:'#d7b09b',hp:150,atk:23,spd:14},
-{id:'obito',name:'Обито Учиха',role:'Контроль',color:'#383147',hair:'#1c1c24',skin:'#e0a473',hp:130,atk:19,spd:16}
+{id:'obito',name:'Обито Учиха',role:'Контроль',color:'#383147',hair:'#1c1c24',skin:'#e0a473',hp:130,atk:19,spd:16},
+{id:'pain',name:'Пейн',role:'Контроль',color:'#33343e',hair:'#ec8c4d',skin:'#d6b7a3',hp:125,atk:16,spd:11}
 ];
 const fullEnemies=[
 {id:'itachi',name:'Итачи',color:'#272b34',hair:'#16151d',skin:'#d9b7aa',hp:110,atk:16,spd:13},
