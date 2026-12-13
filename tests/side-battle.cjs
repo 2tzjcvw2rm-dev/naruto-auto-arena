@@ -10,7 +10,9 @@ const rosterStart=html.indexOf('const fullRoster='),rosterEnd=html.indexOf('func
 assert(rosterStart>=0&&rosterEnd>rosterStart,'Active roster definitions missing');
 run(html.slice(rosterStart,rosterEnd));
 const available=JSON.parse(run('JSON.stringify({team:roster.map(x=>x.id),foes:enemies.map(x=>x.id),archived:[...unavailableFighters]})'));
-assert.deepEqual(available.team,['naruto','sasuke','sakura','kakashi','hinata','madara','obito']);
+assert.deepEqual(available.team,['naruto','sasuke','sakura','kakashi','hinata',...(process.env.NARUTO_TEST_PAGE==='index.html'?['itachi']:[]),'madara','obito','pain']);
+assert.equal(run("roster.find(x=>x.id==='pain')===enemies.find(x=>x.id==='pain')"),false,'Allied Pain and enemy Pain must be distinct roster objects');
+assert.equal(run("roster.find(x=>x.id==='pain').role"),'Контроль');
 assert.deepEqual(available.foes,['itachi','pain','konan','madara','obito']);
 assert.deepEqual(available.archived,['shikamaru','gaara','kisame','deidara']);
 assert.equal(new Set(available.foes).size,5);
