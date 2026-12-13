@@ -87,7 +87,7 @@ function initArena3d(){
           sasuke: SasukeCombat,kakashi: KakashiCombat}[active.id];
         const hit=combatModule?.impactTimes?.[technique]??(active.id==='naruto'?
           [1680,1426,2664][technique]:active.id==='itachi'?active.impactMs:760);
-        if(active.layers&&active.effect){
+        if(active.layers&&active.effect&&!(technique===2&&['pain','konan'].includes(active.id))){
           const effect=active.effect,flow=ArenaMotion.flow(scene,active,duration,hit,combatModule?.comboTimes);
           const update=effect.update.bind(effect),dispose=effect.dispose.bind(effect);
           let cleaned=false;
@@ -151,7 +151,7 @@ function initArena3d(){
     // Preserve the exact x/z lanes, yaw, scale and camera. Only visually
     // place the existing fighters and their contact shadows on the GIF grass.
     visualGroundY=height>=width?-2.65:-1.1;
-    const tendo=slots.find(a=>a.id==='pain'&&a.effect&&a.combatant.curHp>0&&!a.combatant.kamuiUntilRound);
+    const fields=slots.filter(a=>(a.id==='pain'||a.id==='konan'&&a.technique===2)&&a.effect&&a.combatant.curHp>0&&!a.combatant.kamuiUntilRound);
     for(const slot of slots){
       const {unit,actor,shadow,side,home,motion}=slot;
       if(slot.returnEffect&&!slot.returnEffect.update(effectClock-slot.returnAt,visualGroundY))slot.returnEffect=null;
@@ -211,7 +211,12 @@ function initArena3d(){
       slot.layers?.pose(p,slot.technique,effectClock,hitAge);
       // Recompute footing after all rotations; shadows remain on the GIF grass.
       actor.position.y=0;bodyBounds(slot);actor.position.y=visualGroundY-bounds.min.y;
-      if(tendo?.effect){tendo.effect.motion(slot,effectClock-tendo.effectAt,painOffset);actor.position.add(painOffset);}
+      for(const caster of fields){
+        if(!caster.effect)continue;
+        caster.effect.motion(slot,effectClock-caster.effectAt,painOffset);
+        actor.position.add(painOffset);
+        if(caster!==slot&&caster.technique===2)actor.rotation.z+=direction*painOffset.y*.21;
+      }
       shadow.position.set(actor.position.x,visualGroundY+.012,actor.position.z);
       if(slot.effect&&!slot.effect.update(elapsed,visualGroundY))slot.effect=null;
       shadow.position.set(actor.position.x,visualGroundY+.012,actor.position.z);
@@ -222,14 +227,7 @@ function initArena3d(){
     const focus=slots.find(x=>x.id==='kakashi'&&x.technique===2&&x.effect);
     const focusAge=focus?(effectClock-focus.effectAt)/KakashiCombat.durations[2]:-1;
     camera.zoom=focusAge>=0?1+.10*THREE.MathUtils.smoothstep(focusAge,.04,.16)*(1-THREE.MathUtils.smoothstep(focusAge,.26,.40)):1;
-    const ocean=slots.find(x=>x.id==='konan'&&x.technique===2&&x.effect);
-    if(ocean){const ms=effectClock-ocean.effectAt;camera.zoom=1-.13*THREE.MathUtils.smoothstep(ms,650,1450)*(1-THREE.MathUtils.smoothstep(ms,2850,3550));
-      camera.zoom+=Math.sin(ms*.09)*.003*THREE.MathUtils.smoothstep(ms,2630,2660)*(1-THREE.MathUtils.smoothstep(ms,2700,2860));}
-    if(tendo?.effect&&tendo.technique===2){
-      const ms=effectClock-tendo.effectAt,ease=THREE.MathUtils.smoothstep;
-      camera.zoom*=1-.17*ease(ms,640,1440)*(1-ease(ms,4030,4720));
-      camera.zoom+=.017*Math.sin((ms-3780)*.045)*ease(ms,3780,3800)*(1-ease(ms,3810,4030));
-    }
+    const cut=fields.find(x=>x.effect&&x.technique===2);
     const storm=slots.find(x=>x.id==='sasuke'&&x.technique===2&&x.effect);
     const dragon=storm||slots.find(x=>x.id==='kakashi'&&x.technique===1&&x.effect);
     const dragonAge=dragon?effectClock-dragon.effectAt:0;
@@ -243,8 +241,9 @@ function initArena3d(){
     renderer.setRenderTarget(null);renderer.setViewport(0,0,width,height);
     const titan=slots.find(x=>x.id==='madara'&&x.technique===2&&x.effect?.camera);
     const age=titan?effectClock-titan.effectAt:0;
-    host.parentElement.classList.toggle('titan-shot',age>70&&age<4940);
-    renderer.render(scene,titan?titan.effect.camera(camera):camera);
+    const direct=cut&&!titan&&!storm&&!focus&&fields.length===1&&window.ArenaCuts;
+    host.parentElement.classList.toggle('titan-shot',age>70&&age<4940||!!direct);
+    renderer.render(scene,titan?titan.effect.camera(camera):direct?ArenaCuts.camera(camera,cut,effectClock-cut.effectAt,visualGroundY):camera);
   }
   arena3d.bind();requestAnimationFrame(draw);
 }
