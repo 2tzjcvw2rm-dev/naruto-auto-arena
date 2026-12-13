@@ -72,7 +72,8 @@ const server=http.createServer((req,res)=>{
     console.log('PASS: WebKit iPhone-size battlefield; '+state.slots+' models; Konoha ambience; '+state.size.join('x')+'; no page errors.');
     // Exercise the production battleAction path, including automatic rage selection.
     await page.evaluate(()=>{BattleTempo.cancel('round');BattleTempo.cancel('action');clearTimeout(timer);clearTimeout(actionTimer);roundInProgress=false;paused=false;document.querySelectorAll('.jutsu-fx').forEach(node=>node.remove());});
-    await page.clock.pauseAt(new Date(Date.now()+1000));
+    await page.waitForFunction(()=>arena3d.effects().length===0);
+    await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now())+1000));
     async function advance(ms){for(let left=ms;left>0;left-=100)await page.clock.fastForward(Math.min(100,left));}
     // Itachi: two natural cycles through the production 5v5 action handler.
     for(const speed of [1,2,3]){
@@ -107,46 +108,51 @@ const server=http.createServer((req,res)=>{
     }
     // Exercise the real combat handler, not an isolated simulation:
     // each fighter's own first and second turns charge the THIRD-turn ultimate.
-    const naturalCycle=await page.evaluate(()=>{
-      const madara=foes.find(u=>u.id==='madara');
-      madara.rage=0;
-      allies.forEach(u=>{u.curHp=u.maxHp=100000;});
-      const values=[];
-      for(let n=0;n<3;n++){
+    const durations=await page.evaluate(()=>MadaraCombat.durations);
+    const naturalCycle=[];
+    for(let action=0;action<3;action++){
+      const turn=await page.evaluate(action=>{
+        const madara=foes.find(u=>u.id==='madara');
+        if(!action)madara.rage=0;
+        allies.forEach(u=>{u.curHp=u.maxHp=100000;});
         battleAction(madara,foes,allies);
-        values.push({rage:madara.rage,caption:document.getElementById('battleFeed').textContent,
-          susanoo:arena3d.effects().length});
-      }
-      document.querySelectorAll('.jutsu-fx').forEach(node=>node.remove());
-      return values;
-    });
+        return {rage:madara.rage,caption:document.getElementById('battleFeed').textContent,
+          technique:arena3d.effects()[0]?.technique};
+      },action);
+      assert.equal(turn.technique,action,'Madara must actually start each move');
+      naturalCycle.push(turn);
+      if(action<2)await advance(durations[action]+100);
+    }
     assert.deepEqual(naturalCycle.map(x=>x.rage),[50,100,0],
       'Madara charges 50%, then 100%, then auto-casts and resets on the third action');
     assert(naturalCycle[0].caption.includes('АТАКА'));
     assert(naturalCycle[1].caption.includes('ТЕХНИКА'));
     assert(naturalCycle[2].caption.includes('УЛЬТА')&&naturalCycle[2].caption.includes('Сусаноо'));
-    assert.equal(naturalCycle[2].susanoo,1,'Third turn must create the 3D Susanoo');
+    assert.equal(naturalCycle[2].technique,2,'Third turn must create the 3D Susanoo');
     console.log('PASS: real Madara third-turn ultimate with 0/50/100% cycle in mobile WebKit.');
     // Continue existing Susanoo frame-by-frame rendering and disposal checks.
-    await cast();
     await advance(1200);await page.evaluate(()=>{paused=true;});
     let fx=await page.evaluate(()=>arena3d.inspect());console.log('SUSANOO',JSON.stringify(fx.effects));
     assert.equal(fx.effects.length,1,'Automatic Madara ultimate must create a 3D effect');
-    assert.equal(fx.effects[0].phase,'windup','Full skeleton must form before strike');
+    assert.equal(fx.effects[0].kind,'original-glb');
+    assert.equal(fx.effects[0].loaded,true,'The original model must load before the strike');
+    assert.equal(fx.effects[0].hit,false);
+    assert(await page.evaluate(()=>allies.every(u=>u.curHp===100000)));
     const cinema=await page.evaluate(()=>({state:BattleCinematics.inspect(),
       title:document.querySelector('.arena-cinematic-heading')?.textContent}));
     assert.equal(cinema.state?.id,'madara','Madara ultimate should activate cinematic title');
     assert(cinema.title.includes('Сусаноо'),'Correct skill name should be visible in WebKit');
     assert.equal(await page.locator('.jutsu-fx').count(),0,'No emoji overlay for Susanoo');
     await page.locator('.arena').screenshot({path:'artifacts/susanoo-forming-webkit.png'});
-    await page.evaluate(()=>{paused=false;});await advance(400);await page.evaluate(()=>{paused=true;});
-    assert.equal(await page.evaluate(()=>arena3d.effects()[0]?.phase),'strike');
+    await page.evaluate(()=>{paused=false;});await advance(2200);await page.evaluate(()=>{paused=true;});
+    assert.equal(await page.evaluate(()=>arena3d.effects()[0]?.hit),true);
+    assert(await page.evaluate(()=>allies.every(u=>u.curHp<100000)),'All five targets must take the hit');
     await page.locator('.arena').screenshot({path:'artifacts/susanoo-strike-webkit.png'});
     await page.evaluate(()=>{paused=false;});await advance(2600);
     fx=await page.evaluate(()=>arena3d.inspect());assert.equal(fx.effects.length,0,'Effect must expire');
     assert.equal(await page.evaluate(()=>BattleCinematics.inspect()),null,'Ultimate caption must expire with the effect');
     const baseline=fx.memory.geometries;
-    for(let i=0;i<8;i++){await cast();await advance(2600);}
+    for(let i=0;i<8;i++){await cast();await advance(durations[2]+100);}
     fx=await page.evaluate(()=>arena3d.inspect());
     assert.equal(fx.effects.length,0,'Repeated effects must expire');
     assert(fx.memory.geometries<=baseline+1,'Geometry leak: '+JSON.stringify({baseline,after:fx.memory}));
