@@ -58,18 +58,26 @@ function mount(figure){
   m.geometry=bake(m.geometry);m.updateMorphTargets();m.frustumCulled=false;meshes.push(m);});
  const scale=figure.scale.y;
  function blend(a,b,t){for(const m of meshes){m.morphTargetInfluences.fill(0);m.morphTargetInfluences[names.indexOf(a)]=1-t;m.morphTargetInfluences[names.indexOf(b)]+=t;}}
+ // Keep the weights normalized when blending the stride over a hand pose.
+ function stride(amount,cycle){
+  const lead=.5+.5*Math.sin(cycle);
+  for(const m of meshes){
+   const w=m.morphTargetInfluences;
+   for(let i=0;i<w.length;i++)w[i]*=1-amount;
+   w[2]+=amount*lead;w[3]+=amount*(1-lead);
+  }
+ }
  const motion=function(dt,now,active,p=-1,technique=0){
   blend('guard','guard',0);
-  if(p>=0&&technique===0){
-   if(p<.22)blend('guard','seal',smooth(p,0,.10)*(1-smooth(p,.16,.22)));
-   else if(p<.43||p>.77){const w=(.5+.5*Math.sin(now*.032));blend('runA','runB',w);}
-   else blend('guard','punch',smooth(p,.63,.70)*(1-smooth(p,.71,.77)));
-  }
-  if(p>=0&&technique===1){
-   if(p<.28)blend('guard','hold',smooth(p,.02,.18));
-   else if(p<.51)blend('runA','runB',.5+.5*Math.sin(now*.034));
-   else if(p<.76)blend('hold','punch',smooth(p,.53,.62)*(1-smooth(p,.67,.76)));
-   else blend('hold','guard',smooth(p,.76,1));
+  if(p>=0&&technique<2){
+   const orb=technique===1;
+   if(orb)blend('guard','hold',smooth(p,.02,.18)*(1-smooth(p,.76,.92)));
+   else blend('guard','seal',smooth(p,0,.10)*(1-smooth(p,.16,.24)));
+   if(p>=.51&&p<.77)blend(orb?'hold':'guard','punch',orb?
+     smooth(p,.53,.62)*(1-smooth(p,.67,.76)):smooth(p,.62,.70)*(1-smooth(p,.71,.77)));
+   const rush=orb?smooth(p,.28,.33)*(1-smooth(p,.46,.51)):smooth(p,.22,.26)*(1-smooth(p,.39,.43));
+   const retreat=smooth(p,.77,.82)*(1-smooth(p,.94,.99));
+   stride(rush+retreat,p*durations[technique]*.032);
   }
   if(p>=0&&technique===2){
    if(p<.18)blend('guard','seal',smooth(p,.01,.08)*(1-smooth(p,.13,.18)));
@@ -81,17 +89,18 @@ function mount(figure){
   figure.scale.y=scale*(1+.004*Math.sin(now*.002));figure.rotation.x=.012*Math.sin(now*.0014);figure.rotation.y=.018*Math.sin(now*.0011);
   if(p>=0&&technique===2){figure.rotation.y+=.50*smooth(p,.43,.56)-.80*smooth(p,.57,.65)+.30*smooth(p,.70,.96);figure.rotation.x+=.10*smooth(p,.58,.65)*(1-smooth(p,.70,.96));}
  };
+ motion.stride=stride;
+ const palms=names.map(name=>{const a=spec(name).arms[1];return V(.579,.999,-.006).sub(a.elbow).applyQuaternion(a.q2).add(a.joint)});
  motion.hand=out=>{
   out.set(0,0,0);const weights=meshes[0]?.morphTargetInfluences||[1];
-  for(let i=0;i<names.length;i++){if(!weights[i])continue;const a=spec(names[i]).arms[1];
-   const palm=V(.579,.999,-.006).sub(a.elbow).applyQuaternion(a.q2).add(a.joint);out.addScaledVector(palm,weights[i]);}
+  for(let i=0;i<names.length;i++){if(!weights[i])continue;out.addScaledVector(palms[i],weights[i]);}
   // Original model coordinates, through the normalizing offset and actor yaw.
   const model=figure.children[0]?.children[0];figure.updateWorldMatrix(true,true);if(model)model.localToWorld(out);else figure.localToWorld(out);return out;
  };
  motion.blend=blend;motion.dispose=()=>materials.forEach(m=>m.dispose());motion.inspect=()=>({id:'naruto',articulated:true,poses:names});
  return motion;
 }
-const durations=[2400,2300,3600];
+const durations=[2400,2300,3600],comboTimes=[1152,1416,1680];
 function createClones(scene,slot,target){
  const root=new T.Group();root.name='naruto-kage-bunshin';scene.add(root);
  const clones=[];for(let i=0;i<2;i++){
@@ -103,7 +112,7 @@ function createClones(scene,slot,target){
  const hitMat=new T.MeshBasicMaterial({color:0xfff0b5,transparent:true,opacity:1,depthWrite:false,blending:T.AdditiveBlending});
  const ringGeo=new T.TorusGeometry(1,.035,5,24),ring=new T.Mesh(ringGeo,hitMat);root.add(ring);
  let disposed=false,next=0,phase='Prepare',elapsedMs=0;
- const hits=[.48,.59,.70],direction=new T.Vector3().subVectors(target.home,slot.home).setY(0).normalize();
+ const hits=comboTimes.map(t=>t/durations[0]),direction=new T.Vector3().subVectors(target.home,slot.home).setY(0).normalize();
  function update(ms,ground){
   if(disposed)return false;elapsedMs=ms;const p=ms/2400;
   // Consume every crossed event even when a slow frame skips several hits.
@@ -117,9 +126,10 @@ function createClones(scene,slot,target){
    const end=target.home.clone().addScaledVector(direction,-.62).add(new T.Vector3(0,0,c.side*.38));
    c.actor.position.copy(start).lerp(end,advance);c.actor.position.y=slot.actor.position.y;
    c.motion(0,ms+i*95,false);
-   if(p<.43+i*.025)c.motion.blend('runA','runB',.5+.5*Math.sin(ms*.032+i*2));
-   else c.motion.blend('guard',i?'kick':'punch',smooth(p,hit-.055,hit)*(1-smooth(p,hit+.015,hit+.085)));
-   c.figure.rotation.x=p<.43?.15:0;c.figure.rotation.y=(i?-.22:.22)*Math.sin(Math.PI*smooth(p,hit-.055,hit+.08));
+   const run=smooth(p,.17,.23)*(1-smooth(p,hit-.11,hit-.052));
+   c.motion.blend('guard',i?'kick':'punch',smooth(p,hit-.055,hit)*(1-smooth(p,hit+.015,hit+.085)));
+   c.motion.stride(run,ms*.032+i*2);
+   c.figure.rotation.x=.17*run;c.figure.rotation.y=(i?-.22:.22)*Math.sin(Math.PI*smooth(p,hit-.055,hit+.08));
   }
   const spawn=p<.4,age=spawn?(p-.13)/.16:(p-.76)/.17;
   mat.opacity=.7*(1-Math.max(0,age));
@@ -214,5 +224,5 @@ function createRasenshuriken(scene,slot,target){
  function dispose(){if(disposed)return;disposed=true;scene.remove(root);clones.forEach(c=>c.motion.dispose());resources.forEach(r=>r.dispose());resources.clear();}
  return {update,dispose,inspect:()=>({id:'naruto',kind:'wind',ultimate:'rasenshuriken',technique:2,phase,elapsedMs,clones:2,blades:4,disposed})};
 }
-window.NarutoCombat={mount,names,durations,create(scene,slot,target,technique){return technique===0?createClones(scene,slot,target):technique===1?createRasengan(scene,slot,target):createRasenshuriken(scene,slot,target)}};
+window.NarutoCombat={mount,names,durations,comboTimes,create(scene,slot,target,technique){return technique===0?createClones(scene,slot,target):technique===1?createRasengan(scene,slot,target):createRasenshuriken(scene,slot,target)}};
 })();

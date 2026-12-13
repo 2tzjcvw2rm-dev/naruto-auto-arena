@@ -48,6 +48,7 @@ load('test-3d/battle-cinematics.js');
 load('test-3d/itachi-susanoo.js');
 load('test-3d/battle-visual-upgrade.js');
 load('test-3d/battle-ultimate-fx.js');
+load('test-3d/battle-motion.js');
 load('test-3d/battle-scene.js');
 let count=0,time=1000;const frame=()=>{time+=45;run(`nextFrame(${time})`)};
 for(const [w,h] of [[320,405],[390,440],[430,440],[650,440],[844,390]]){

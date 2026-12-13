@@ -4,6 +4,7 @@
 const T=window.THREE,E=T.MathUtils.smoothstep,L=T.MathUtils.lerp;
 // The first two Madara skills retain their original timings. The GLB ultimate has a longer aftershock.
 const durations=[3600,3400,5000],impactTimes=[2700,2312,3318];
+const comboTimes=[1008,1332,1692,2700];
 function pose(fighter){
  const bones=[];fighter.traverse(b=>{if(b.isBone)bones.push({b,rest:b.rotation.clone()});});
  let phase='idle';
@@ -13,7 +14,7 @@ function pose(fighter){
   const running=combo?(pulse(.02,.12,.23)+pulse(.50,.58,.67)+pulse(.81,.9,1)):0;
   const punch1=combo?pulse(.22,.28,.34):0,punch2=combo?pulse(.31,.37,.43):0;
   const kick=combo?pulse(.40,.47,.55):0,fan=combo?pulse(.64,.75,.84):0;
-  const gait=Math.sin(time*.035)*running;
+  const gait=Math.sin(p*108)*running;
   const seal=active&&technique>0?pulse(.02,.16,.38):0;
   phase=!active?'idle':p<.22?'run':p<.43?'punch':p<.55?'kick':p<.67?'switch-target':p<.82?'gunbai':'return';
   for(const {b,rest} of bones){
@@ -49,7 +50,7 @@ function create(scene,slot,target,technique){
  for(const s of [-1,1])for(let i=0;i<3;i++){const dot=mesh(new T.SphereGeometry(.04,8,6),red,fan);dot.position.set(s*.11,.18+i*.22,.06);dot.scale.z=.25;}
  const wave=mesh(new T.TorusGeometry(.45,.025,6,40),blue);wave.rotation.x=-Math.PI/2;
  const sparks=Array.from({length:12},()=>mesh(new T.SphereGeometry(.025,6,4),ivory));
- const hits=[1008,1332,1692,2700],done=new Set();let disposed=false,elapsedMs=0;
+ const hits=comboTimes,done=new Set();let disposed=false,elapsedMs=0;
  const approach=v=>v.home.clone().add(new T.Vector3(-dir*.70,0,0));
  const a=approach(target),b=new T.Vector3(0,slot.home.y,0);
  const vortex=new T.Group();root.add(vortex);vortex.name='gunbai-volumetric-tornado';
@@ -72,7 +73,10 @@ function create(scene,slot,target,technique){
   const position=slot.home.clone().lerp(a,E(p,.03,.21));
   position.lerp(b,E(p,.53,.65));position.lerp(slot.home,E(p,.83,1));
   slot.actor.position.x=position.x;slot.actor.position.z=position.z;
-  const facing=p<.53?target:second;slot.actor.rotation.y=Math.atan2(facing.home.x-position.x,facing.home.z-position.z)+(p>.4&&p<.55?Math.PI*2*E(p,.4,.55):0);
+  const face=v=>Math.atan2(v.home.x-position.x,v.home.z-position.z);
+  const turn=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
+  const facing=turn(face(target),face(second),E(p,.48,.61));
+  slot.actor.rotation.y=turn(dir*Math.PI/2,facing,E(p,0,.1)*(1-E(p,.83,1)))+Math.PI*2*E(p,.4,.55);
   slot.actor.updateMatrixWorld(true);const hand=slot.actor.getObjectByName('RightHand');
   fan.visible=p>.59&&p<.85;
   if(hand){hand.getWorldPosition(fan.position);hand.getWorldQuaternion(fan.quaternion);fan.rotateX(-.5);}
@@ -106,5 +110,5 @@ function skeletal(scene,slot,target){
  function dispose(){if(disposed)return;disposed=true;slot.onImpact=null;scene.remove(root);avatar.dispose();waves.forEach(({o})=>scene.remove(o));geometry.dispose();material.dispose();}
  return {update,dispose,inspect:()=>({id:'madara',technique:1,kind:'skeletal-susanoo',elapsedMs,hit,disposed,rigged:true,victims:victims.length,...avatar.inspect()})};
 }
-window.MadaraCombat={durations,impactTimes,pose,create};
+window.MadaraCombat={durations,impactTimes,comboTimes,pose,create};
 })();

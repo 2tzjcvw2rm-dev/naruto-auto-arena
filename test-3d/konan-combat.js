@@ -3,7 +3,59 @@
 'use strict';
 const T=window.THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),ease=T.MathUtils.smoothstep;
 const durations=[1750,1900,3550],impactTimes=[1250,1200,2630];
-function pose(fighter){const rest=fighter.rotation.clone();return {update(p){fighter.rotation.copy(rest);if(p>=0){const b=ease(p,0,.2)*(1-ease(p,.75,1));fighter.rotation.x+=.045*b;fighter.rotation.y+=.09*Math.sin(p*Math.PI*2)*b;}},dispose(){fighter.rotation.copy(rest)},inspect:()=>({rigged:false,mode:'original-static-paper-model'})};}
+// Original OBJ axes are Z up, -Y forward. Bake once per shared geometry.
+// Move skin and sleeves with the same shoulder/elbow weights.
+const paperPoses=new WeakMap();
+function foldGeometry(source,wing){
+ if(paperPoses.has(source))return paperPoses.get(source);
+ const geometry=source.clone(),pos=geometry.attributes.position;
+ geometry.morphAttributes.position=[0,1,2].map(pose=>{
+  const out=pos.clone();
+  for(let i=0;i<pos.count;i++){
+   const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),s=Math.sign(x),u=Math.abs(x);
+   if(wing){
+    const span=Math.max(0,u-13),angle=[.54,.16,.68][pose];
+    out.setXYZ(i,x-s*span*(1-Math.cos(angle)),y+span*Math.sin(angle),z+span*[-.04,.09,.14][pose]);
+    continue;
+   }
+   const weight=ease(u,16,29)*ease(z,78,96)*(1-ease(z,143,150));
+   if(!weight)continue;
+   const a=[.23,.91,.49][pose],b=[.23,1.94,1.32][pose];
+   const upper=Math.min(21,Math.max(0,u-17)),lower=Math.max(0,u-38);
+   const dx=upper*(Math.cos(a)-1)+lower*(Math.cos(b)-1);
+   const forward=upper*Math.sin(a)+lower*Math.sin(b);
+   out.setXYZ(i,x+s*weight*dx,y-weight*forward,z+weight*(u-17)*[-.18,.48,.89][pose]);
+  }
+  return out;
+ });
+ paperPoses.set(source,geometry);return geometry;
+}
+function pose(fighter){
+ const rest=fighter.rotation.clone(),parts=[];
+ fighter.traverse(o=>{
+  if(!o.isMesh||!['Object_6','Object_10','Object_16'].includes(o.name))return;
+  const wing=o.name==='Object_16',source=o.geometry,material=o.material;
+  o.geometry=foldGeometry(source,wing);o.material=material.clone();o.material.morphTargets=true;
+  o.updateMorphTargets();parts.push({o,wing,source,material});
+ });
+ function update(p,k,time=0){
+  fighter.rotation.copy(rest);
+  const breathe=.5+.5*Math.sin(time*.0022);
+  const gather=ease(p,0,.21)*(1-ease(p,.31,.5));
+  const cast=ease(p,.31,.51)*(1-ease(p,k===2?.78:.73,1));
+  for(const {o,wing} of parts){
+   const w=o.morphTargetInfluences;
+   w[0]=(wing?.83:.38+.1*breathe)*(1-gather-cast);
+   w[1]=gather+(k===0?cast:0);
+   w[2]=k===2?cast:k===1?.7*cast:0;
+  }
+  fighter.rotation.y+=.18*gather-(k===0?.24:.09)*cast;
+  fighter.rotation.x+=(k===2?-.11:.10)*cast;
+ }
+ return {update,dispose(){fighter.rotation.copy(rest);for(const {o,source,material} of parts){
+  o.material.dispose();o.material=material;o.geometry=source;o.updateMorphTargets();
+ }},inspect:()=>({rigged:false,mode:'paper-folds',parts:parts.length})};
+}
 function folded(length,width){
  const g=new T.BufferGeometry(),a=[],c=[];
  const ring=[[0,width,0],[0,0,width*.35],[0,-width,0],[0,0,-width*.35]];

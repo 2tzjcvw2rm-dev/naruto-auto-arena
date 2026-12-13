@@ -22,6 +22,13 @@ function makeSasukeProfileMotion(figure,battle=false) {
     bones.push(shoulder,elbow,wrist);
     return {side,shoulder,elbow,wrist,first};
   });
+  if(battle){
+    for(const side of [-1,1]){
+      const name=side<0?'Right':'Left';
+      const hip=bone(name+'UpLeg',vector(.12*side,.84,0),root);
+      bones.push(hip,bone(name+'Leg',vector(.01*side,-.40,0),hip));
+    }
+  }
   root.updateMatrixWorld(true);
   const skeleton = new T.Skeleton(bones);
   const smooth = (a,b,x) => {
@@ -35,6 +42,13 @@ function makeSasukeProfileMotion(figure,battle=false) {
     const indices = new Uint16Array(pos.count*4), weights = new Float32Array(pos.count*4);
     for(let i=0;i<pos.count;i++) {
       const x = pos.getX(i), y = pos.getY(i), u = Math.abs(x), k = 4*i;
+      if(battle && y<.84){
+        const leg=x<0?8:10, weight=smooth(.015,.09,u)*(1-smooth(.56,.84,y));
+        const knee=1-smooth(.37,.51,y);
+        indices[k+1]=leg; indices[k+2]=leg+1;
+        weights[k]=1-weight;weights[k+1]=weight*(1-knee);weights[k+2]=weight*knee;
+        continue;
+      }
       const arm = arms[x<0 ? 0 : 1];
       // The belt/sword and hip clothing extend laterally just below the sleeve.
       const sleeve = smooth(.12,.22,u)*smooth(1.25,1.34,y+Math.max(0,u-.19)*1.22);
@@ -140,6 +154,7 @@ function makeSasukeProfileMotion(figure,battle=false) {
     }
     if(charge.group.visible)charge.update(t);
   };
+  update.palm=out=>charge.group.getWorldPosition(out);
   update.dispose=()=>{
     const owned=[sword,charge.group];
     for(const obj of owned){

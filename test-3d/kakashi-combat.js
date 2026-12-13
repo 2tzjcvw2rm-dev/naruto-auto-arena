@@ -153,12 +153,13 @@ function portal(scene,target,returning=false){
   if(disposed)return false;const p=ms/(returning?1200:3200);
   if(p>=1){dispose();return false;}
   const size=returning?(1-ease(p,.4,1)):(ease(p,.18,.48)*(1-ease(p,.78,1)));
-  root.position.copy(target.home).setY(ground+.9);root.rotation.x=-.25;root.scale.setScalar(.03+1.55*size);root.rotation.z=ms*.004;
+  root.position.copy(target.home).setY(ground+.9);root.rotation.x=-.25;root.scale.setScalar(.03+1.55*size);root.rotation.z=(returning?-1:1)*ms*.007;
   for(let i=0;i<spirals.length;i++){
-   const s=spirals[i];for(let j=0;j<80;j++){const t=j/79,a=t*Math.PI*4+i*Math.PI*.4-ms*.003,r=.04+t*.83;
-    s.p[j*3]=Math.cos(a)*r;s.p[j*3+1]=Math.sin(a)*r;s.p[j*3+2]=-.18*(1-t)+.025*Math.sin(a*3);}
+   const s=spirals[i];for(let j=0;j<80;j++){const t=j/79,a=t*t*7.4+i*Math.PI*.4,r=.025+t*.89;
+    s.p[j*3]=Math.cos(a)*r;s.p[j*3+1]=Math.sin(a)*r;s.p[j*3+2]=-.49*(1-t)+.06*Math.sin(a*3);}
    s.g.attributes.position.needsUpdate=true;
   }
+  disk.scale.setScalar(.72+.24*size);
   dark.opacity=.9*size;materials.forEach(m=>m.opacity=.85*size);
   return true;
  }

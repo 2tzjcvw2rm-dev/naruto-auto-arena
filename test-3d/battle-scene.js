@@ -53,10 +53,10 @@ function initArena3d(){
     camera.position.copy(center).addScaledVector(view,distance);camera.lookAt(center);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
   }
   function screenPoint(position){projected.copy(position).project(camera);return {x:(projected.x+1)*width/2,y:(1-projected.y)*height/2}}
-  const painOffset=new THREE.Vector3();
+  const painOffset=new THREE.Vector3(),meshBounds=new THREE.Box3(),recoil=new THREE.Vector3();
   function bodyBounds(slot){
     slot.actor.updateMatrixWorld(true);bounds.makeEmpty();
-    for(const mesh of slot.bodyMeshes){if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();bounds.union(mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld));}
+    for(const mesh of slot.bodyMeshes){if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();bounds.union(meshBounds.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld));}
     return bounds;
   }
   function slotPoint(slot,y){return screenPoint(new THREE.Vector3(slot.actor.position.x,y+visualGroundY,slot.actor.position.z))}
@@ -81,13 +81,29 @@ function initArena3d(){
       active.effect=(active.id==='pain'?PainCombat.create(scene,active,target,technique):active.id==='konan'?KonanCombat.create(scene,active,target,technique):active.id==='madara'&&technique<2?MadaraCombat.create(scene,active,target,technique):active.id==='kakashi'?KakashiCombat.create(scene,active,target,technique):active.id==='naruto'?NarutoCombat.create(scene,active,target,technique):active.id==='sasuke'?SasukeCombat.create(scene,active,target,technique):null)|| (susanoo?createMadaraSusanoo(THREE,scene,active,target):
         (window.createArenaTechniqueFX?.(THREE,scene,active,target,technique,visual[0],visual[1])||null));
       if(target.side!==side){
-        target.hitAt=(active.id==='pain'||active.id==='konan'||active.id==='madara'||active.id==='naruto'||active.id==='sasuke'||active.id==='kakashi')?Infinity:effectClock+(active.id==='itachi'?active.impactMs:susanoo?1817:760);
-        target.hitFrom=active.home.clone();
-        // Battle HP updates immediately. Preserve a knocked-out model until
-        // the impact reaches it, then honor the normal 'down' state.
-        target.downGraceUntil=Math.max(target.downGraceUntil||0,effectClock+(active.id==='naruto'||active.id==='sasuke'?duration:susanoo?2120:1090));
-        if(active.id==='pain'||active.id==='konan'||active.id==='sasuke'&&technique!==1)for(const other of active.targets)
-          other.downGraceUntil=Math.max(other.downGraceUntil||0,effectClock+duration);
+        // Schedule the visual response before the slot loop so both teams
+        // recoil on the same frame, independent of asynchronous GLB load order.
+        const combatModule={naruto:NarutoCombat,pain: PainCombat,konan: KonanCombat,madara: MadaraCombat,
+          sasuke: SasukeCombat,kakashi: KakashiCombat}[active.id];
+        const hit=combatModule?.impactTimes?.[technique]??(active.id==='naruto'?
+          [1680,1426,2664][technique]:active.id==='itachi'?active.impactMs:760);
+        if(active.layers&&active.effect){
+          const effect=active.effect,flow=ArenaMotion.flow(scene,active,duration,hit,combatModule?.comboTimes);
+          const update=effect.update.bind(effect),dispose=effect.dispose.bind(effect);
+          let cleaned=false;
+          const release=()=>{if(!cleaned){cleaned=true;flow.dispose()}};
+          effect.update=(ms,y)=>{const alive=update(ms,y);if(alive)flow.update(ms,y);else release();return alive};
+          effect.dispose=()=>{release();dispose()};
+        }
+        for(const victim of active.targets){
+          victim.hitAt=active.id==='kakashi'&&technique===2?Infinity:effectClock+hit;
+          victim.combo=null;
+          if(victim===target&&technique===0&&combatModule?.comboTimes){
+            victim.combo={start:effectClock,times:combatModule.comboTimes};
+          }
+          victim.hitFrom=active.home.clone();
+          victim.downGraceUntil=Math.max(victim.downGraceUntil||0,effectClock+hit+300);
+        }
       }
       return true;
     },
@@ -113,7 +129,7 @@ function initArena3d(){
           const motion=u.id==='pain'||u.id==='konan'?null:combat?CombatProfile.mount(u.id,fighter,{renderer,scene,camera,battle:true}):(u.id==='naruto'?NarutoCombat.mount(fighter):u.id==='sasuke'?makeSasukeProfileMotion(fighter,true):makeHeroMotion(u.id,fighter));
           const pose=u.id==='pain'?PainCombat.pose(fighter):window.BattlePose?.mount(fighter,u.id)||null;
           const posedMeshes=bodyMeshes.map(mesh=>mesh.parent?mesh:model.getObjectByName(mesh.name)).filter(Boolean);
-          slots.push({id:u.id,combatant:u,unit,model,bodyMeshes:posedMeshes,actor,fighter,shadow,home,side,index:i,motion,pose,attackAt:null,technique:0,target:null,phase:'idle',downGraceUntil:0});unit.classList.add('has-model');
+          slots.push({layers:window.ArenaMotion?.mount(fighter,u.id,i),id:u.id,combatant:u,unit,model,bodyMeshes:posedMeshes,actor,fighter,shadow,home,side,index:i,motion,pose,attackAt:null,technique:0,target:null,phase:'idle',downGraceUntil:0});unit.classList.add('has-model');
         });
       });
     },
@@ -127,7 +143,7 @@ function initArena3d(){
     const dt=Math.min(.08,wallDt);last=time;
     const suspended=paused||!!document.querySelector('#profileModal.open,#teamModal.open,#bagModal.open');
     const tempo=window.BattleTempo?.speed||1;
-    if(!suspended){clock+=dt*tempo*1000;effectClock+=wallDt*tempo*1000;}
+    if(!suspended){clock+=wallDt*tempo*1000;effectClock+=wallDt*tempo*1000;}
     environment.update(suspended?0:dt*tempo,clock/1000);
     window.BattleCinematics?.update(effectClock);
     const rect=host.getBoundingClientRect();if(!rect.width||!rect.height)return;
@@ -166,24 +182,33 @@ function initArena3d(){
         actor.position.x+=dx/distance*travel*advance;
         actor.position.z+=dz/distance*travel*advance;
       }
+      // Sample the last contact even when a frame skipped multiple combo hits.
+      const contact=slot.combo;
+      if(contact){
+        const elapsed=effectClock-contact.start;
+        for(const ms of contact.times)if(elapsed>=ms)slot.hitAt=contact.start+ms;
+        if(elapsed>=contact.times[contact.times.length-1])slot.combo=null;
+      }
       const hitAge=slot.hitAt===undefined?-1:effectClock-slot.hitAt;
       if(hitAge>=0&&hitAge<420&&slot.hitFrom){
-        const recoil=new THREE.Vector3().subVectors(home,slot.hitFrom);recoil.y=0;
+        recoil.subVectors(home,slot.hitFrom);recoil.y=0;
         if(recoil.lengthSq()>.0001){
           recoil.normalize();actor.position.addScaledVector(recoil,.26*Math.sin(Math.PI*hitAge/420));
         }
       }
       const delta=Math.atan2(Math.sin(yaw-actor.rotation.y),Math.cos(yaw-actor.rotation.y));
-      actor.rotation.y+=delta*Math.min(1,dt*tempo*10);
+      if(!suspended)actor.rotation.y+=delta*(1-Math.exp(-dt*tempo*13));
       // Slight full-body response also works for the unrigged user GLBs.
       actor.rotation.z=(p>=0?-.045*direction*impact:0)
         +(hitAge>=0&&hitAge<420?-.035*direction*Math.sin(Math.PI*hitAge/420):0);
+      slot.layers?.reset();
       if(motion)motion(suspended?0:dt*tempo,clock,p>=0,p,slot.technique);
       slot.pose?.update(p,slot.technique,clock);
       if(susanoo&&p>=0){
         slot.fighter.rotation.z=0;
         slot.fighter.rotation.x=-.07*Math.sin(Math.PI*p)+.08*ease(p,.60,.72)*(1-ease(p,.76,1));
       }else if(slot.id==='madara')slot.fighter.rotation.x=0;
+      slot.layers?.pose(p,slot.technique,effectClock,hitAge);
       // Recompute footing after all rotations; shadows remain on the GIF grass.
       actor.position.y=0;bodyBounds(slot);actor.position.y=visualGroundY-bounds.min.y;
       if(tendo?.effect){tendo.effect.motion(slot,effectClock-tendo.effectAt,painOffset);actor.position.add(painOffset);}

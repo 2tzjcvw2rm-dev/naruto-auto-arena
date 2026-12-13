@@ -7,7 +7,7 @@ for(const page of ['index.html','test-3d/index.html']){
  run(fs.readFileSync('test-3d/vendor/three.min.js','utf8'));
  run(fs.readFileSync('test-3d/sasuke-combat.js','utf8'));
  const html=fs.readFileSync(page,'utf8');
- assert(html.includes('sasuke-combat.js?v=20261111-fireball2'),page+': missing module');
+ assert(html.includes('sasuke-combat.js?v=20261213-motion1'),page+': missing module');
  run(html.slice(html.indexOf('const skills='),html.indexOf('const jutsuVisuals=')));
  run(html.slice(html.indexOf('function battleAction('),html.indexOf('function finishBattle(')));
  run([

@@ -17,7 +17,7 @@ function createItachiBattleFX(THREE,scene,slot,target,technique){
   function add(geometry,material,parent=root){
     resources.add(geometry);const m=new THREE.Mesh(geometry,material);parent.add(m);return m;
   }
-  const hot=mat(0xff6a14,.92),white=mat(0xffef91,.92),black=mat(0x17121e,.98,false);
+  const hot=mat(0xf4480c,.85,false),white=mat(0xffef91,.92),black=mat(0x17121e,.98,false);
   const purple=mat(0x9d43dd,.77),shade=mat(0x402049,.9,false);
   const smooth=(v,a,b)=>THREE.MathUtils.smoothstep(v,a,b);
   const origin=new THREE.Vector3(),destination=new THREE.Vector3();
@@ -76,8 +76,8 @@ function createItachiBattleFX(THREE,scene,slot,target,technique){
         orb.visible=core.visible=power>.02;
         for(let i=0;i<flames.length;i++){
           const f=flames[i],angle=i*2.39996+ms*.014;
-          f.position.set(pos.x+Math.cos(angle)*swell*.75,
-            pos.y+Math.sin(angle)*swell*.75,pos.z-.13-(i%4)*.09);
+          f.position.set(pos.x-toward.x*(.13+(i%4)*.09)+Math.cos(angle)*swell*.75,
+            pos.y+Math.sin(angle)*swell*.75,pos.z-toward.z*(.13+(i%4)*.09));
           f.rotation.set(angle*.17,angle*.23,Math.cos(angle)*.32);
           f.scale.setScalar((.55+power*.7)*(1+.13*Math.sin(angle)));
           f.visible=power>.02;
@@ -87,15 +87,17 @@ function createItachiBattleFX(THREE,scene,slot,target,technique){
         const face=Math.atan2(destination.x-origin.x,destination.z-origin.z);
         for(let i=0;i<birds.length;i++){
           const o=birds[i],a=i*2.39996+ms*.007;
-          o.bird.position.copy(origin).lerp(destination,flight);
+          const dive=smooth(p,.14+(i%4)*.038,.62+(i%3-1)*.037);
+          o.bird.position.copy(origin).lerp(destination,dive);
+          o.bird.position.y+=Math.sin(dive*Math.PI)*(.28+.21*(i%4));
           o.bird.position.x+=Math.cos(a)*(.2+.48*(1-flight));
           o.bird.position.y+=Math.sin(a*1.3)*(.14+(i%4)*.075);
           o.bird.position.z+=Math.sin(a)*(.2+.36*(1-flight));
           o.bird.rotation.set(Math.sin(a)*.19,face+Math.sin(a)*.24,Math.cos(a)*.18);
           o.bird.position.addScaledVector(new THREE.Vector3(Math.cos(a),.3,Math.sin(a)),smooth(p,.78,1)*1.6);
-          o.bird.scale.setScalar((.85+(i%4)*.11)*fade);
+          o.bird.scale.setScalar((1.04+(i%4)*.12)*fade);
           o.bird.visible=fade>.02;
-          const flap=Math.sin(ms*.038+i*.82)*.76;
+          const flap=Math.sin(ms*(.028+.002*(i%4))+i*.82)*.94;
           o.left.rotation.z=flap;o.right.rotation.z=-flap;
         }
         for(let i=0;i<feathers.length;i++){

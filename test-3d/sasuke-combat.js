@@ -66,7 +66,6 @@ function create(scene,slot,target,technique){
     '}'
    ].join('\n'),
    fragmentShader:[
-    'precision mediump float;',
     'uniform float uTime; uniform float uOpacity;',
     'varying vec3 vLocal; varying vec3 vNormalV; varying vec3 vEye;',
     'void main(){',
@@ -122,31 +121,36 @@ function create(scene,slot,target,technique){
  let bolt=null;
  if(technique===2){
   // Coherent head/muzzle, luminous eyes, pointed horns and a tapering serpentine body.
-  const neck=mesh(new T.SphereGeometry(.28,10,8),blue,dragon);neck.position.z=-.36;neck.scale.set(1,.84,1.75);
-  const head=mesh(new T.IcosahedronGeometry(.36,1),ice,dragon);head.position.z=.13;head.scale.set(1.02,.8,1.32);
-  const snout=mesh(new T.ConeGeometry(.18,.52,6),ice,dragon);snout.rotation.x=Math.PI/2;snout.position.z=.52;
+  const storm=material(0x1f68b5,.94,false),ridge=material(0x6dd9ff,.82,false);
+  storm.depthWrite=true;storm.side=T.FrontSide;
+  const neck=mesh(new T.SphereGeometry(.28,10,8),storm,dragon);neck.position.z=-.36;neck.scale.set(1,.84,1.75);
+  const head=mesh(new T.IcosahedronGeometry(.36,1),ridge,dragon);head.position.z=.13;head.scale.set(1.02,.8,1.32);
+  const snout=mesh(new T.ConeGeometry(.18,.52,6),storm,dragon);snout.rotation.x=Math.PI/2;snout.position.z=.52;
   for(const sign of [-1,1]){
    const eye=mesh(new T.SphereGeometry(.075,8,6),gold,dragon);eye.position.set(sign*.26,.065,.33);
    const horn=mesh(new T.ConeGeometry(.105,.50,5),blue,dragon);horn.position.set(sign*.25,.33,-.05);horn.rotation.z=sign*.25;horn.rotation.x=-.35;
    horns.push(horn);
   }
   // Cylinders connect successive body segments; no flat dragon decal.
-  const bodyMat=blue,bodyCore=ice;
+  const bodyMat=storm,bodyCore=ridge;
   for(let i=0;i<14;i++){
    const segment=new T.Group();dragon.add(segment);
    const body=mesh(new T.SphereGeometry(.24,9,7),i%3===0?bodyCore:bodyMat,segment);
-   const tube=mesh(new T.CylinderGeometry(.18,.20,1,7),bodyMat,segment);
-   bones.push({segment,body,tube});scales.push(.94-i*.053);
+   const tube=mesh(new T.CylinderGeometry(1,.91,1,7),bodyMat,segment);
+   const fin=mesh(new T.ConeGeometry(.105,.38,4),ridge,segment);
+   fin.position.y=.21;fin.rotation.x=-.74;
+   bones.push({segment,body,tube,fin});scales.push(.94-i*.053);
   }
   bolt=line(30,0xe0faff);
  }
  const rings=[];
+ const burstMat=material(technique===0?0xff9c34:0x76dfff,.42);
  const targets=technique===1?[target]:victims;
  for(let i=0;i<targets.length;i++){
   const g=new T.Group();root.add(g);
   const ring=mesh(new T.TorusGeometry(1,.046,5,32),technique===0?orange:blue,g);
   ring.rotation.x=-Math.PI/2;
-  const flash=mesh(new T.IcosahedronGeometry(1,1),technique===0?gold:ice,g);
+  const flash=mesh(new T.IcosahedronGeometry(1,1),burstMat,g);
   const halo=mesh(new T.TorusGeometry(1,.024,4,28),technique===0?gold:ice,g);
   halo.rotation.set(Math.PI/2,.4,.3);rings.push({g,ring,flash,halo,slot:targets[i]});
  }
@@ -223,8 +227,8 @@ function create(scene,slot,target,technique){
    light.intensity=(p<impactTime/duration?.68:1.5)*(1+.08*Math.sin(ms*.016))*(1-smooth(p,.78,.91));
    light.distance=technique===0?5.5:light.distance;
     }else if(technique===1){
-   const hand=slot.actor.localToWorld(V(-.38,.25,.27)); // rigged right palm, world-oriented
-   hand.y=ground+1.04;
+   const hand=slot.motion?.palm?slot.motion.palm(origin):slot.actor.localToWorld(V(-.38,.25,.27));
+   if(!slot.motion?.palm)hand.y=ground+1.04;
    orb.visible=p>.08&&p<.72;
    orb.position.copy(hand);orb.scale.setScalar(.22+.78*smooth(p,.08,.29)*(1-smooth(p,.69,.76)));
    orb.rotation.set(ms*.017,ms*.025,ms*.011);
@@ -246,35 +250,36 @@ function create(scene,slot,target,technique){
    light.intensity=1.1+.35*Math.sin(ms*.030);
    group.position.copy(hand); // light stays near the Chidori hand
   }else{
-   const charge=smooth(p,.13,.29),strike=smooth(p,.43,.72),fade=1-smooth(p,.82,.99);
+   const charge=smooth(p,.13,.29),strike=smooth(p,.43,.74),fade=1-smooth(p,.82,.99);
    dragon.visible=p>.09&&p<.97;
    const start=destination.clone().add(V(-toward.x*2.0,ground+3.8,-1.8));
    const finish=end.clone().add(V(0,-.05,0));
    dragon.position.copy(start).lerp(finish,strike);
    dragon.position.y+=.28*Math.sin(Math.PI*strike);
-   dragon.rotation.y=Math.atan2(toward.x,toward.z)+Math.PI;
-   dragon.rotation.x=.55+strike*.43;
+   // The snout faces local +Z. Align with the tangent of the diving arc.
+   const tangent=to.copy(finish).sub(start);
+   tangent.y+=.28*Math.PI*Math.cos(Math.PI*strike);
+   dragon.lookAt(tangent.add(dragon.position));
    dragon.scale.setScalar((.12+.88*charge)*fade);
    for(let i=0;i<bones.length;i++){
     const t=(i+1)/bones.length,b=bones[i],r=scales[i];
     const a=V(Math.sin(t*8-ms*.005)*.24,Math.cos(t*6+ms*.004)*.28,-.26-i*.28);
     const prev=i===0?V(0,0,-.23):V(Math.sin((i)*8/14-ms*.005)*.24,Math.cos((i)*6/14+ms*.004)*.28,-.26-(i-1)*.28);
-    b.segment.position.copy(a);b.body.scale.setScalar(r);
-    const localTo=prev.clone().sub(a);
-    const delta=localTo.clone().sub(V(0,0,0));
+    b.segment.position.copy(a);b.body.scale.setScalar(r);b.fin.scale.setScalar(r);b.fin.position.y=.24*r;
+    const delta=prev.sub(a);
     // Tube occupies the distance to the preceding body segment in segment-local space.
-    connectCylinder(b.tube,V(0,0,0),delta,.10*r);
+    connectCylinder(b.tube,from.set(0,0,0),delta,.238*r);
    }
    for(let i=0;i<horns.length;i++)horns[i].rotation.z=(i?.30:-.30)+Math.sin(ms*.015)*.035;
    const pos=bolt.positions;
    for(let i=0;i<30;i++){
-    const t=(i%10)/10,which=Math.floor(i/10),a=destination.clone();
-    const len=which*1.5;
-    const z=ground+.16+t*(3.1+len),w=.20*Math.sin(i*12.7+ms*.022);
-    const off=i*6;
-    pos[off]=a.x+which*.47+w;pos[off+1]=z;pos[off+2]=a.z+which*.30-w;
-    pos[off+3]=a.x+which*.47+Math.sin((i+1)*12.7+ms*.022)*.20;
-    pos[off+4]=z+.32;pos[off+5]=a.z+which*.30+Math.cos(i*8.5)*.20;
+    const branch=Math.floor(i/10),length=3.1+branch*1.5;
+    for(let j=0;j<2;j++){
+     const n=i%10+j,off=i*6+j*3,w=.23*Math.sin(n*2.71+branch+ms*.022);
+     pos[off]=destination.x+(branch-1)*.60+w;
+     pos[off+1]=ground+.16+n*.1*length;
+     pos[off+2]=destination.z+branch*.30-w;
+    }
    }
    bolt.obj.visible=p>.56&&p<.86;bolt.geo.attributes.position.needsUpdate=true;
    light.intensity=1.2+.50*Math.sin(ms*.024);
@@ -286,6 +291,7 @@ function create(scene,slot,target,technique){
    v.g.position.copy(v.slot.home).setY(ground+.15);
    v.ring.scale.setScalar(.12+1.35*a);
    v.halo.scale.setScalar(.12+.83*a);
+   burstMat.opacity=.48*(1-a)+.09*fade;
    v.flash.position.y=.92;v.flash.scale.setScalar(.01+(.36+.18*wind)*fade);
    v.ring.rotation.z=ms*.0012;v.flash.rotation.y=ms*.005;
   }

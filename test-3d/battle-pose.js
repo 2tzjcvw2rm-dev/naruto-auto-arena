@@ -66,10 +66,10 @@ window.BattlePose={
         const sign=right?1:-1;
         if(id==='kakashi'){
           const seal=idle?0:ease(p,.02,.15)*(1-ease(p,technique===1?.34:.22,technique===1?.44:.32));
-          const seals=technique===1&&!idle?Math.sin(now*.028)*seal:0;
+          const seals=technique===1&&!idle?Math.sin(p*68)*seal:0;
           const run=idle||technique!==0?0:ease(p,.27,.36)*(1-ease(p,.77,.96));
           const charge=idle?0:ease(p,.19,.30)*(1-ease(p,.78,.98));
-          const cycle=Math.sin(now*.035)*run;
+          const cycle=Math.sin(p*87)*run;
           if(name==='spine'){bone.rotation.x+=breathe+.12*seal+.10*run;continue;}
           if(name==='head'){bone.rotation.x+=.10*seal+.16*run-(technique===2&&!idle?.22*charge:0);continue;}
           if(arm){bone.rotation.x-=.38+.50*seal+(right?.55:.15)*charge;
@@ -104,9 +104,10 @@ window.BattlePose={
             bone.rotation.z-=sign*(.25*seal+.12*thrust+.18*release);continue;
           }
           if(thigh||calf||foot){
-            const running=ease(p,.23,.38)*(1-ease(p,.51,.72));
+            const running=technique===1?Math.sin(p*72)*(ease(p,.24,.29)*(1-ease(p,.46,.51))+
+              ease(p,.73,.78)*(1-ease(p,.93,.98))):0;
             if(thigh)bone.rotation.x+=(right?1:-1)*.46*running;
-            if(calf)bone.rotation.x+=(right?-1:1)*.20*running;
+            if(calf)bone.rotation.x+=.52*Math.max(0,sign*running);
             continue;
           }
         }
@@ -135,7 +136,7 @@ window.BattlePose={
           bone.rotation.x-=sign*power*curl;
           bone.rotation.z+=sign*.12*brace;
         }
-        if(id==='itachi'&&(thigh||calf||foot))continue;
+        if((id==='itachi'||id==='sasuke')&&(thigh||calf||foot))continue;
         if(thigh){
           bone.rotation.x+=(right?1:-1)*(.32*step+.08*Math.sin(now*.0015))*power;
           if(technique===2)bone.rotation.x+=.06*wave;
