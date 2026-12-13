@@ -21,6 +21,7 @@ const server=http.createServer((req,res)=>{
     const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
     const page=await ctx.newPage(),errors=[];
     page.on('pageerror',e=>errors.push(e.message));
+    page.on('console',m=>{if(m.type()==='error'&&/THREE.WebGLProgram|shader error/i.test(m.text()))errors.push(m.text())});
     await page.goto(process.env.ARENA_URL||'http://127.0.0.1:'+port+'/',{waitUntil:'load',timeout:60000});
     await page.evaluate(()=>{s.team=['madara','sasuke','sakura','kakashi','hinata'];s.formationSlots=[...s.team];ensureFormation();});
     await page.locator('#startButton').click();
@@ -37,8 +38,15 @@ const server=http.createServer((req,res)=>{
       await page.waitForFunction(()=>arena3d.effects().some(f=>f.id==='madara'&&f.elapsedMs>=MadaraCombat.durations[f.technique]*(f.technique===0?.72:.55)),null,{timeout:15000});
       await page.evaluate(()=>paused=true);
       const state=await page.evaluate(()=>arena3d.inspect());assert(state.slots.every(s=>s.position.every(Number.isFinite)));assert(state.slots.find(s=>s.id==='madara'&&s.side==='allyTeam').rig.rigged);
+      if(action===2){
+        const fx=state.effects.find(f=>f.id==='madara');
+        assert.equal(fx.kind,'original-glb');assert.equal(fx.loaded,true);
+        assert.equal(fx.hit,fx.elapsedMs>=3318);
+        if(speed===1)assert.equal(await page.locator('.arena.titan-shot').count(),1);
+      }
       if(speed===1)await page.locator('.arena').screenshot({path:'artifacts/madara-'+action+'-webkit.png'});
       await page.evaluate(()=>paused=false);await page.waitForFunction(()=>!arena3d.effects().some(f=>f.id==='madara'),null,{timeout:15000});
+      if(action===2)assert.equal(await page.locator(".arena.titan-shot").count(),0);
       const after=await page.evaluate(()=>({hp:foes.map(u=>u.curHp),slot:arena3d.inspect().slots.find(s=>s.id==='madara'&&s.side==='allyTeam')}));
       assert.equal(after.hp.filter(h=>h<10000).length,5);assert(Math.abs(after.slot.position[0]-after.slot.home[0])<.001);assert(Math.abs(after.slot.position[2]-after.slot.home[2])<.001);
       console.log('PASS Madara WebKit',speed,action,after.hp);

@@ -6,8 +6,7 @@
 **License:** [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
 
 The original user-provided asset is `models/madara_perfect_susano_sktech.glb`.
-Game code clones its meshes and preserves geometry and PBR materials, with per-cast opacity changes for the summon and exit sequences.
-
-Asset metadata: 8 meshes, 8 materials, 0 skins, 0 embedded animation clips.
-Therefore the game uses whole-model choreography and restrained chakra VFX;
-it does not invent rigged limbs or a substitute procedural Susanoo.
+The GLB is unmodified. The ultimate shares all eight mesh buffers and uses
+custom chakra materials. With no embedded skin or clips, the vertex shader
+blends joint transforms in the original model's coordinate system. The
+energy sword and its trail use the same arm and torso transforms.

@@ -29,6 +29,16 @@ function pose(fighter){
    if(/ForeArm/.test(b.name)){b.rotation.x=-.35-.6*running+.32*(s<0?punch1:punch2)-.45*fan-1.0*seal;}
    if(/UpLeg/.test(b.name)){b.rotation.x=s*.60*gait-(s<0?1.2*kick:0);b.rotation.z+=s*.04;}
    if(/^(Right|Left)Leg$/.test(b.name))b.rotation.x=.18+.60*Math.max(0,-s*gait)-(s<0?.15*kick:0);
+   if(active&&technique===2){
+    const brace=E(p,.01,.12)*(1-E(p,.74,.97)),command=pulse(.55,.652,.84);
+    if(b.name==='Spine'){b.rotation.y+=.32*brace-.67*command;b.rotation.x+=.18*command-.09*brace;}
+    if(b.name==='Head'){b.rotation.x-=.19*brace-.32*command;b.rotation.y-=.22*brace;}
+    if(/^(Right|Left)Arm$/.test(b.name)){
+     b.rotation.x-=.66*brace+(s<0?.81*command:0);b.rotation.y+=s*.47*brace;
+    }
+    if(/ForeArm/.test(b.name))b.rotation.x-=.75*brace-.92*command;
+    if(/UpLeg/.test(b.name))b.rotation.z+=s*.13*brace;
+   }
    if(/Foot/.test(b.name))b.rotation.x=-.12*Math.max(0,s*gait);
   }
  }

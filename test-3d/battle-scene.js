@@ -225,16 +225,6 @@ function initArena3d(){
     const ocean=slots.find(x=>x.id==='konan'&&x.technique===2&&x.effect);
     if(ocean){const ms=effectClock-ocean.effectAt;camera.zoom=1-.13*THREE.MathUtils.smoothstep(ms,650,1450)*(1-THREE.MathUtils.smoothstep(ms,2850,3550));
       camera.zoom+=Math.sin(ms*.09)*.003*THREE.MathUtils.smoothstep(ms,2630,2660)*(1-THREE.MathUtils.smoothstep(ms,2700,2860));}
-    // Temporarily widen the camera only for Madara's real 3D Susanoo.
-    // Tiny shake around impact (under 350 ms); no change to normal side view.
-    const realSusanoo = slots.find(x => x.id === 'madara' && x.technique === 2 && x.effect);
-    if (realSusanoo) {
-      const m = effectClock - realSusanoo.effectAt;
-      const easing = THREE.MathUtils.smoothstep;
-      // Wider framing accommodates the 4.60-unit original GLB without cutting off the helmet.
-      camera.zoom *= 1 - .30 * easing(m, 180, 820) * (1 - easing(m, 4000, 4930));
-      camera.zoom += Math.sin(m * .13) * .0058 * easing(m, 3290, 3325) * (1 - easing(m, 3460, 3580));
-    }
     if(tendo?.effect&&tendo.technique===2){
       const ms=effectClock-tendo.effectAt,ease=THREE.MathUtils.smoothstep;
       camera.zoom*=1-.17*ease(ms,640,1440)*(1-ease(ms,4030,4720));
@@ -250,7 +240,11 @@ function initArena3d(){
       if(age>=0&&age<285)camera.zoom+=.026*Math.sin(age*.096)*(1-age/285);
     }
     camera.updateProjectionMatrix();
-    renderer.setRenderTarget(null);renderer.setViewport(0,0,width,height);renderer.render(scene,camera);
+    renderer.setRenderTarget(null);renderer.setViewport(0,0,width,height);
+    const titan=slots.find(x=>x.id==='madara'&&x.technique===2&&x.effect?.camera);
+    const age=titan?effectClock-titan.effectAt:0;
+    host.parentElement.classList.toggle('titan-shot',age>70&&age<4940);
+    renderer.render(scene,titan?titan.effect.camera(camera):camera);
   }
   arena3d.bind();requestAnimationFrame(draw);
 }
