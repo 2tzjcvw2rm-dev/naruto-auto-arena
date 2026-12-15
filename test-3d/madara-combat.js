@@ -29,6 +29,13 @@ function pose(fighter){
    if(/ForeArm/.test(b.name)){b.rotation.x=-.35-.6*running+.32*(s<0?punch1:punch2)-.45*fan-1.0*seal;}
    if(/UpLeg/.test(b.name)){b.rotation.x=s*.60*gait-(s<0?1.2*kick:0);b.rotation.z+=s*.04;}
    if(/^(Right|Left)Leg$/.test(b.name))b.rotation.x=.18+.60*Math.max(0,-s*gait)-(s<0?.15*kick:0);
+   if(active&&technique===1){
+    const brace=E(p,.04,.29)*(1-E(p,.75,.96)),cut=pulse(.44,.67,.89);
+    if(b.name==='Spine'){b.rotation.y+=.51*brace-.94*cut;b.rotation.x+=.28*cut;}
+    if(b.name==='Head')b.rotation.y+=.32*cut-.21*brace;
+    if(/UpLeg/.test(b.name)){b.rotation.z+=s*.17*brace;b.rotation.x+=s*.24*cut;}
+    if(/^(Right|Left)Leg$/.test(b.name))b.rotation.x+=.24*cut;
+   }
    if(active&&technique===2){
     const brace=E(p,.01,.12)*(1-E(p,.74,.97)),command=pulse(.55,.652,.84);
     if(b.name==='Spine'){b.rotation.y+=.32*brace-.67*command;b.rotation.x+=.18*command-.09*brace;}
@@ -106,18 +113,57 @@ function skeletal(scene,slot,target){
  const avatar=MadaraSusanoo.build(false),root=avatar.root;root.name='madara-skeletal-susanoo';scene.add(root);
  const victims=(slot.targets||[target]).filter(Boolean);let disposed=false,hit=false,elapsedMs=0;
  const geometry=new T.TorusGeometry(.6,.045,6,32,Math.PI*1.5),material=new T.MeshBasicMaterial({color:0x9ebcff,transparent:true,opacity:.7,depthWrite:false,side:T.DoubleSide});
+ const middle=new T.Vector3();
+ for(const v of victims)middle.add(v.home);
+ middle.divideScalar(victims.length||1);
+ const spread=Math.max(1,...victims.map(v=>Math.abs(v.home.z-middle.z)));
+ const lamp=new T.PointLight(0x336cff,0,5);root.add(lamp);lamp.position.y=1.46;
+ const blade=new T.BufferGeometry(),vertices=[],indices=[];
+ for(let i=0;i<=32;i++){
+  const t=i/32,z=2*t-1,x=.55*(1-z*z);
+  vertices.push(x,0,z,x-.21*Math.sin(Math.PI*t),0,z);
+  if(i)indices.push(i*2-2,i*2-1,i*2,i*2,i*2-1,i*2+1);
+ }
+ blade.setAttribute('position',new T.Float32BufferAttribute(vertices,3));blade.setIndex(indices);
+ const edge=new T.MeshBasicMaterial({color:0x57caff,side:T.DoubleSide,transparent:true,depthWrite:false});
+ const crescents=avatar.arms.map(()=>{const wave=new T.Mesh(blade,edge);scene.add(wave);return wave;});
  const waves=victims.map(v=>{const o=new T.Mesh(geometry,material);scene.add(o);return {v,o};});
  function update(ms,ground){
   if(disposed)return false;elapsedMs=ms;const p=ms/durations[1];
   if(ms>=impactTimes[1]&&!hit){hit=true;for(const v of victims){v.hitAt=slot.effectAt+impactTimes[1];v.hitFrom=slot.home.clone();}const cb=slot.onImpact;slot.onImpact=null;cb?.();}
   if(p>=1){dispose();return false;}
-  root.position.copy(slot.actor.position).setY(ground);root.quaternion.copy(slot.actor.quaternion);root.scale.setScalar(1.48);
+  root.position.copy(slot.actor.position).setY(ground);root.quaternion.copy(slot.actor.quaternion);root.scale.setScalar(1.48+.39*E(p,.14,.4)*(1-E(p,.76,.98)));
   avatar.update(p,ms,1-E(p,.80,1));
+  // Assemble each rib pair around the spine, wind up the shoulders
+  // separately and converge both cuts on the same damage frame.
+  for(let i=1;i<=12;i++){
+   const start=.048+.025*Math.floor((i-1)/2),w=E(p,start,start+.106);
+   avatar.ribs.children[i].scale.set(.08+.92*w,1,.06+.94*w);
+  }
+  const follow=1-E(p,.73,.93),load=E(p,.21,.43)*follow;
+  lamp.intensity=load*1.48+2.3*E(p,.55,.66)*follow;
+  avatar.head.rotation.y-=avatar.torso.rotation.y*.68;
+  edge.opacity=.94*(1-E(p,.68,.805));
+  for(let i=0;i<2;i++){
+   const arm=avatar.arms[i],wave=crescents[i],start=.49+i*.055;
+   const strike=E(p,start,start+.09),flight=E(p,start+.045,.68);
+   arm.shoulder.rotation.y=arm.s*(.79*load-1.45*strike*follow);
+   arm.shoulder.rotation.x=-.24-1.97*load+1.12*strike*follow;
+   arm.elbow.rotation.x=-.38-.63*load+.84*strike*follow;
+   arm.wrist.rotation.y=arm.s*(.64-strike*1.31)*load;
+   arm.sword.rotation.x=-Math.PI/2+1.28*load;
+   wave.visible=p>start+.045&&p<.805;
+   wave.position.copy(slot.home).lerp(middle,flight);
+   wave.position.y=ground+2.65-1.55*flight;
+   wave.position.x+=Math.sign(middle.x-slot.home.x)*(1-flight+1.57*E(p,.68,.8));
+   wave.rotation.set(arm.s*(.63-.32*flight),slot.home.x<middle.x?0:Math.PI,0,'YXZ');
+   wave.scale.set(2*flight,1,(spread+.64)*flight);
+  }
   const age=(ms-impactTimes[1])/650;
   for(const {v,o} of waves){o.visible=age>=0&&age<1;o.position.copy(v.home).setY(ground+1);o.rotation.set(.2,.5,-.6);o.scale.setScalar(.4+Math.max(0,age)*2);}
   material.opacity=.7*(1-Math.max(0,age));return true;
  }
- function dispose(){if(disposed)return;disposed=true;slot.onImpact=null;scene.remove(root);avatar.dispose();waves.forEach(({o})=>scene.remove(o));geometry.dispose();material.dispose();}
+ function dispose(){if(disposed)return;disposed=true;slot.onImpact=null;scene.remove(root);avatar.dispose();crescents.forEach(o=>scene.remove(o));blade.dispose();edge.dispose();waves.forEach(({o})=>scene.remove(o));geometry.dispose();material.dispose();}
  return {update,dispose,inspect:()=>({id:'madara',technique:1,kind:'skeletal-susanoo',elapsedMs,hit,disposed,rigged:true,victims:victims.length,...avatar.inspect()})};
 }
 window.MadaraCombat={durations,impactTimes,comboTimes,pose,create};
