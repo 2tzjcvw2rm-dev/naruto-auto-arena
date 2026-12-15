@@ -137,7 +137,77 @@ function createItachiBattleFX(THREE,scene,slot,target,technique){
       for(const resource of resources)resource.dispose();resources.clear();}
   };
 }
+// Shared lifetime for 1.4 s techniques. All positions use arena space.
+function secondary(T,scene,slot,target,kind,build){
+ const root=new T.Group(),owned=new Set(),E=T.MathUtils.smoothstep;
+ root.name=kind;scene.add(root);
+ const tmp=new T.Object3D();
+ function part(g,color,count=0,alpha=1){
+  const m=new T.MeshBasicMaterial({color,transparent:true,opacity:alpha,depthWrite:false,side:T.DoubleSide});
+  const o=count?new T.InstancedMesh(g,m,count):new T.Mesh(g,m);
+  owned.add(g);owned.add(m);if(count)owned.add(o);
+  o.frustumCulled=false;root.add(o);return o;
+ }
+ function put(o,i,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){
+  tmp.position.set(x,y,z);tmp.scale.set(sx,sy,sz);tmp.rotation.set(rx,ry,rz,'YXZ');
+  tmp.updateMatrix();o.setMatrixAt(i,tmp.matrix);
+ }
+ const light=new T.PointLight(0xa9efff,0,3);root.add(light);
+ const frame=build({T,slot,target,E,part,put,light});
+ let disposed=false,elapsedMs=0;
+ function dispose(){
+  if(disposed)return;disposed=true;scene.remove(root);
+  for(const o of owned)o.dispose();
+  owned.clear();
+ }
+ return {update(ms,y){
+  if(disposed)return false;
+  elapsedMs=ms;
+  if(ms>=1400){dispose();return false}
+  frame(ms/1400,y,ms);
+  for(const child of root.children)if(child.isInstancedMesh)child.instanceMatrix.needsUpdate=true;
+  return true;
+ },dispose,inspect:()=>({id:slot.id,technique:1,elapsedMs,kind,disposed})};
+}
+function trigrams({T,slot,target,E,part,put,light}){
+ const ring=part(new T.RingBufferGeometry(.97,1,64),0x86ffed,2);
+ const bars=part(new T.BoxBufferGeometry(1,1,1),0xcafffb,36);
+ const sparks=part(new T.OctahedronBufferGeometry(1),0xa4ecff,64);
+ const disk=part(new T.CircleBufferGeometry(1,48),0x113760,0,.43);
+ disk.rotation.x=-Math.PI/2;
+ const palms=['LeftHand','RightHand'].map(name=>slot.fighter.getObjectByName(name));
+ const point=new T.Vector3(),center=slot.home.clone().lerp(target.home,.86);
+ return (p,y,ms)=>{
+  const w=E(p,0,.23)*(1-E(p,.71,.98)),r=2.08*w,hit=E(p,.49,.63);
+  disk.position.copy(center).setY(y+.019);disk.scale.setScalar(r);
+  for(let i=0;i<2;i++){
+   const size=r*(i?.62+.3*hit:1);
+   put(ring,i,center.x,y+.04,center.z,size,size,1,-Math.PI/2);
+  }
+  let n=0;
+  for(let i=0;i<8;i++){
+   const a=i*Math.PI/4+1.3*(1-w),c=Math.cos(a),s=Math.sin(a);
+   for(let j=0;j<3;j++){
+    const split=(i>>j)&1,d=r*(.7+j*.103);
+    for(let b=0;b<=split;b++){
+     const x=split?(b-.5)*r*.23:0;
+     put(bars,n++,center.x+s*d+c*x,y+.052,center.z+c*d-s*x,r*(split?.17:.4),.018,r*.048,0,a);
+    }
+   }
+  }
+  const end=target.home;
+  for(let i=0;i<64;i++){
+   const u=E(p,.24+i*.006,.34+i*.006),theta=i*2.4,fade=1-E(p,.4+i*.006,.59+i*.006);
+   if(palms[i%2])palms[i%2].getWorldPosition(point);else point.copy(slot.actor.position);
+   const size=.079*Math.sin(u*2.7)*fade;
+   put(sparks,i,point.x+(end.x-point.x)*u,point.y+(y+1-point.y)*u+.47*Math.sin(theta)*u,
+    point.z+(end.z-point.z)*u+.38*Math.cos(theta)*u,size*2.1,size,size,0,theta,theta);
+  }
+  light.position.copy(end).setY(y+1);light.intensity=w*(.9+.67*Math.sin(ms*.046)+hit);
+ };
+}
 window.createArenaTechniqueFX=function(THREE,scene,slot,target,technique,kind,color){
+  if(slot.id==='hinata'&&technique===1)return secondary(THREE,scene,slot,target,'eight-trigrams',trigrams);
   if(slot.id==='itachi'&&technique===2)return createItachiSusanoo(THREE,scene,slot,target);
   if(slot.id==='itachi')
     return createItachiBattleFX(THREE,scene,slot,target,technique===0?1:2);

@@ -27,6 +27,14 @@ function aim(base,bone,end,x,y,z,w){
  bone.quaternion.slerp(turn,w);
 }
 function mount(f,id,index){
+ if(id==='hinata'){
+  const rest=f.quaternion.clone();
+  return {reset(){f.quaternion.copy(rest)},pose(p,k){
+   rest.copy(f.quaternion);if(k!==1||p<0)return;
+   const w=E(p,0,.22)*(1-E(p,.71,.98)),beat=Math.sin((p-.3)*Math.PI*12);
+   f.rotateY(w*(.16+.34*beat));f.rotateX(.17*w);
+  }};
+ }
  if(!cues[id])return null;
  const base=f.quaternion.clone(),head=f.getObjectByName('Head');
  const arms=['Right','Left'].map((name,i)=>({

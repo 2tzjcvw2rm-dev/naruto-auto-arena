@@ -64,6 +64,19 @@ window.BattlePose={
           fore=name.endsWith('-forearm'),thigh=name.endsWith('-thigh'),
           calf=name.endsWith('-calf'),foot=name.endsWith('-foot');
         const sign=right?1:-1;
+        if(id==='hinata'&&technique===1&&!idle){
+          const stance=ease(p,0,.16)*(1-ease(p,.69,.98));
+          const beat=Math.sin((p-.3)*Math.PI*12)*ease(p,.22,.3)*(1-ease(p,.65,.78));
+          const reach=stance*(.5+.5*sign*beat);
+          if(arm){bone.rotation.x-=.44*stance+.88*reach;bone.rotation.z+=sign*.35*stance;}
+          if(fore)bone.rotation.x-=sign*(stance-.85*reach);
+          if(name.endsWith('-hand'))bone.rotation.z+=sign*.54*reach;
+          if(name==='head')bone.rotation.y-=.19*beat;
+          if(thigh)bone.rotation.x+=sign*(.27*stance+.09*beat);
+          if(calf)bone.rotation.x-=.18*stance;
+          if(foot)bone.rotation.x+=.11*stance;
+          continue;
+        }
         if(id==='kakashi'){
           if(!idle&&technique===2){
             const step=ease(p,0,.18)*(1-ease(p,.65,.96)),lock=ease(p,.16,.29)*(1-ease(p,.61,.85));

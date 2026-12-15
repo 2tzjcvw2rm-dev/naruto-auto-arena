@@ -87,7 +87,7 @@ function initArena3d(){
           sasuke: SasukeCombat,kakashi: KakashiCombat}[active.id];
         const hit=combatModule?.impactTimes?.[technique]??(active.id==='naruto'?
           [1680,1426,2664][technique]:active.id==='itachi'?active.impactMs:760);
-        if(active.layers&&active.effect&&!(technique===2&&['pain','konan','kakashi','itachi','naruto'].includes(active.id))){
+        if(active.layers&&active.id!=='hinata'&&active.effect&&!(technique===2&&['pain','konan','kakashi','itachi','naruto'].includes(active.id))){
           const effect=active.effect,flow=ArenaMotion.flow(scene,active,duration,hit,combatModule?.comboTimes);
           const update=effect.update.bind(effect),dispose=effect.dispose.bind(effect);
           let cleaned=false;
@@ -97,7 +97,8 @@ function initArena3d(){
         }
         for(const victim of active.targets){
           victim.hitAt=active.id==='kakashi'&&technique===2?Infinity:effectClock+hit;
-          victim.combo=null;
+          victim.combo=active.id==='hinata'&&technique===1?
+            {start:effectClock,times:[450,578,691,794,932]}:null;
           if(victim===target&&technique===0&&combatModule?.comboTimes){
             victim.combo={start:effectClock,times:combatModule.comboTimes};
           }
@@ -169,10 +170,11 @@ function initArena3d(){
       const direction=side==='allyTeam'?1:-1,target=slot.target;
       const enemyTarget=target&&target.side!==side;
       const kind=(jutsuVisuals[slot.id]||jutsuVisuals.naruto)[slot.technique][0];
-      const melee=enemyTarget&&slot.id!=='konan'&&slot.id!=='itachi'&&(slot.id==='sasuke'?slot.technique===1:slot.technique===0||kind==='melee'||slot.id==='naruto'&&slot.technique===1);
+      const palms=slot.id==='hinata'&&slot.technique===1;
+      const melee=palms||enemyTarget&&slot.id!=='konan'&&slot.id!=='itachi'&&(slot.id==='sasuke'?slot.technique===1:slot.technique===0||kind==='melee'||slot.id==='naruto'&&slot.technique===1);
       // Distinct readable phases: anticipate, approach, plant, strike, retreat.
       const ease=(t,a,b)=>THREE.MathUtils.smoothstep(t,a,b);
-      const advance=p<0?0:slot.id==='sasuke'&&slot.technique===1?ease(p,.24,.51)*(1-ease(p,.73,.98)):slot.id==='naruto'&&slot.technique<2?ease(p,slot.technique===1?.28:.22,slot.technique===1?.55:.43)*(1-ease(p,.77,.98)):ease(p,.10,.31)*(1-ease(p,.60,.93));
+      const advance=p<0?0:palms?ease(p,.09,.3)*(1-ease(p,.72,.98)):slot.id==='sasuke'&&slot.technique===1?ease(p,.24,.51)*(1-ease(p,.73,.98)):slot.id==='naruto'&&slot.technique<2?ease(p,slot.technique===1?.28:.22,slot.technique===1?.55:.43)*(1-ease(p,.77,.98)):ease(p,.10,.31)*(1-ease(p,.60,.93));
       const impact=p<0?0:ease(p,.42,.52)*(1-ease(p,.59,.73));
       slot.phase=p<0?'idle':p<.10?'anticipate':p<.31?'approach':p<.43?'windup':p<.62?'strike':p<.93?'retreat':'recover';
       actor.position.copy(home);
@@ -180,7 +182,7 @@ function initArena3d(){
       if(enemyTarget&&p>=0){
         const dx=target.home.x-home.x,dz=target.home.z-home.z,distance=Math.max(.01,Math.hypot(dx,dz));
         yaw=Math.atan2(dx,dz);
-        const travel=slot.id==='pain'||slot.id==='konan'||slot.id==='madara'||slot.id==='kakashi'||susanoo||slot.id==='naruto'&&slot.technique===2||slot.id==='sasuke'&&slot.technique!==1?0:melee?Math.max(0,distance-((slot.id==='naruto'||slot.id==='sasuke'||slot.id==='kakashi')?0.70:1.2)):.16;
+        const travel=slot.id==='pain'||slot.id==='konan'||slot.id==='madara'||slot.id==='kakashi'||susanoo||slot.id==='naruto'&&slot.technique===2||slot.id==='sasuke'&&slot.technique!==1?0:melee?Math.max(0,distance-((palms||slot.id==='naruto'||slot.id==='sasuke'||slot.id==='kakashi')?0.70:1.2)):.16;
         actor.position.x+=dx/distance*travel*advance;
         actor.position.z+=dz/distance*travel*advance;
       }
