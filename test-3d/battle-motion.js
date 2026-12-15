@@ -63,6 +63,11 @@ function mount(f,id,index){
      aim(f,fore,hand,-s*.77,.61+s*.16*sign,.48,seal);
      hand.rotateZ(s*(.29*seal+.24*sign));
     }
+    if(id==='itachi'&&k===2){
+     const call=E(p,0,.105)*(1-E(p,.57,.87)),thrust=E(p,.32,.44)*(1-E(p,.5,.78));
+     aim(f,arm,fore,s*.23,-.84+.86*thrust,.44+.54*thrust,call);
+     aim(f,fore,hand,-s*.69*(1-thrust),.59-.63*thrust,.32+.68*thrust,call);
+    }
     if(id==='kakashi'&&k===2){
      const lift=E(p,0,.14)*(1-E(p,.56,.88)),open=E(p,.17,.32),brace=E(p,.48,.61);
      aim(f,arm,fore,s*(.16+.52*open),-.64+.27*brace,.58,lift);

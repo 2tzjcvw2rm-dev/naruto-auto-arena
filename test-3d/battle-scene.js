@@ -73,7 +73,7 @@ function initArena3d(){
       active.targets=(active.id==='pain'&&technique>0||active.id==='konan'&&technique===2||active.id==='madara'||active.id==='kakashi'&&technique===0||active.id==='itachi'&&technique===2||active.id==='sasuke'&&technique!==1)?slots.filter(x=>x.side===targetSide&&!x.unit.classList.contains('down')&&!x.combatant?.kamuiUntilRound):[target];
       if(active.id==='madara'&&technique===0)active.targets=slots.filter(x=>x.side===targetSide&&!x.unit.classList.contains('down')&&!x.combatant?.kamuiUntilRound);
       const susanoo=active.id==='madara'&&technique===2;
-      const duration=active.id==='pain'?PainCombat.durations[technique]:active.id==='konan'?KonanCombat.durations[technique]:active.id==='madara'?MadaraCombat.durations[technique]:active.id==='kakashi'?KakashiCombat.durations[technique]:active.id==='naruto'?NarutoCombat.durations[technique]:active.id==='sasuke'?SasukeCombat.durations[technique]:susanoo||(active.id==='itachi'&&technique===2)?2300:1400;
+      const duration=active.id==='pain'?PainCombat.durations[technique]:active.id==='konan'?KonanCombat.durations[technique]:active.id==='madara'?MadaraCombat.durations[technique]:active.id==='kakashi'?KakashiCombat.durations[technique]:active.id==='naruto'?NarutoCombat.durations[technique]:active.id==='sasuke'?SasukeCombat.durations[technique]:active.id==='itachi'&&technique===2?3800:susanoo?2300:1400;
       if(technique===2&&active.id!=='sasuke'&&active.id!=='pain'&&active.id!=='konan')window.BattleCinematics?.start({
         id:active.id,side,label:(skills[active.id]||[])[2],now:effectClock,duration
       });
@@ -87,7 +87,7 @@ function initArena3d(){
           sasuke: SasukeCombat,kakashi: KakashiCombat}[active.id];
         const hit=combatModule?.impactTimes?.[technique]??(active.id==='naruto'?
           [1680,1426,2664][technique]:active.id==='itachi'?active.impactMs:760);
-        if(active.layers&&active.effect&&!(technique===2&&['pain','konan','kakashi'].includes(active.id))){
+        if(active.layers&&active.effect&&!(technique===2&&['pain','konan','kakashi','itachi'].includes(active.id))){
           const effect=active.effect,flow=ArenaMotion.flow(scene,active,duration,hit,combatModule?.comboTimes);
           const update=effect.update.bind(effect),dispose=effect.dispose.bind(effect);
           let cleaned=false;
@@ -163,7 +163,7 @@ function initArena3d(){
       if((slot.id==='pain'||slot.id==='konan'||slot.id==='itachi'||slot.id==='naruto'||slot.id==='sasuke'||slot.id==='kakashi'||slot.id==='madara')&&unit.classList.contains('down')){slot.effect?.dispose();slot.effect=null;slot.onImpact=null;slot.attackAt=null;}
       if(!actor.visible){const label=screenPoint(new THREE.Vector3(home.x,visualGroundY+1.98,home.z));unit.style.setProperty('left',label.x+'px','important');unit.style.setProperty('top',label.y+'px','important');slot.effect?.dispose();slot.effect=null;slot.onImpact=null;continue}
       const susanoo=slot.id==='madara'&&slot.technique===2;
-      const duration=slot.id==='pain'?PainCombat.durations[slot.technique]:slot.id==='konan'?KonanCombat.durations[slot.technique]:slot.id==='madara'?MadaraCombat.durations[slot.technique]:slot.id==='kakashi'?KakashiCombat.durations[slot.technique]:slot.id==='naruto'?NarutoCombat.durations[slot.technique]:slot.id==='sasuke'?SasukeCombat.durations[slot.technique]:susanoo||(slot.id==='itachi'&&slot.technique===2)?2300:1400;
+      const duration=slot.id==='pain'?PainCombat.durations[slot.technique]:slot.id==='konan'?KonanCombat.durations[slot.technique]:slot.id==='madara'?MadaraCombat.durations[slot.technique]:slot.id==='kakashi'?KakashiCombat.durations[slot.technique]:slot.id==='naruto'?NarutoCombat.durations[slot.technique]:slot.id==='sasuke'?SasukeCombat.durations[slot.technique]:slot.id==='itachi'&&slot.technique===2?3800:susanoo?2300:1400;
       const elapsed=slot.attackAt===null?-1:effectClock-slot.effectAt;
       const p=elapsed>=0&&elapsed<duration?elapsed/duration:-1;
       const direction=side==='allyTeam'?1:-1,target=slot.target;
@@ -242,7 +242,7 @@ function initArena3d(){
     }
     camera.updateProjectionMatrix();
     renderer.setRenderTarget(null);renderer.setViewport(0,0,width,height);
-    const titan=slots.find(x=>x.id==='madara'&&x.technique===2&&x.effect?.camera);
+    const titan=slots.find(x=>['madara','itachi'].includes(x.id)&&x.technique===2&&x.effect?.camera);
     const age=titan?effectClock-titan.effectAt:0;
     const direct=cut&&!titan&&!storm&&!focus&&fields.length===1&&window.ArenaCuts;
     host.parentElement.classList.toggle('titan-shot',age>70&&age<4940||!!direct||!!focus);

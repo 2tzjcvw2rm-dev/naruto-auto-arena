@@ -26,7 +26,7 @@ for(const file of ['index.html','test-3d/index.html']){
   for(let turn=0;turn<6;turn++){
    const before=run('allies.map(u=>u.curHp)');run('battleAction(foes[0],foes,allies)');
    assert.deepEqual(run('allies.map(u=>u.curHp)'),before,'HP must not change on activation');
-   const action=turn%3,impact=action===2?1817:868,duration=action===2?2300:1400;
+   const action=turn%3,impact=action===2?1817:868,duration=action===2?3800:1400;
    for(let wall=0;wall<duration/speed;wall+=16){c.ms=wall*speed;run('fx.update(ms,-2.65);scene.updateMatrixWorld(true);');
     if(wall*speed>=impact&&run('!!pending'))run('pending();pending=null;');
    }
