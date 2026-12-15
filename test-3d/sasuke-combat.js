@@ -113,7 +113,7 @@ function create(scene,slot,target,technique){
   mesh(new T.SphereGeometry(.24,12,8),aura,orb);
   const halos=[];
   for(let i=0;i<5;i++){const h=mesh(new T.TorusGeometry(.20+i*.036,.008,4,24),i%2?blue:ice,orb);h.rotation.set(i*.73,i*.54,i*.31);halos.push(h);}
-  lightning=line(32);
+  lightning=line(144);lightning.obj.frustumCulled=false;
   for(let i=0;i<11;i++)streaks.push(mesh(new T.IcosahedronGeometry(.035,0),i%2?ice:blue));
   shock.push(...halos);
  }
@@ -202,21 +202,37 @@ function create(scene,slot,target,technique){
    orb.position.copy(hand);orb.scale.setScalar(.22+.78*smooth(p,.08,.29)*(1-smooth(p,.69,.76)));
    orb.rotation.set(ms*.017,ms*.025,ms*.011);
    const pos=lightning.positions;
-   for(let i=0;i<32;i++){
-    const a=i*.13+ms*.018,dist=.12+(i%5)*.055,off=i*6;
-    pos[off]=hand.x;pos[off+1]=hand.y;pos[off+2]=hand.z;
-    pos[off+3]=hand.x+Math.cos(a)*dist;
-    pos[off+4]=hand.y+Math.sin(a*1.7)*dist;
-    pos[off+5]=hand.z+Math.sin(a)*dist;
+   // Each fork shares a branch node. Alternate grounding, streaming
+   // backwards during the approach, then arcing across the target.
+   const tick=Math.floor(ms/53),load=smooth(p,.11,.28),rush=smooth(p,.24,.34)*(1-smooth(p,.46,.59));
+   const strike=smooth(p,.54,.65),discharge=1-smooth(p,.67,.79);
+   for(let j=0,n=0;j<12;j++){
+    const angle=j*2.4+.36*Math.sin(tick+j),r=load*discharge*(.52+.14*Math.sin(j+tick)+strike*.55);
+    const dx=toward.x*(strike*.92-1.74*rush+.36*Math.cos(angle));
+    const dy=j%3===0&&p<.31?ground+.05-hand.y:r*Math.sin(angle);
+    const dz=r*Math.cos(angle)+toward.z*(strike*.92-1.74*rush);
+    let x=hand.x,y=hand.y,z=hand.z;
+    for(let i=1;i<=9;i++){
+     const f=i/9,t=tick*31+j*35+i*17,w=.15*load*discharge;
+     pos[n++]=x;pos[n++]=y;pos[n++]=z;
+     pos[n++]=x=hand.x+dx*f+w*Math.sin(t);
+     pos[n++]=y=hand.y+dy*f+w*Math.cos(t*3.4);
+     pos[n++]=z=hand.z+dz*f+w*Math.sin(t*1.8);
+     if(i%3===2){
+      pos[n++]=x;pos[n++]=y;pos[n++]=z;
+      pos[n++]=x+dx*.15;pos[n++]=y+w*2*Math.sin(t);pos[n++]=z+w*2*Math.cos(t);
+     }
+    }
    }
    lightning.obj.visible=p>.11&&p<.79;lightning.geo.attributes.position.needsUpdate=true;
    for(let i=0;i<streaks.length;i++){
     const t=i*.13+ms*.012,v=streaks[i];
     v.visible=p>.24&&p<.76;
-    v.position.copy(hand).add(V(-toward.x*(i%5)*.22,Math.sin(t*1.4)*.14,Math.cos(t)*.18));
-    v.scale.setScalar(.6+.3*Math.sin(t)*Math.sin(t));
+    v.position.set(hand.x-toward.x*(i%5)*.29,hand.y+Math.sin(t*1.4)*.14,hand.z+Math.cos(t)*.18);
+    v.rotation.z=.22*Math.cos(t);
+    v.scale.set(1+6*rush,.74,.74);
    }
-   light.intensity=1.1+.35*Math.sin(ms*.030);
+   light.intensity=load*discharge*(1.1+.35*Math.sin(ms*.030)+strike*1.7);
    group.position.copy(hand); // light stays near the Chidori hand
   }
   for(const v of rings){

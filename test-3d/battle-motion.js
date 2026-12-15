@@ -52,7 +52,7 @@ function mount(f,id,index){
    f.rotateZ(.012*breath+.045*flinch+.045*sweep*Math.sin(p*7));
    if(head){head.rotateX(.11*flinch+.06*brace-.05*push);head.rotateY(.03*Math.sin(cycle*.5)-.11*brace)}
    if(id==='pain'||id==='naruto'||id==='konan')return;
-   const sealEnd=id==='sasuke'&&k===0?.29:id==='itachi'&&k===0?.32:
+   const sealEnd=id==='sasuke'&&k===1?.14:id==='sasuke'&&k===0?.29:id==='itachi'&&k===0?.32:
      id==='kakashi'?(k===1?.34:k===0?.18:0):id==='madara'&&k>0?.22:0;
    const seal=sealEnd?E(p,0,.09)*(1-E(p,sealEnd,sealEnd+.09)):0;
    for(const {s,arm,fore,hand} of arms){
@@ -73,7 +73,18 @@ function mount(f,id,index){
      aim(f,arm,fore,s*(.16+.52*open),-.64+.27*brace,.58,lift);
      aim(f,fore,hand,-s*(.65-.38*open),.68-(s<0?1.15:.48)*open,.39+.53*open,lift);
     }
-    if(id==='sasuke'&&k===1&&s<0 || id==='kakashi'&&k===0&&s<0){
+    if(id==='sasuke'&&k===1){
+     const cock=E(p,.12,.24)*(1-E(p,.71,.94)),pierce=E(p,.44,.635);
+     const guard=E(p,.21,.4);
+     if(s<0){
+      aim(f,arm,fore,-.24,-.89+.95*pierce,-.38+1.38*pierce,cock);
+      aim(f,fore,hand,.05,-.64+.74*pierce,.69+.31*pierce,cock);
+     }else{
+      aim(f,arm,fore,.32,-.74+.43*guard,.63-1.58*guard,cock);
+      aim(f,fore,hand,-.88+.94*guard,-.34,.43-1.36*guard,cock);
+     }
+    }
+    if(id==='kakashi'&&k===0&&s<0){
      const reach=E(p,.41,.59)*(1-E(p,.69,.79));
      aim(f,arm,fore,-.13,-.78+.86*reach,.26+.74*reach,.94*reach);
      aim(f,fore,hand,.09,.1,1,reach);

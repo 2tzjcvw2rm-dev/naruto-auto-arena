@@ -114,7 +114,9 @@ window.BattlePose={
           if(thigh||calf||foot){
             const running=technique===1?Math.sin(p*72)*(ease(p,.24,.29)*(1-ease(p,.46,.51))+
               ease(p,.73,.78)*(1-ease(p,.93,.98))):0;
-            if(thigh)bone.rotation.x+=(right?1:-1)*.46*running;
+            const plant=technique===1?ease(p,.44,.55)*(1-ease(p,.7,.81)):0;
+            if(thigh)bone.rotation.x+=sign*(.46*running-.35*plant);
+            if(calf)bone.rotation.x+=(right?.48:.09)*plant;
             if(calf)bone.rotation.x+=.52*Math.max(0,sign*running);
             continue;
           }
