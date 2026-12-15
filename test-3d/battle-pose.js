@@ -32,8 +32,40 @@ const specs={
   pain:{strike:.68,cast:.98,ultimate:1},konan:{strike:.72,cast:.9,ultimate:.95},
   madara:{strike:1,cast:.95,ultimate:1},obito:{strike:.82,cast:.85,ultimate:.88}
 };
+// Author pose offsets only on the arena copy. The original Team 7 mesh
+// has joined hands, no bones and a 2.2-unit standing height.
+function sakuraPose(fighter){
+ const parts=[];
+ fighter.traverse(mesh=>{
+  if(!mesh.isMesh||mesh.isSkinnedMesh||Array.isArray(mesh.material))return;
+  const source=mesh.geometry,mat=mesh.material,g=source.clone(),pos=g.attributes.position;
+  if(!pos)return;
+  const draw=pos.clone(),send=pos.clone();
+  for(let i=0;i<pos.count;i++){
+   const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+   const foot=1-ease(y,.12,.86),bend=ease(y,.06,.69),head=ease(y,1.73,1.93);
+   const arm=ease(y,.99,1.33)*(1-ease(y,1.66,1.86))*Math.max(ease(z,.07,.21),ease(Math.abs(x),.22,.36));
+   draw.setXYZ(i,x*.98,y-.12*bend+.085*arm,z+.09*head-.064*arm+.1*foot*Math.sign(x));
+   send.setXYZ(i,x*(1+.25*arm),y-.23*arm-.048*bend,z+.18*arm+.052*bend+.15*foot*Math.sign(x));
+  }
+  g.morphAttributes.position=[draw,send];mesh.geometry=g;
+  mesh.material=mat.clone();mesh.material.morphTargets=true;mesh.updateMorphTargets();
+  parts.push({mesh,source,mat});
+ });
+ return {update(p,k){
+  const w=k===1?ease(p,0,.21)*(1-ease(p,.64,.98)):0,send=ease(p,.22,.44);
+  for(const {mesh} of parts){
+   mesh.morphTargetInfluences[0]=w*(1-send);mesh.morphTargetInfluences[1]=w*send;
+  }
+ },dispose(){
+  for(const {mesh,mat,source} of parts){
+   mesh.material.dispose();mesh.geometry.dispose();mesh.material=mat;mesh.geometry=source;
+  }
+ },inspect:()=>({rigged:false,mode:'seal-release'})};
+}
 window.BattlePose={
   mount(fighter,id){
+    if(id==='sakura')return sakuraPose(fighter);
     if(id==='konan'&&window.KonanCombat)return KonanCombat.pose(fighter);
     if(id==='madara'&&window.MadaraCombat)return MadaraCombat.pose(fighter);
     const joints=new Map(),all=[];

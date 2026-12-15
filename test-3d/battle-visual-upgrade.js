@@ -206,7 +206,38 @@ function trigrams({T,slot,target,E,part,put,light}){
   light.position.copy(end).setY(y+1);light.intensity=w*(.9+.67*Math.sin(ms*.046)+hit);
  };
 }
+function blossom({T,slot,E,part,put,light}){
+ const team=slot.recipients||[slot],n=team.length;
+ const petals=part(new T.OctahedronBufferGeometry(1),0xff9fd3,10*n);
+ const stream=part(new T.SphereBufferGeometry(1,6,4),0x74ffd7,22*n);
+ const seals=part(new T.RingBufferGeometry(.89,1,28),0xc0ffe4,n);
+ const mark=part(new T.OctahedronBufferGeometry(1),0x8833bf,n);
+ light.color.setHex(0x69ffad);
+ return (p,y,ms)=>{
+  const origin=slot.actor.position,charge=E(p,0,.21)*(1-E(p,.48,.8));
+  light.position.copy(origin).setY(y+1.29);light.intensity=charge*2;
+  for(let j=0;j<n;j++){
+   const dst=team[j].home,w=E(p,.3+j*.034,.54+j*.034)*(1-E(p,.79,1));
+   const a=ms*.004,rad=.68*w;
+   put(seals,j,dst.x,y+.06,dst.z,rad,rad,1,-Math.PI/2);
+   put(mark,j,dst.x,y+1.71+w*.15,dst.z,.091*w,.16*w,.08*w,0,a);
+   for(let i=0;i<10;i++){
+    const theta=i*Math.PI/5+a,r=rad*(i%2?.76:.54);
+    put(petals,10*j+i,dst.x+r*Math.sin(theta),y+.1+w*(.32+.24*Math.cos(theta*3)),dst.z+r*Math.cos(theta),
+      .115*w,.053*w,.32*w,.47,theta);
+   }
+   for(let i=0;i<22;i++){
+    const phase=p-j*.023-i*.009,t=E(phase,.09,.51),arc=Math.sin(t*Math.PI);
+    const theta=a+i*.31+j*2.4,r=(1-t)*charge*.41+arc*.16;
+    const size=.066*E(phase,0,.12)*(1-E(phase,.49,.71));
+    put(stream,j*22+i,origin.x+(dst.x-origin.x)*t+r*Math.cos(theta),
+     y+1.26+arc*(.74+j*.11)-.89*t+r*Math.sin(theta),origin.z+(dst.z-origin.z)*t+r*Math.sin(theta),size,size,size);
+   }
+  }
+ };
+}
 window.createArenaTechniqueFX=function(THREE,scene,slot,target,technique,kind,color){
+  if(slot.id==='sakura'&&technique===1)return secondary(THREE,scene,slot,target,'chakra-blossom',blossom);
   if(slot.id==='hinata'&&technique===1)return secondary(THREE,scene,slot,target,'eight-trigrams',trigrams);
   if(slot.id==='itachi'&&technique===2)return createItachiSusanoo(THREE,scene,slot,target);
   if(slot.id==='itachi')
