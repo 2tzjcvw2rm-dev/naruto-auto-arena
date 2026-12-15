@@ -62,6 +62,31 @@ const server=http.createServer((req,res)=>{
    }
    console.log('PASS',ids);
   }
+  // Check every new camera in a mounted 5v5 scene, including the exact hit boundary.
+  for(const [id,hit,duration,count] of [['naruto',2664,3600,1],['itachi',1817,3800,5],['kakashi',2300,3650,1]]){
+   await page.evaluate(id=>{
+    const team=id==='itachi'?foes:allies;
+    [...allies,...foes].forEach(u=>{u.curHp=u.maxHp=10000;u.kamuiUntilRound=0});
+    renderTeams();renderStep(tick+=100);
+    const unit=team.find(u=>u.id===id);unit.rage=100;
+    battleAction(unit,team,team===allies?foes:allies);
+   },id);
+   let last=0;
+   for(const t of [400,950,1500,hit-40,hit,hit+320,duration-200,duration+20]){
+    const result=await page.evaluate(({id,dt})=>{
+     while(dt>0){const step=Math.min(500,dt);renderStep(tick+=step);dt-=step}
+     const team=id==='itachi'?allies:foes;
+     return {affected:team.filter(u=>u.curHp<10000||u.kamuiUntilRound).length,
+       active:!!document.querySelector('.arena.titan-shot'),state:arena3d.inspect()};
+    },{id,dt:t-last});
+    last=t;
+    assert.equal(result.affected,t<hit?0:count,id+' impact at '+t);
+    assert.equal(result.active,t<duration,id+' camera at '+t);
+    assert.equal(result.state.effects.length,t<duration?1:0);
+    assert(result.state.slots.every(a=>a.position.every(Number.isFinite)));
+   }
+   console.log('PASS',id,'ultimate camera and impact');
+  }
   assert.deepEqual(errors,[]);
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});

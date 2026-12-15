@@ -87,7 +87,7 @@ function initArena3d(){
           sasuke: SasukeCombat,kakashi: KakashiCombat}[active.id];
         const hit=combatModule?.impactTimes?.[technique]??(active.id==='naruto'?
           [1680,1426,2664][technique]:active.id==='itachi'?active.impactMs:760);
-        if(active.layers&&active.effect&&!(technique===2&&['pain','konan','kakashi','itachi'].includes(active.id))){
+        if(active.layers&&active.effect&&!(technique===2&&['pain','konan','kakashi','itachi','naruto'].includes(active.id))){
           const effect=active.effect,flow=ArenaMotion.flow(scene,active,duration,hit,combatModule?.comboTimes);
           const update=effect.update.bind(effect),dispose=effect.dispose.bind(effect);
           let cleaned=false;
@@ -242,7 +242,7 @@ function initArena3d(){
     }
     camera.updateProjectionMatrix();
     renderer.setRenderTarget(null);renderer.setViewport(0,0,width,height);
-    const titan=slots.find(x=>['madara','itachi'].includes(x.id)&&x.technique===2&&x.effect?.camera);
+    const titan=slots.find(x=>['madara','itachi','naruto'].includes(x.id)&&x.technique===2&&x.effect?.camera);
     const age=titan?effectClock-titan.effectAt:0;
     const direct=cut&&!titan&&!storm&&!focus&&fields.length===1&&window.ArenaCuts;
     host.parentElement.classList.toggle('titan-shot',age>70&&age<4940||!!direct||!!focus);
