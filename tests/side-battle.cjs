@@ -52,6 +52,11 @@ load('test-3d/battle-visual-upgrade.js');
 load('test-3d/battle-ultimate-fx.js');
 load('test-3d/battle-motion.js');
 load('test-3d/battle-scene.js');
+const secondSkills={
+ naruto:'rasengan',sasuke:'chidori',sakura:'chakra-blossom',kakashi:'water-dragon',hinata:'eight-trigrams',
+ itachi:'itachi-crows',pain:'shinra-tensei',konan:'paper-trap',madara:'skeletal-susanoo',obito:'spiral-eye'
+};
+const seen=new Set();
 let count=0,time=1000;const frame=()=>{time+=45;run(`nextFrame(${time})`)};
 for(const [w,h] of [[320,405],[390,440],[430,440],[650,440],[844,390]]){
 for(const rows of [['front','middle','middle','back','back'],['front','front','middle','back','back'],['front','front','middle','middle','back']]){
@@ -64,6 +69,11 @@ for(const slot of state.slots){assert(slot.position.every(Number.isFinite));asse
 for(const side of ['allyTeam','foeTeam'])for(let index=0;index<5;index++)for(let technique=0;technique<3;technique++){
 run(`arena3d.trigger('${side}',${index},${technique},'${side==='allyTeam'?'foeTeam':'allyTeam'}',1);`);
 const live=run('arena3d.effects()');
+if(technique===1){
+ const id=(side==='allyTeam'?available.team:available.foes)[index];
+ assert.equal(live[0]?.kind,secondSkills[id],id+' must use its own second skill');
+ seen.add(id);
+}
 assert.equal(live.length,1,'Each attack should mount exactly one 3D visual effect');
 if(!((side==='allyTeam'?available.team[index]:available.foes[index])==='madara'&&technique===2)){
   assert.equal(typeof live[0].kind,'string','Normal attacks must not be swallowed by the 3D renderer');
@@ -76,6 +86,7 @@ const slot=run(`arena3d.inspect().slots.filter(a=>a.side==='${side}')[${index}]`
 }
 count++;
 }}
+assert.equal(seen.size,10);
 run(`allies=['madara','obito','sakura','sasuke','naruto'].map(id=>({id}));allies.forEach((u,i)=>s.formation[u.id]=['front','middle','middle','back','back'][i]);arena3d.bind();nextFrame(${time+=45})`);
 assert.equal(run('arena3d.inspect().slots.length'),10);
 console.log('PASS: 10 active fighters, 4 archived fighters, original GLBs, responsive formation, 3D technique effects/disposal, impact choreography and grounding; save data unchanged. GPU appearance still requires visual verification.');

@@ -34,7 +34,7 @@ const specs={
 };
 // Author pose offsets only on the arena copy. The original Team 7 mesh
 // has joined hands, no bones and a 2.2-unit standing height.
-function sakuraPose(fighter){
+function sealPose(fighter,id){
  const parts=[];
  fighter.traverse(mesh=>{
   if(!mesh.isMesh||mesh.isSkinnedMesh||Array.isArray(mesh.material))return;
@@ -43,6 +43,20 @@ function sakuraPose(fighter){
   const draw=pos.clone(),send=pos.clone();
   for(let i=0;i<pos.count;i++){
    const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+   if(id==='obito'){
+    // The OBJ conversion is Z-up. Apply the exact same neck transform
+    // to the detached eye meshes so the gaze follows the head.
+    const side=Math.sign(x),head=ease(z,3.52,3.97),step=1-ease(z,.12,1.76);
+    const arm=ease(Math.abs(x),.61,1.07)*ease(z,1.21,2.08)*(1-ease(z,3.38,3.87));
+    const torso=ease(z,1.69,2.98)*(1-head);
+    const a=.31*torso+.13*head,c=Math.cos(a),s=Math.sin(a);
+    draw.setXYZ(i,x*c-y*s-.28*arm*side,y*c+x*s-.17*head-.45*arm+.24*side*step,
+     z+.42*arm-.19*ease(z,.12,1.6));
+    const reach=side<0?1:.28;
+    send.setXYZ(i,x*c+y*s-.57*arm*side*reach,y*c-x*s-1.13*arm*reach-.27*head+.28*side*step,
+     z+.66*arm*reach-.09*ease(z,.12,1.6));
+    continue;
+   }
    const foot=1-ease(y,.12,.86),bend=ease(y,.06,.69),head=ease(y,1.73,1.93);
    const arm=ease(y,.99,1.33)*(1-ease(y,1.66,1.86))*Math.max(ease(z,.07,.21),ease(Math.abs(x),.22,.36));
    draw.setXYZ(i,x*.98,y-.12*bend+.085*arm,z+.09*head-.064*arm+.1*foot*Math.sign(x));
@@ -65,7 +79,7 @@ function sakuraPose(fighter){
 }
 window.BattlePose={
   mount(fighter,id){
-    if(id==='sakura')return sakuraPose(fighter);
+    if(id==='sakura'||id==='obito')return sealPose(fighter,id);
     if(id==='konan'&&window.KonanCombat)return KonanCombat.pose(fighter);
     if(id==='madara'&&window.MadaraCombat)return MadaraCombat.pose(fighter);
     const joints=new Map(),all=[];

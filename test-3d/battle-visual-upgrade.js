@@ -236,7 +236,58 @@ function blossom({T,slot,E,part,put,light}){
   }
  };
 }
+function spiralEye({T,slot,target,E,part,put,light}){
+ const eye=slot.fighter.getObjectByName('Object_4');
+ const focus=new T.Vector3(),end=new T.Vector3(),center=new T.Vector3();
+ const iris=part(new T.SphereBufferGeometry(.071,10,7),0xff1837);
+ const voidCore=part(new T.SphereBufferGeometry(1,20,12),0x120d20);
+ // Five tapered curved strips rotate into the pupil, with a second
+ // narrow highlight following the leading edge of each fold.
+ const strips=[];
+ for(let layer=0;layer<2;layer++){
+  const points=[],idx=[];
+  for(let j=0;j<5;j++)for(let i=0;i<=42;i++){
+   const t=i/42,r=.08+t*.92,a=j*Math.PI*.4+5*t,n=points.length/3;
+   for(let edge=0;edge<2;edge++){
+    const angle=a+(layer?.08:.68)*edge*(1-t*t);
+    points.push(r*Math.cos(angle),r*Math.sin(angle),-.32*t+.01*layer);
+   }
+   if(i)idx.push(n-2,n-1,n,n,n-1,n+1);
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.setIndex(idx);
+  strips.push(part(g,layer?0xe6cdfc:0x281945,0,layer?.94:.89));
+ }
+ const motes=part(new T.TetrahedronBufferGeometry(1),0x473168,56);
+ const pulse=part(new T.RingBufferGeometry(.97,1,48),0xbd9bfe);
+ pulse.rotation.x=-Math.PI/2;light.color.setHex(0xfc4c89);
+ return (p,y,ms)=>{
+  const glow=E(p,0,.14)*(1-E(p,.34,.61)),travel=E(p,.19,.48);
+  const open=E(p,.06,.37)*(1-E(p,.59,.7)),out=E(p,.55,.87);
+  if(eye){focus.set(-.08,-.21-.24*glow,4.14-.17*glow);eye.updateWorldMatrix(true,false);eye.localToWorld(focus);}
+  else focus.copy(slot.actor.position).setY(y+1.48);
+  iris.position.copy(focus);iris.scale.setScalar(glow);
+  end.copy(target.home).setY(y+.99);
+  center.copy(focus).lerp(end,travel);center.z+=.36;
+  light.position.copy(center);light.intensity=1.4*glow+1.2*open;
+  voidCore.position.copy(center);voidCore.scale.setScalar(.31*open);
+  for(const fold of strips){
+   fold.position.copy(center);fold.rotation.set(-.26,.31,-ms*.013,'YXZ');
+   fold.scale.setScalar((.57+.93*travel)*open);
+  }
+  pulse.position.copy(end).setY(y+.05);pulse.scale.setScalar(1.86*out);
+  pulse.material.opacity=1-E(p,.62,.89);
+  for(let i=0;i<56;i++){
+   const u=(i*.618+ms*.0015)%1,a=i*2.4-u*7;
+   const r=(1-u)*open*(.8+travel)+out*(.41+i%11*.12);
+   const size=.084*E(p,.08,.28)*(1-E(p,.69,.94))*(1-u*.7);
+   put(motes,i,center.x+r*Math.cos(a),center.y+r*Math.sin(a),center.z+.25*Math.cos(i*3),
+     size,size*2.45,size,0,0,a);
+  }
+ };
+}
 window.createArenaTechniqueFX=function(THREE,scene,slot,target,technique,kind,color){
+  if(slot.id==='obito'&&technique===1)return secondary(THREE,scene,slot,target,'spiral-eye',spiralEye);
   if(slot.id==='sakura'&&technique===1)return secondary(THREE,scene,slot,target,'chakra-blossom',blossom);
   if(slot.id==='hinata'&&technique===1)return secondary(THREE,scene,slot,target,'eight-trigrams',trigrams);
   if(slot.id==='itachi'&&technique===2)return createItachiSusanoo(THREE,scene,slot,target);
