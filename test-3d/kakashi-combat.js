@@ -23,10 +23,57 @@ function create(scene,slot,target,technique){
  const bolt=new T.LineSegments(boltGeo,boltMat);bolt.frustumCulled=false;root.add(bolt);
  const smoke=Array.from({length:16},()=>mesh(new T.SphereGeometry(.19,8,6),smokeMat));
  const rings=victims.map(v=>({v,o:mesh(new T.TorusGeometry(.5,.028,5,28),blue)}));
+ // Solve segment directions in world space. The imported rig's axes
+ // differ between bones, so an Euler X offset can twist a knee sideways.
+ const axis=V(),goal=V(),q=new T.Quaternion(),rot=new T.Quaternion();
+ function point(bone,end,x,y,z,w){
+  if(!bone||!end||!w)return;
+  bone.parent.getWorldQuaternion(q);
+  goal.set(x,y,z).normalize().applyQuaternion(q.invert());
+  axis.copy(end.position).normalize().applyQuaternion(bone.quaternion);
+  rot.setFromUnitVectors(axis,goal).multiply(bone.quaternion);
+  bone.quaternion.slerp(rot,w);
+ }
+ function runner(actor,lane){
+  const limbs=['Right','Left'].map((side,i)=>{
+   const get=name=>actor.getObjectByName(side+name);
+   return {i,hip:get('UpLeg'),knee:get('Leg'),foot:get('Foot'),toe:get('ToeBase'),
+    arm:get('Arm'),elbow:get('ForeArm'),hand:get('Hand')};
+  });
+  const dx=nearX-slot.home.x,dz=lane-slot.home.z,len=Math.hypot(dx,dz)||1;
+  return (p,spread,dash,back)=>{
+   const distance=len*spread+Math.abs(farX-nearX)*dash;
+   const launch=ease(p,.15,.205)*(1-ease(p,.31,.36));
+   const drive=ease(p,.33,.38)*(1-ease(p,.65,.71));
+   const land=ease(p,.76,.82)*(1-ease(p,.93,1));
+   const w=ease(p,.13,.19)*(1-ease(p,.92,1));
+   const speed=Math.min(1,launch+drive),angle=Math.atan2(dz,dir*dx)*launch;
+   const fx=dir*Math.cos(angle),fz=Math.sin(angle);
+   const reach=ease(p,.32,.53)*(1-ease(p,.7,.79));
+   for(const {i,hip,knee,foot,toe,arm,elbow,hand} of limbs){
+    // Ground stroke spans 0.78 units of a 2.6-unit stride. A single
+    // backwards bound returns to formation after the cable breaks.
+    const u=(distance/2.6+i*.5)%1, swing=Math.max(0,(u-.30)/.70);
+    const lift=Math.sin(Math.PI*swing)*speed;
+    const stride=(u<.30?.39-u*2.6:-.39+.78*ease(swing,0,1))*speed;
+    const bend=.11+.33*lift+.12*land;
+    const thigh=stride+bend+(i?1:-1)*(.09+.19*land);
+    const shin=thigh-2*bend;
+    point(hip,knee,fx*Math.sin(thigh),-Math.cos(thigh),fz*Math.sin(thigh),w);
+    point(knee,foot,fx*Math.sin(shin),-Math.cos(shin),fz*Math.sin(shin),w);
+    point(foot,toe,fx,-.18-.44*lift,fz,w);
+    const sweep=i?-.58-stride:.14+.85*reach;
+    point(arm,elbow,dir*sweep,i?-.58:-.92+.91*reach,i?-.22:.19,w);
+    point(elbow,hand,dir*(i?-.38-stride:1),i?.15-stride:.08,.04,w);
+   }
+   actor.position.y+=.035*speed*Math.abs(Math.sin(distance*Math.PI/1.3))+.43*Math.sin(back*Math.PI);
+  };
+ }
  const initialScale=slot.actor.scale.clone(),dir=slot.side==='allyTeam'?1:-1;
  const minZ=Math.min(...victims.map(v=>v.home.z))-.65,maxZ=Math.max(...victims.map(v=>v.home.z))+.65;
  const nearX=dir>0?Math.min(...victims.map(v=>v.home.x))-1:Math.max(...victims.map(v=>v.home.x))+1;
  const farX=dir>0?Math.max(...victims.map(v=>v.home.x))+1:Math.min(...victims.map(v=>v.home.x))-1;
+ const lead=runner(slot.actor,minZ),follow=runner(clone,maxZ);
  function update(ms,ground){
   if(disposed)return false;elapsedMs=ms;const p=ms/durations[0];
   if(ms>=impactTimes[0]&&!hit){hit=true;for(const v of victims){v.hitAt=slot.effectAt+impactTimes[0];v.hitFrom=slot.home.clone();}const apply=slot.onImpact;slot.onImpact=null;apply?.();}
@@ -36,10 +83,13 @@ function create(scene,slot,target,technique){
   slot.actor.position.x=T.MathUtils.lerp(x,slot.home.x,back);
   slot.actor.position.z=T.MathUtils.lerp(T.MathUtils.lerp(slot.home.z,minZ,spread),slot.home.z,back);
   slot.actor.rotation.y=dir*Math.PI/2;
-  slot.fighter.rotation.x=.28*ease(p,.28,.37)*(1-ease(p,.76,.98));
+  const lean=.19*ease(p,.12,.23)*(1-ease(p,.68,.8))-.09*Math.sin(back*Math.PI);
+  slot.fighter.rotation.x=lean;if(clone.children[0])clone.children[0].rotation.x=lean;
   clone.position.copy(slot.actor.position);clone.position.z=T.MathUtils.lerp(slot.home.z,maxZ,spread);
   clone.rotation.copy(slot.actor.rotation);clone.visible=p>.11&&p<.82;
-  clonePose.update(p,0,slot.effectAt+ms);clone.updateMatrixWorld(true);slot.actor.updateMatrixWorld(true);
+  clonePose.update(p,0,slot.effectAt+ms);
+  lead(p,spread,dash,back);follow(p,spread,dash,back);
+  clone.updateMatrixWorld(true);slot.actor.updateMatrixWorld(true);
   for(let i=0;i<2;i++){
    const actor=i?clone:slot.actor,hand=actor.getObjectByName('RightHand');
    if(hand)hand.getWorldPosition(hands[i].position);else hands[i].position.copy(actor.position).add(V(dir*.4,1,0));

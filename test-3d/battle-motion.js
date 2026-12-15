@@ -90,6 +90,13 @@ function mount(f,id,index){
      aim(f,fore,hand,-s*.17,.94-.81*push,.36+.6*push,lift);
     }
     if(id==='itachi'&&k===1&&s<0 || id==='kakashi'&&k===1){
+     if(id==='kakashi'){
+      // Break the seal, draw water up with one palm, drive it down with the other.
+      const lift=E(p,.29,.42),cut=E(p,.43,.62),w=E(p,.28,.4)*(1-E(p,.70,.97));
+      aim(f,arm,fore,s*(.56-.39*cut),-.48+(s<0?1.32:.64)*lift-1.02*cut,.46+.48*cut,w);
+      aim(f,fore,hand,-s*.23,.76-.96*cut,.55+.45*cut,w);
+      hand.rotateX(-.55*cut*w);continue;
+     }
      const spread=E(p,.32,.49)*(1-E(p,.67,.91));
      const launch=id==='kakashi'?E(p,.35,.46)*(1-E(p,.52,.67)):0;
      aim(f,arm,fore,s*(.17+.67*push-.6*launch),-.24+.36*launch,.78,spread);

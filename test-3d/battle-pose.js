@@ -76,7 +76,8 @@ window.BattlePose={
           const seals=technique===1&&!idle?Math.sin(p*68)*seal:0;
           const run=idle||technique!==0?0:ease(p,.27,.36)*(1-ease(p,.77,.96));
           const charge=idle?0:ease(p,.19,.30)*(1-ease(p,.78,.98));
-          const cycle=Math.sin(p*87)*run;
+          // The dash solves feet from distance once both paths are known.
+          const cycle=technique===1?.27*brace-.46*punch:0;
           if(name==='spine'){bone.rotation.x+=breathe+.12*seal+.10*run;continue;}
           if(name==='head'){bone.rotation.x+=.10*seal+.16*run-(technique===2&&!idle?.22*charge:0);continue;}
           if(arm){bone.rotation.x-=.38+.50*seal+(right?.55:.15)*charge;

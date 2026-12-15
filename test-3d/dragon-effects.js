@@ -246,7 +246,7 @@ function cast(scene,slot,target,storm,duration,impact){
   head.visible=size>.02;head.position.copy(path[0]);head.scale.setScalar(size);
   // Pitch independently of lane depth so the face stays legible in side view.
   head.rotation.set(storm?.14+.49*dive:-.36+.79*dive,dir*(storm?.88:1.34),.1*sin(time*6),'YXZ');
-  jaw.rotation.x=.09+(storm?.79:.65)*E(u,.36,.82)+.063*sin(ms*.014);
+  jaw.rotation.x=.09-(storm?0:.62*E(u,.92,1))+(storm?.79:.65)*E(u,.36,.82)+.063*sin(ms*.014);
   head.updateMatrixWorld(true);
   const opacity=rise*(1-E(age,0,290));
   body.visible=opacity>.01;flow.uniforms.alpha.value=opacity;flow.uniforms.time.value=time;
@@ -295,6 +295,24 @@ function cast(scene,slot,target,storm,duration,impact){
     const k=Math.floor(ms/105)+j*8;
     b.set((i/14-.5)*12,ground+(ground<-2?7.85:5.5)+j*.42+.34*sin(i*35+k*11)+.39*cos(i*.62+k),-1+j*.39);
     if(i&&sin(k*19)>.22)bolt(a,b,E(ms,150,790)*.038);
+    a.copy(b);
+   }
+  }
+  // Twin intake streams rise from the pool into the neck, then
+  // peel away as sheets of water over the impact point.
+  if(!storm){
+   const fill=E(u,.04,.36)*(1-E(u,.53,.89)),wash=E(age,0,125)*(1-E(age,200,720));
+   for(let j=0;j<6;j++)for(let i=0;i<=26;i++){
+    const t=i/26,h=j*tau/6+t*4-time*5,r=(1.38-t)*fill;
+    if(age<0){
+     b.copy(origin).setY(ground+.06).lerp(path[10],t*t);
+     b.x+=r*cos(h);b.z+=r*sin(h);b.y+=fill*sin(t*PI)*.68;
+    }else{
+     const d=(.16+burst*2.35)*t,theta=j*tau/6+.22*t;
+     b.set(end.x+d*cos(theta),ground+.08+wash*(1-t)*(1.54+3.7*t),end.z+d*sin(theta));
+    }
+    const w=(age<0?fill*.077:wash*.19)*sin(t*PI);
+    if(i&&w>0){lines.stroke(a,b,w,w*.96,0x167fc9);lines.stroke(a,b,w*.29,w*.19,0xceffff);}
     a.copy(b);
    }
   }
