@@ -52,7 +52,7 @@ function mount(f,id,index){
    f.rotateZ(.012*breath+.045*flinch+.045*sweep*Math.sin(p*7));
    if(head){head.rotateX(.11*flinch+.06*brace-.05*push);head.rotateY(.03*Math.sin(cycle*.5)-.11*brace)}
    if(id==='pain'||id==='naruto'||id==='konan')return;
-   const sealEnd=id==='sasuke'&&k===1?.14:id==='sasuke'&&k===0?.29:id==='itachi'&&k===0?.32:
+   const sealEnd=id==='sasuke'&&k===1?.14:id==='sasuke'&&k===0?.29:id==='itachi'&&k===0?.32:id==='itachi'&&k===1?.17:
      id==='kakashi'?(k===1?.34:k===0?.18:0):id==='madara'&&k>0?.22:0;
    const seal=sealEnd?E(p,0,.09)*(1-E(p,sealEnd,sealEnd+.09)):0;
    for(const {s,arm,fore,hand} of arms){
@@ -100,19 +100,19 @@ function mount(f,id,index){
      aim(f,arm,fore,s*.4,.82-1.13*push,.55,lift);
      aim(f,fore,hand,-s*.17,.94-.81*push,.36+.6*push,lift);
     }
-    if(id==='itachi'&&k===1&&s<0 || id==='kakashi'&&k===1){
-     if(id==='kakashi'){
+    if(id==='itachi'&&k===1){
+     const open=E(p,.13,.34)*(1-E(p,.64,.96)),turn=E(p,.2,.48);
+     aim(f,arm,fore,s*(.27+.61*turn),s<0?.09:-.66,.73,open);
+     aim(f,fore,hand,s*(turn-.52),s<0?.58-.79*turn:.37,.84,open);
+     hand.rotateZ(s*.68*open);
+    }
+     if(id==='kakashi'&&k===1){
       // Break the seal, draw water up with one palm, drive it down with the other.
       const lift=E(p,.29,.42),cut=E(p,.43,.62),w=E(p,.28,.4)*(1-E(p,.70,.97));
       aim(f,arm,fore,s*(.56-.39*cut),-.48+(s<0?1.32:.64)*lift-1.02*cut,.46+.48*cut,w);
       aim(f,fore,hand,-s*.23,.76-.96*cut,.55+.45*cut,w);
       hand.rotateX(-.55*cut*w);continue;
      }
-     const spread=E(p,.32,.49)*(1-E(p,.67,.91));
-     const launch=id==='kakashi'?E(p,.35,.46)*(1-E(p,.52,.67)):0;
-     aim(f,arm,fore,s*(.17+.67*push-.6*launch),-.24+.36*launch,.78,spread);
-     aim(f,fore,hand,s*.28,.21,1,spread);
-    }
     arm.rotateZ(s*(.019*breath+.14*flinch));
     fore.rotateX(.022*Math.cos(cycle)+.18*flinch);
    }

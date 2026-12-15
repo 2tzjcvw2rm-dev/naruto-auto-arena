@@ -125,6 +125,12 @@ window.BattlePose={
           const seal=technique===0?ease(p,.06,.22)*(1-ease(p,.39,.58)):0;
           const sweep=technique===1?ease(p,.09,.25)*(1-ease(p,.65,.94)):0;
           const summon=technique===2?ease(p,.06,.27)*(1-ease(p,.83,1)):0;
+          if(technique===1){
+            if(thigh)bone.rotation.x+=sign*.24*sweep;
+            if(calf)bone.rotation.x-=.19*sweep;
+            if(name==='spine')bone.rotation.y+=.41*sweep-.56*punch;
+            if(name==='head')bone.rotation.y-=.26*sweep;
+          }
           if(name==='head'){bone.rotation.x+=.21*seal-.045*sweep-.07*summon;continue;}
           if(arm){bone.rotation.x-=.70*seal+(right?.91:.23)*sweep+.16*summon;
             bone.rotation.z+=sign*(.43*seal+.18*sweep+.12*summon);continue;}

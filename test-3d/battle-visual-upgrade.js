@@ -18,33 +18,44 @@ function createItachiBattleFX(THREE,scene,slot,target,technique){
     resources.add(geometry);const m=new THREE.Mesh(geometry,material);parent.add(m);return m;
   }
   const hot=mat(0xf4480c,.85,false),white=mat(0xffef91,.92),black=mat(0x17121e,.98,false);
-  const purple=mat(0x9d43dd,.77),shade=mat(0x402049,.9,false);
+  const purple=mat(0x9d43dd,.77),shade=mat(0x141326,.98,false);
   const smooth=(v,a,b)=>THREE.MathUtils.smoothstep(v,a,b);
   const origin=new THREE.Vector3(),destination=new THREE.Vector3();
-  let orb=null,core=null;
+  let orb=null,core=null,quills;
+  const batches=[];
   if(technique===1){
     orb=add(new THREE.SphereGeometry(.37,18,12),hot);
     core=add(new THREE.SphereGeometry(.25,12,10),white);
     for(let i=0;i<16;i++)flames.push(add(new THREE.ConeGeometry(.12,.53,6),i%4?hot:white));
   }else{
     const wing=new THREE.BufferGeometry();
-    wing.setAttribute('position',new THREE.Float32BufferAttribute([
-      0,0,0,-.21,.10,-.10,-.52,.025,-.34,
-      0,0,0,-.52,.025,-.34,-.15,-.08,-.18],3));
-    wing.computeVertexNormals();resources.add(wing);
+    // Layered primary feathers and an elbow ridge. Each anatomical
+    // part is submitted once for the flock, independent of bird count.
+    const vertices=[0,0,0,-.25,.1,.08,-.23,.04,-.18];
+    for(let j=0;j<6;j++){
+      const z=.08-j*.054;
+      vertices.push(-.24,.095,z,-.63+.034*j,0,z-.16,-.22,.04,z-.11);
+    }
+    wing.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+    function batch(geo,m,n=12){
+      const obj=new THREE.InstancedMesh(geo,m,n);obj.frustumCulled=false;
+      resources.add(geo);resources.add(obj);root.add(obj);batches.push(obj);return obj;
+    }
+    batch(new THREE.SphereGeometry(.12,8,6).scale(.7,.55,1.55),black);
+    batch(new THREE.SphereGeometry(.075,7,5).translate(0,.055,.15),black);
+    batch(new THREE.ConeGeometry(.033,.12,5).rotateX(Math.PI/2).translate(0,.045,.24),black);
+    batch(new THREE.ConeGeometry(.08,.23,5).rotateX(-Math.PI/2).translate(0,0,-.23),black);
+    batch(wing,shade);batch(wing.clone().scale(-1,1,1),shade);
+    quills=batch(new THREE.OctahedronGeometry(1),black,20);
     for(let i=0;i<12;i++){
-      const bird=new THREE.Group();root.add(bird);
-      const body=add(new THREE.SphereGeometry(.12,8,6),black,bird);body.scale.set(.7,.55,1.55);
-      const head=add(new THREE.SphereGeometry(.075,7,5),black,bird);head.position.set(0,.055,.15);
-      const beak=add(new THREE.ConeGeometry(.033,.12,5),black,bird);beak.rotation.x=Math.PI/2;beak.position.set(0,.045,.24);
-      const tail=add(new THREE.ConeGeometry(.08,.23,5),black,bird);tail.rotation.x=-Math.PI/2;tail.position.z=-.23;
+      const bird=new THREE.Group();
       const left=new THREE.Group(),right=new THREE.Group();
-      left.position.x=-.055;right.position.x=.055;right.scale.x=-1;
+      left.position.x=-.055;right.position.x=.055;
       bird.add(left,right);
-      add(wing,shade,left);add(wing,shade,right);
+
       birds.push({bird,left,right});
     }
-    for(let i=0;i<20;i++){const feather=add(new THREE.SphereGeometry(1,5,4),i%5?black:shade);feather.scale.set(.025,.12,.009);feathers.push(feather);}
+    for(let i=0;i<20;i++)feathers.push(new THREE.Object3D());
   }
   const ring=add(new THREE.TorusGeometry(1,.055,6,38),technique===1?hot:purple);
   ring.rotation.x=-Math.PI/2;
@@ -66,7 +77,7 @@ function createItachiBattleFX(THREE,scene,slot,target,technique){
       ring.visible=hit>.015;ring.position.set(destination.x,ground+.12,destination.z);
       ring.scale.setScalar(.03+hit*(technique===1?1.2:1.5));
       blast.visible=hit>.015;blast.position.copy(destination);
-      blast.scale.setScalar(.02+hit*(technique===1?2.2:1.6));
+      blast.scale.setScalar(.02+hit*(technique===1?2.2:.53));
       if(technique===1){
         const power=smooth(p,.23,.33)*(1-smooth(p,.61,.62));
         const pos=origin.clone().lerp(destination,smooth(p,.33,.62));
@@ -83,22 +94,27 @@ function createItachiBattleFX(THREE,scene,slot,target,technique){
           f.visible=power>.02;
         }
       }else{
-        const flight=smooth(p,.21,.62),fade=smooth(p,.1,.25)*(1-smooth(p,.84,1));
+        const flight=smooth(p,.23,.62),fade=smooth(p,.1,.25)*(1-smooth(p,.84,1));
         const face=Math.atan2(destination.x-origin.x,destination.z-origin.z);
         for(let i=0;i<birds.length;i++){
           const o=birds[i],a=i*2.39996+ms*.007;
-          const dive=smooth(p,.14+(i%4)*.038,.62+(i%3-1)*.037);
+          const dive=smooth(p,.21+(i%4)*.048,.62+(i%3-1)*.037);
+          const split=(i%2?1:-1)*Math.sin(dive*Math.PI),scatter=smooth(p,.64,.96);
           o.bird.position.copy(origin).lerp(destination,dive);
-          o.bird.position.y+=Math.sin(dive*Math.PI)*(.28+.21*(i%4));
-          o.bird.position.x+=Math.cos(a)*(.2+.48*(1-flight));
-          o.bird.position.y+=Math.sin(a*1.3)*(.14+(i%4)*.075);
-          o.bird.position.z+=Math.sin(a)*(.2+.36*(1-flight));
-          o.bird.rotation.set(Math.sin(a)*.19,face+Math.sin(a)*.24,Math.cos(a)*.18);
-          o.bird.position.addScaledVector(new THREE.Vector3(Math.cos(a),.3,Math.sin(a)),smooth(p,.78,1)*1.6);
-          o.bird.scale.setScalar((1.04+(i%4)*.12)*fade);
+          o.bird.position.y+=Math.sin(dive*Math.PI)*(.32+.38*(i%4))+.36*split+scatter*(.5+i%4*.44);
+          o.bird.position.x+=Math.cos(a)*(.37+.61*(1-flight));
+          o.bird.position.y+=Math.sin(a*1.3)*(.19+(i%4)*.145);
+          o.bird.position.z+=Math.sin(a)*(.2+.36*(1-flight))+split*1.23;
+          o.bird.rotation.set(Math.sin(a)*.19,face+Math.sin(a)*.24+scatter*Math.cos(a)*1.52,Math.cos(a)*.18+split*.47);
+          o.bird.position.x+=Math.cos(a)*scatter*1.58;
+          o.bird.position.z+=Math.sin(a)*scatter*1.58;
+          o.bird.scale.setScalar((.85+(i%4)*.1)*fade);
           o.bird.visible=fade>.02;
           const flap=Math.sin(ms*(.028+.002*(i%4))+i*.82)*.94;
           o.left.rotation.z=flap;o.right.rotation.z=-flap;
+          o.left.rotation.y=.31*flap;o.right.rotation.y=-.31*flap;
+          o.bird.updateMatrixWorld(true);
+          for(let j=0;j<6;j++)batches[j].setMatrixAt(i,(j<4?o.bird:j===4?o.left:o.right).matrixWorld);
         }
         for(let i=0;i<feathers.length;i++){
           const f=feathers[i],a=i*2.39996+ms*.003;
@@ -108,8 +124,10 @@ function createItachiBattleFX(THREE,scene,slot,target,technique){
           f.rotation.z=.26*Math.sin(ms*.012+i);
           f.position.lerp(origin,1-flight);f.position.y+=.5+Math.sin(a)*.55;
           f.rotation.set(a,a*.4,a*.7);f.scale.set(.025*fade,.12*fade,.009*fade);
-          f.visible=fade>.015;
+          f.position.y+=(1-smooth(p,.59,1))*(i%4)*.37;
+          f.updateMatrix();quills.setMatrixAt(i,f.matrix);
         }
+        for(const part of batches)part.instanceMatrix.needsUpdate=true;
       }
       return true;
     },
