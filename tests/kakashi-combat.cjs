@@ -43,7 +43,7 @@ for(const page of ['index.html','test-3d/index.html']){
  assert.equal(run('fx.inspect().kind'),'kamui');
  run('fx.update(2299,-2.65)');assert.equal(run('foes.filter(v=>v.kamuiUntilRound).length'),0);
  run('fx.update(2300,-2.65)');assert.equal(run('foes.filter(v=>v.kamuiUntilRound===5).length'),1);
- run('fx.update(3201,-2.65)');assert.equal(run('foes.filter(v=>v.curHp===1000).length'),5);
+ run('fx.update(3651,-2.65)');assert.equal(run('foes.filter(v=>v.curHp===1000).length'),5);
  run('let banished=foes.find(v=>v.kamuiUntilRound);banished.rage=100;const oldRage=banished.rage;battleAction(banished,foes,allies)');
  assert.equal(run('banished.rage'),100);
  run('finishKamuiRound();battleRoundNumber=4;finishKamuiRound()');assert.equal(run('banished.kamuiUntilRound'),5);assert.equal(run('banished.curHp'),1000);

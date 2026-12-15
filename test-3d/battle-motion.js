@@ -63,6 +63,11 @@ function mount(f,id,index){
      aim(f,fore,hand,-s*.77,.61+s*.16*sign,.48,seal);
      hand.rotateZ(s*(.29*seal+.24*sign));
     }
+    if(id==='kakashi'&&k===2){
+     const lift=E(p,0,.14)*(1-E(p,.56,.88)),open=E(p,.17,.32),brace=E(p,.48,.61);
+     aim(f,arm,fore,s*(.16+.52*open),-.64+.27*brace,.58,lift);
+     aim(f,fore,hand,-s*(.65-.38*open),.68-(s<0?1.15:.48)*open,.39+.53*open,lift);
+    }
     if(id==='sasuke'&&k===1&&s<0 || id==='kakashi'&&k===0&&s<0){
      const reach=E(p,.41,.59)*(1-E(p,.69,.79));
      aim(f,arm,fore,-.13,-.78+.86*reach,.26+.74*reach,.94*reach);

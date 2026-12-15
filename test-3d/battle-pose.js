@@ -65,6 +65,13 @@ window.BattlePose={
           calf=name.endsWith('-calf'),foot=name.endsWith('-foot');
         const sign=right?1:-1;
         if(id==='kakashi'){
+          if(!idle&&technique===2){
+            const step=ease(p,0,.18)*(1-ease(p,.65,.96)),lock=ease(p,.16,.29)*(1-ease(p,.61,.85));
+            if(thigh)bone.rotation.x+=sign*.34*step;
+            if(calf)bone.rotation.x-=.28*step;
+            if(foot)bone.rotation.x+=.16*step;
+            if(name==='spine'){bone.rotation.y+=.28*step-.39*lock;bone.rotation.x+=.19*lock; }
+          }
           const seal=idle?0:ease(p,.02,.15)*(1-ease(p,technique===1?.34:.22,technique===1?.44:.32));
           const seals=technique===1&&!idle?Math.sin(p*68)*seal:0;
           const run=idle||technique!==0?0:ease(p,.27,.36)*(1-ease(p,.77,.96));

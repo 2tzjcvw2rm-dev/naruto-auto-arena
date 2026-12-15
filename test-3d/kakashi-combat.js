@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const T=window.THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),ease=T.MathUtils.smoothstep;
-const durations=[2800,3000,3200],impactTimes=[1750,2040,2300];
+const durations=[2800,3000,3650],impactTimes=[1750,2040,2300];
 function create(scene,slot,target,technique){
  if(technique===1)return DragonEffects.cast(scene,slot,target,false,durations[1],impactTimes[1]);
  if(technique===2)return kamui(scene,slot,target);
@@ -100,26 +100,105 @@ function portal(scene,target,returning=false){
  return {update,dispose};
 }
 function kamui(scene,slot,target){
- const vortex=portal(scene,target),root=new T.Group();root.name='kakashi-mangekyo';scene.add(root);
- const resources=new Set(),red=new T.MeshBasicMaterial({color:0xff263b,transparent:true,opacity:.95,depthWrite:false,side:T.DoubleSide}),black=new T.MeshBasicMaterial({color:0x180517,side:T.DoubleSide});resources.add(red);resources.add(black);
- const geo=new T.CircleGeometry(.09,32);resources.add(geo);const eye=new T.Mesh(geo,red);root.add(eye);
- const pupilGeo=new T.CircleGeometry(.028,16);resources.add(pupilGeo);const pupil=new T.Mesh(pupilGeo,black);pupil.position.z=.002;root.add(pupil);
- for(let i=0;i<3;i++){const g=new T.TorusGeometry(.038,.008,5,16,Math.PI*1.4);resources.add(g);const tomoe=new T.Mesh(g,black);const a=i*Math.PI*2/3;tomoe.position.set(Math.cos(a)*.035,Math.sin(a)*.035,.003);tomoe.rotation.z=a;root.add(tomoe);}
+ const root=new T.Group(),shot=new T.PerspectiveCamera(),aim=V(),point=V();
+ root.name='kamui-collapse';scene.add(root);
+ const sign=slot.side==='allyTeam'?1:-1,head=slot.actor.getObjectByName('Head');
+ const light=new T.PointLight(0xff243c,0,3);root.add(light);
+ // Two radial fields. Keep the outer filaments translucent around the opaque throat.
+ function field(fragment){
+  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0},strength:{value:0}},
+   vertexShader:'varying vec2 pos;void main(){pos=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:`varying vec2 pos;uniform float time,strength;
+   void main(){float r=length(pos),a=atan(pos.y,pos.x+.00001); ${fragment} }`});
+  const mesh=new T.Mesh(new T.PlaneBufferGeometry(2,2),mat);root.add(mesh);return mesh;
+ }
+ const iris=field(`
+  float blade=sin(3.*(a-time*3.+r*2.2));
+  float ink=smoothstep(.12,.16,r)*(1.-smoothstep(.4,.44,r))*
+   smoothstep(-.6,-.48,blade-abs(r-.27)*6.);
+  vec3 col=mix(vec3(.055,.002,.018),vec3(1.,.03,.055),ink);
+  col+=vec3(1.,.055,.025)*smoothstep(.42,.51,r);
+  gl_FragColor=vec4(col,strength*(1.-smoothstep(.45,1.,r)));`);
+ iris.material.depthTest=false;iris.renderOrder=15;
+ const gate=field(`
+  float phi=a+time*4.+5.*log(.15+r);
+  float arm=.5+.5*cos(5.*phi+.31*sin(8.*a+time));
+  float silk=pow(arm,5.)*(.6+.4*cos(39.*phi+r*18.));
+  float rim=exp(-36.*abs(r-.31));
+  vec3 col=vec3(.019,.009,.061)+vec3(.31,.16,.58)*arm*r+
+   vec3(.72,.79,1.)*(silk+rim)+vec3(.42,.36,.78)*pow(.5+.5*cos(19.*phi),16.);
+  col*=smoothstep(.18,.34,r);
+  gl_FragColor=vec4(col,strength*(1.-smoothstep(.49+.32*arm,1.,r)));`);
+ const wave=new T.Mesh(new T.RingGeometry(.96,1,64),new T.MeshBasicMaterial({color:0xbbeaff,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}));
+ root.add(wave);wave.rotation.x=-Math.PI/2;
+ const dust=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:0xdbedff,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),144);
+ root.add(dust);dust.frustumCulled=false;
+ const m=new T.Matrix4(),face=V(),offset=V();
  let hit=false,disposed=false,elapsedMs=0;
  function update(ms,ground){
-  if(disposed)return false;elapsedMs=ms;const p=ms/durations[2];
+  if(disposed)return false;elapsedMs=ms;
   if(ms>=impactTimes[2]&&!hit){hit=true;const f=slot.onImpact;slot.onImpact=null;f?.();}
-  if(p>=1){dispose();return false;}
-  const head=slot.actor.getObjectByName('Head');slot.actor.updateMatrixWorld(true);
-  if(head){head.getWorldPosition(root.position);root.position.z+=.08;}else root.position.copy(slot.actor.position).add(V(0,1.45,.1));
-  root.visible=p>.05&&p<.45;root.rotation.z=ms*.002;
-  target.kamuiWarp=1-ease(p,.40,.72)*.995;
-  vortex.update(ms,ground);
+  if(ms>=durations[2]){dispose();return false;}
+  const e=(a,b)=>ease(ms,a,b),charge=e(60,780)*(1-e(970,1490)),open=e(810,1620)*(1-e(2120,2640)),blast=e(2260,3190);
+  if(head){head.getWorldPosition(face);face.add(offset.set(.039,.083,.118).applyQuaternion(slot.actor.quaternion))}
+  else face.copy(slot.actor.position).add(offset.set(0,1.43,0));
+  iris.position.copy(face);iris.scale.setScalar(.046*charge);
+  gate.position.copy(target.home).setY(ground+.93);gate.position.z-=.19;
+  gate.scale.setScalar(1.69*open);
+  for(const o of [gate,iris]){
+   o.material.uniforms.time.value=ms*.001;o.material.uniforms.strength.value=o===gate?open:charge;
+  }
+  wave.position.copy(target.home).setY(ground+.04);wave.scale.setScalar(.05+blast*3);
+  wave.material.opacity=.8*Math.sin(blast*Math.PI);
+  light.position.copy(face).lerp(gate.position,e(870,1390));light.position.z+=.52;
+  light.color.set(ms<1150?0xff243c:0x967aff);
+  light.intensity=charge*.8+open*2+4*e(2160,2290)*(1-e(2290,2580));
+  for(let i=0;i<144;i++){
+   const t=(i*.618+ms*(.00079+.0001*(i%6)))%1;
+   const a=i*2.4+9*t,r=(1-t)*(i<48?.69:1.92),k=.014*Math.sin(t*Math.PI);
+   const origin=i<48?face:gate.position,w=i<48?charge:open;
+   m.makeRotationZ(a).scale(offset.set(k*w,k*w*3,k*w));
+   m.setPosition(origin.x+r*Math.cos(a),origin.y+r*Math.sin(a)-(i<48?1-t:0),origin.z+.39*Math.sin(a*.8)*r);
+   dust.setMatrixAt(i,m);
+  }
+  dust.instanceMatrix.needsUpdate=true;
   return true;
  }
- function dispose(){if(disposed)return;disposed=true;slot.onImpact=null;target.kamuiWarp=1;vortex.dispose();scene.remove(root);resources.forEach(r=>r.dispose());}
- return {update,dispose,inspect:()=>({id:'kakashi',technique:2,kind:'kamui',ultimate:'space-time-banishment',victims:1,elapsedMs,hit,disposed})};
+ const upright=new T.Quaternion();
+ let warped=false;
+ function restore(){if(warped)target.actor.quaternion.copy(upright);warped=false}
+ function pull(v,ms,bounds,ground){
+  if(v!==target)return;
+  const twist=ease(ms,1140,2300),s=ease(ms,1560,2300),r=.32*Math.sin(Math.PI*twist);
+  const roll=twist*twist*4.2*sign;
+  // Spin about the torso in world space regardless of team yaw.
+  if(!twist)return;
+  upright.copy(v.actor.quaternion);warped=true;
+  bounds.getCenter(point);point.y+=ground-bounds.min.y;
+  v.actor.position.sub(point).applyAxisAngle(offset.set(0,0,1),roll).multiplyScalar(1-.997*s);
+  v.actor.rotateOnWorldAxis(offset,roll);
+  point.lerp(aim.copy(v.home).setY(ground+.93),s);
+  v.actor.position.add(point);
+  v.actor.position.x+=r*Math.sin(7*twist);v.actor.position.y+=r*.4;
+  v.actor.scale.multiplyScalar(1-.997*s);
+  v.shadow.visible=twist<.5;
+ }
+ function camera(base){
+  const t=elapsedMs,pan=ease(t,850,1530),w=ease(t,0,440)*(1-ease(t,2560,durations[2]));
+  const dist=(1.96+4.63*pan+2*ease(t,2100,2670))*Math.max(1,.94/base.aspect);
+  aim.copy(face);aim.y-=.17;aim.lerp(gate.position,pan);
+  const angle=sign*(1.36-1.06*pan-.00014*t);
+  point.set(Math.sin(angle),.13+.14*pan,Math.cos(angle)).multiplyScalar(dist).add(aim);
+  point.y+=.077*Math.sin(t*.083)*ease(t,2270,2300)*(1-ease(t,2300,2620));
+  shot.copy(base,false);shot.position.lerp(point,w);shot.lookAt(aim);shot.quaternion.slerp(base.quaternion,1-w);
+  iris.quaternion.copy(shot.quaternion);gate.quaternion.copy(shot.quaternion);
+  return shot;
+ }
+ function dispose(){
+  if(disposed)return;restore();disposed=true;slot.onImpact=null;scene.remove(root);
+  root.traverse(o=>{o.geometry?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose?.()});
+ }
+ return {update,dispose,pull,restore,camera,inspect:()=>({id:'kakashi',technique:2,kind:'kamui',ultimate:'space-time-banishment',victims:1,elapsedMs,hit,disposed})};
 }
-
 window.KakashiCombat={durations,impactTimes,create,portal};
 })();
