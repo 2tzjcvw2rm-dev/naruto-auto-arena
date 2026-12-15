@@ -58,11 +58,24 @@ function pose(fighter){
   for(const {o,wing,reveal} of parts){
    const ult=k===2&&p>=0;
    if(wing)reveal.value=ult?1.01-.80*ease(p,0,.07)+.8*ease(p,.07,.32)-.65*ease(p,.78,.915)+.65*ease(p,.915,1):1;
-   if(!ult&&!wing&&!['Object_6','Object_10'].includes(o.name)){o.morphTargetInfluences.fill(0);continue;}
+   if(!(k===1&&p>=0)&&!ult&&!wing&&!['Object_6','Object_10'].includes(o.name)){o.morphTargetInfluences.fill(0);continue;}
    const w=o.morphTargetInfluences;
+   if(k===1&&p>=0){
+    const bind=ease(p,.37,.64)*(1-ease(p,.67,.95));
+    const reach=ease(p,.14,.32)*(1-ease(p,.33,.55));
+    w[2]=wing?.72*reach:.94*reach+.14*bind;
+    w[1]=(1-w[2])*Math.max(gather,bind);
+    w[0]=(1-w[1]-w[2])*(wing?.83:.38+.1*breathe);
+    continue;
+   }
    w[0]=(wing?.83:.38+.1*breathe)*(1-gather-cast);
    w[1]=gather+(k===0?cast:0);
    w[2]=k===2?cast*(wing?.63+.27*Math.sin(p*18):1):k===1?.7*cast:0;
+  }
+  if(k===1){
+   const snap=ease(p,.26,.48)*(1-ease(p,.69,.97));
+   fighter.rotation.y+=.42*gather-.48*snap;
+   fighter.rotation.z+=.15*gather-.12*snap;
   }
   fighter.rotation.y+=.18*gather-(k===0?.24:.09)*cast;
   fighter.rotation.x+=(k===2?-.11:.10)*cast;
@@ -197,6 +210,14 @@ function create(scene,slot,target,technique){
  }
  if(technique===1){
   const cage=group(),bands=[];
+  // One folded paper batch crosses the arena, winds around the seams
+  // and separates into falling leaves when the binding releases.
+  const page=geo(new T.PlaneBufferGeometry(.36,.24,2,1)),pos=page.attributes.position;
+  pos.setZ(1,.055);pos.setZ(4,.055);
+  const leaves=new T.InstancedMesh(page,material({side:T.DoubleSide}),96),tmp=new T.Object3D();
+  leaves.frustumCulled=false;root.add(leaves);geometries.add(leaves);
+  const lamp=new T.PointLight(0xb1bcff,0,3.2);root.add(lamp);
+  for(let i=0;i<96;i++)leaves.setColorAt(i,new T.Color(i%7===0?0x444467:i%3?0xffffff:0xbacdec));
   // Ten precomputed curved ribbons tile a closed, faceted egg. Draw ranges
   // grow from the floor; no per-frame vertex uploads or cloth simulation.
   for(let i=0;i<10;i++){
@@ -215,7 +236,24 @@ function create(scene,slot,target,technique){
   animate=(ms,g)=>{
    cage.position.copy(target.home).setY(g+.025);circle.position.copy(target.home).setY(g+.018);
    const grow=ease(ms,0,400),shrink=1-.25*ease(ms,1050,1250),tear=ease(ms,1450,1900);
-   circle.scale.setScalar(grow*(1-tear));cage.scale.set(shrink,shrink,shrink);
+   const lock=ease(ms,930,1200),release=ease(ms,1270,1880);
+   lamp.position.copy(cage.position);lamp.position.y+=1.6;
+   lamp.intensity=lock*2.3*(1-ease(ms,1200,1490));
+   cage.rotation.y=1.32*grow+lock*.87-.91*tear;
+   for(let i=0;i<96;i++){
+    const side=i%2?1:-1,delay=i%12*24,u=ease(ms,75+delay,670+delay);
+    const a=i*2.4+side*(ms*.006+u*3),fan=Math.sin(u*Math.PI);
+    const r=.88+.29*(1-lock)+release*(.6+i%9*.18);
+    tmp.position.copy(slot.home).lerp(target.home,u);
+    tmp.position.x+=Math.cos(a)*r*u;
+    tmp.position.z+=side*(.62+fan)*(1-u)+Math.sin(a)*r*u;
+    tmp.position.y=g+(1-u)*(1.16+i%7*.14)+fan*(.7+i%5*.25)+u*(.19+i%11*.17)*(1-release)+Math.sin(release*Math.PI)*1.4+.07;
+    tmp.rotation.set(fan*i+.34*side+release*5,Math.PI/2-a,side*(fan+tear*3.7));
+    tmp.scale.setScalar(ease(ms,delay,delay+190)*(1-ease(ms,1620,1890))*(1-.48*lock+.58*release));
+    tmp.updateMatrix();leaves.setMatrixAt(i,tmp.matrix);
+   }
+   leaves.instanceMatrix.needsUpdate=true;
+   circle.scale.setScalar(ease(ms,340,700)*(1-tear));cage.scale.set(shrink,shrink,shrink);
    bands.forEach((m,i)=>{const rise=ease(ms,400+i*12,960+i*10);m.geometry.setDrawRange(0,Math.floor(rise*28)*6);const a=i*Math.PI*2/10;
     m.position.set(Math.cos(a)*tear*1.1,tear*.15,Math.sin(a)*tear*1.1);m.rotation.set(tear*Math.cos(a),0,tear*Math.sin(a));m.scale.setScalar(1-tear);
     if(ms>=1050&&ms<1450)m.position.x+=Math.sin(ms*.09+i)*.018*(1-tear);
