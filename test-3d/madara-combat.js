@@ -15,7 +15,7 @@ function pose(fighter){
   const punch1=combo?pulse(.22,.28,.34):0,punch2=combo?pulse(.31,.37,.43):0;
   const kick=combo?pulse(.40,.47,.55):0,fan=combo?pulse(.64,.75,.84):0;
   const gait=Math.sin(p*108)*running;
-  const seal=active&&technique>0?pulse(.02,.16,.38):0;
+  const seal=active&&technique>0?(technique===1?E(p,.015,.17)*(1-E(p,.53,.73)):pulse(.02,.16,.38)):0;
   phase=!active?'idle':p<.22?'run':p<.43?'punch':p<.55?'kick':p<.67?'switch-target':p<.82?'gunbai':'return';
   for(const {b,rest} of bones){
    b.rotation.copy(rest);const s=b.name.startsWith('Right')?-1:1;
@@ -52,7 +52,7 @@ function pose(fighter){
  return {update,dispose(){bones.forEach(({b,rest})=>b.rotation.copy(rest));},inspect:()=>({id:'madara',rigged:bones.length===15,bones:bones.length,phase,joints:bones.map(x=>x.b.name)})};
 }
 function create(scene,slot,target,technique){
- if(technique===1)return skeletal(scene,slot,target);
+ if(technique===1)return meteor(scene,slot,target);
  if(technique!==0)return null;
  const root=new T.Group();root.name='madara-war-dance';scene.add(root);
  const resources=new Set(),dir=slot.side==='allyTeam'?1:-1;
@@ -109,62 +109,123 @@ function create(scene,slot,target,technique){
  function dispose(){if(disposed)return;disposed=true;slot.onImpact=null;slot.actor.position.x=slot.home.x;slot.actor.position.z=slot.home.z;slot.actor.rotation.y=dir*Math.PI/2;scene.remove(root);resources.forEach(r=>r.dispose());}
  return {update,dispose,inspect:()=>({id:'madara',technique,kind:'war-dance',elapsedMs,disposed,hits:done.size,victims:victims.length})};
 }
-function skeletal(scene,slot,target){
- const avatar=MadaraSusanoo.build(false),root=avatar.root;root.name='madara-skeletal-susanoo';scene.add(root);
- const victims=(slot.targets||[target]).filter(Boolean);let disposed=false,hit=false,elapsedMs=0;
- const geometry=new T.TorusGeometry(.6,.045,6,32,Math.PI*1.5),material=new T.MeshBasicMaterial({color:0x9ebcff,transparent:true,opacity:.7,depthWrite:false,side:T.DoubleSide});
- const middle=new T.Vector3();
- for(const v of victims)middle.add(v.home);
- middle.divideScalar(victims.length||1);
- const spread=Math.max(1,...victims.map(v=>Math.abs(v.home.z-middle.z)));
- const lamp=new T.PointLight(0x336cff,0,5);root.add(lamp);lamp.position.y=1.46;
- const blade=new T.BufferGeometry(),vertices=[],indices=[];
- for(let i=0;i<=32;i++){
-  const t=i/32,z=2*t-1,x=.55*(1-z*z);
-  vertices.push(x,0,z,x-.21*Math.sin(Math.PI*t),0,z);
-  if(i)indices.push(i*2-2,i*2-1,i*2,i*2,i*2-1,i*2+1);
+function meteor(scene,slot,target){
+ const root=new T.Group(),cage=new T.Group(),rock=new T.Group(),V=T.Vector3,shot=new T.PerspectiveCamera();
+ const victims=slot.targets||[target],center=new V(),dir=slot.side==='allyTeam'?1:-1;
+ victims.forEach(v=>center.add(v.home));center.divideScalar(victims.length||1);
+ scene.add(root);root.add(cage,rock);
+ const mat=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:T.DoubleSide});
+ function add(parent,geo,m){const o=new T.Mesh(geo,m);parent.add(o);return o}
+ const tube=(points,r)=>new T.TubeGeometry(new T.CatmullRomCurve3(points),24,r,7);
+ const ribs=[];
+ for(let i=0;i<6;i++){
+  const y=.53+i*.36,r=1.04+.28*Math.sin(i*.64);
+  const path=[...Array(17)].map((_,j)=>{
+   const a=(j-8)*.35;
+   return new V(-dir*r*Math.cos(a),y+.26*Math.cos(a)-.13*Math.sin(a)**2,r*.85*Math.sin(a));
+  });
+  const shell=add(cage,tube(path,.143),mat(0x176bff)),core=add(cage,tube(path,.077),mat(0x73eaff));
+  shell.material.blending=T.AdditiveBlending;
+  ribs.push({shell,core});
  }
- blade.setAttribute('position',new T.Float32BufferAttribute(vertices,3));blade.setIndex(indices);
- const edge=new T.MeshBasicMaterial({color:0x57caff,side:T.DoubleSide,transparent:true,depthWrite:false});
- const crescents=avatar.arms.map(()=>{const wave=new T.Mesh(blade,edge);scene.add(wave);return wave;});
- const waves=victims.map(v=>{const o=new T.Mesh(geometry,material);scene.add(o);return {v,o};});
- function update(ms,ground){
-  if(disposed)return false;elapsedMs=ms;const p=ms/durations[1];
-  if(ms>=impactTimes[1]&&!hit){hit=true;for(const v of victims){v.hitAt=slot.effectAt+impactTimes[1];v.hitFrom=slot.home.clone();}const cb=slot.onImpact;slot.onImpact=null;cb?.();}
-  if(p>=1){dispose();return false;}
-  root.position.copy(slot.actor.position).setY(ground);root.quaternion.copy(slot.actor.quaternion);root.scale.setScalar(1.48+.39*E(p,.14,.4)*(1-E(p,.76,.98)));
-  avatar.update(p,ms,1-E(p,.80,1));
-  // Assemble each rib pair around the spine, wind up the shoulders
-  // separately and converge both cuts on the same damage frame.
-  for(let i=1;i<=12;i++){
-   const start=.048+.025*Math.floor((i-1)/2),w=E(p,start,start+.106);
-   avatar.ribs.children[i].scale.set(.08+.92*w,1,.06+.94*w);
-  }
-  const follow=1-E(p,.73,.93),load=E(p,.21,.43)*follow;
-  lamp.intensity=load*1.48+2.3*E(p,.55,.66)*follow;
-  avatar.head.rotation.y-=avatar.torso.rotation.y*.68;
-  edge.opacity=.94*(1-E(p,.68,.805));
-  for(let i=0;i<2;i++){
-   const arm=avatar.arms[i],wave=crescents[i],start=.49+i*.055;
-   const strike=E(p,start,start+.09),flight=E(p,start+.045,.68);
-   arm.shoulder.rotation.y=arm.s*(.79*load-1.45*strike*follow);
-   arm.shoulder.rotation.x=-.24-1.97*load+1.12*strike*follow;
-   arm.elbow.rotation.x=-.38-.63*load+.84*strike*follow;
-   arm.wrist.rotation.y=arm.s*(.64-strike*1.31)*load;
-   arm.sword.rotation.x=-Math.PI/2+1.28*load;
-   wave.visible=p>start+.045&&p<.805;
-   wave.position.copy(slot.home).lerp(middle,flight);
-   wave.position.y=ground+2.65-1.55*flight;
-   wave.position.x+=Math.sign(middle.x-slot.home.x)*(1-flight+1.57*E(p,.68,.8));
-   wave.rotation.set(arm.s*(.63-.32*flight),slot.home.x<middle.x?0:Math.PI,0,'YXZ');
-   wave.scale.set(2*flight,1,(spread+.64)*flight);
-  }
-  const age=(ms-impactTimes[1])/650;
-  for(const {v,o} of waves){o.visible=age>=0&&age<1;o.position.copy(v.home).setY(ground+1);o.rotation.set(.2,.5,-.6);o.scale.setScalar(.4+Math.max(0,age)*2);}
-  material.opacity=.7*(1-Math.max(0,age));return true;
+ const sky=add(root,new T.SphereGeometry(55,16,10),mat(0x08051f));sky.material.side=T.BackSide;sky.renderOrder=-50;
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=96;
+ const ctx=canvas.getContext('2d'),grad=ctx.createRadialGradient(48,48,0,48,48,48);
+ grad.addColorStop(0,'#fff');grad.addColorStop(.52,'#ffffff99');grad.addColorStop(1,'#ffffff00');
+ ctx.fillStyle=grad;ctx.fillRect(0,0,96,96);
+ const haze=new T.CanvasTexture(canvas);
+ const shadow=add(root,new T.PlaneGeometry(10,10),mat(0x100923));shadow.material.map=haze;shadow.rotation.x=-Math.PI/2;
+ const geo=new T.IcosahedronBufferGeometry(1,10),pos=geo.attributes.position,v=new V();
+ for(let i=0;i<pos.count;i++){
+  v.fromBufferAttribute(pos,i);
+  v.multiplyScalar(1+.067*Math.sin(v.x*12+v.z*8)*Math.cos(v.y*14)+.029*Math.sin(v.z*44+v.y*32));
+  pos.setXYZ(i,v.x,v.y,v.z);
  }
- function dispose(){if(disposed)return;disposed=true;slot.onImpact=null;scene.remove(root);avatar.dispose();crescents.forEach(o=>scene.remove(o));blade.dispose();edge.dispose();waves.forEach(({o})=>scene.remove(o));geometry.dispose();material.dispose();}
- return {update,dispose,inspect:()=>({id:'madara',technique:1,kind:'skeletal-susanoo',elapsedMs,hit,disposed,rigged:true,victims:victims.length,...avatar.inspect()})};
+ geo.computeVertexNormals();geo.computeBoundingBox();geo.translate(0,-geo.boundingBox.min.y-1,0);
+ const stone=add(rock,geo,new T.ShaderMaterial({
+  vertexShader:`varying vec3 p,n;void main(){p=position;n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec3 p,n;
+  float hash(vec3 x){return fract(sin(dot(x,vec3(34.2,56.7,17.9)))*4375.3);}
+  void main(){
+   vec3 q=p*3.2+.11*sin(p.yzx*19.)+.045*sin(p.zxy*47.);
+   vec3 a=floor(q),b=fract(q);float d=9.,e=9.;
+   for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){
+    vec3 h=vec3(float(i),float(j),float(k));vec3 s=h+.2+.6*vec3(hash(a+h),hash(a+h+3.),hash(a+h-6.))-b;
+    float t=dot(s,s);e=min(e,max(t,d));d=min(d,t);
+   }
+   float light=.42+.39*dot(normalize(n),vec3(.45,.71,.53))+.19*hash(floor(p*123.));
+   vec3 basalt=mix(vec3(.18,.12,.15),vec3(.68,.49,.38),light);
+   float lava=exp(-29.*(e-d))*(.68-.46*p.y)+pow(1.-abs(normalize(n).z),3.)+.72*smoothstep(.42,1.,-p.y);
+   gl_FragColor=vec4(basalt+vec3(1.5,.39,.04)*lava,1.);}`
+ }));
+ const fire=add(rock,new T.SphereGeometry(1.09,24,18),mat(0xff5716,.34));fire.material.side=T.BackSide;fire.material.blending=T.AdditiveBlending;
+ const dust=Array.from({length:23},(_,i)=>{
+  const o=new T.Sprite(new T.SpriteMaterial({map:haze,color:i<10?0xff7329:0xc99776,depthWrite:false}));root.add(o);return o;
+ });
+ const debris=new T.InstancedMesh(new T.DodecahedronBufferGeometry(1),new T.MeshStandardMaterial({color:0x644439}),44);
+ debris.frustumCulled=false;root.add(debris);
+ const dummy=new T.Object3D(),lines=[];
+ for(let i=0;i<14;i++)for(let j=0;j<7;j++){
+  const a=i*2.4+j%2*.11,r=.23+j*.43;
+  lines.push(Math.cos(a)*r,0,Math.sin(a)*r,Math.cos(i*2.4+(j+1)%2*.11)*(r+.43),0,Math.sin(i*2.4+(j+1)%2*.11)*(r+.43));
+ }
+ const fissures=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(lines,3)),new T.LineBasicMaterial({color:0x371915,transparent:true}));root.add(fissures);
+ const wave=add(root,new T.RingGeometry(.91,1,64),mat(0xffdb96));wave.rotation.x=-Math.PI/2;
+ const sparks=new T.Points(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(96*3),3)),new T.PointsMaterial({color:0x94ecff,size:.065,transparent:true,depthWrite:false}));
+ sparks.frustumCulled=false;cage.add(sparks);
+ let hit=false,disposed=false,m=0;
+ function update(ms,y){
+  m=ms;const age=ms-impactTimes[1],fall=Math.min(1,Math.max(0,(ms-940)/1372))**2,f=E(ms,2820,3390),u=Math.max(0,age/1088);
+  center.y=y;root.position.copy(center);cage.position.copy(slot.home).sub(center);cage.position.y=0;
+  if(age>=0&&!hit){hit=true;const cb=slot.onImpact;slot.onImpact=null;cb?.()}
+  if(ms>=durations[1]){dispose();return false}
+  ribs.forEach(({core,shell},i)=>{
+   const k=E(ms,60+i*90,460+i*90)*(1-f);
+   shell.scale.setScalar(.84+.16*k+.028*Math.sin(i+ms*.007));core.scale.copy(shell.scale);
+   core.material.opacity=.78*k;shell.material.opacity=k*(.32+.1*Math.sin(i+ms*.012));
+  });
+  for(let i=0;i<96;i++){
+   const a=i*2.4+ms*.002,r=1.16+.24*Math.sin(i)+f*.8;
+   sparks.geometry.attributes.position.setXYZ(i,r*Math.cos(a),(i*.73+ms*.002)%3.1,r*Math.sin(a));
+  }
+  sparks.geometry.attributes.position.needsUpdate=true;sparks.material.opacity=E(ms,30,520)*(1-f);
+  sky.material.opacity=.79*E(ms,180,1370)*(1-E(ms,2320,3340));
+  shadow.position.y=.02;shadow.scale.setScalar(.18+.82*fall);shadow.material.opacity=.96*E(ms,820,1750)*(1-E(age,0,520));
+  rock.visible=ms>740&&age<250;rock.rotation.y=ms*.0016;
+  rock.scale.setScalar(2.23*(1-E(age,0,250)));rock.position.set(dir*2*(1-fall),2.23+10*(1-fall)-u*10,0);
+  dust.forEach((o,i)=>{
+   const a=i*2.4,t=i<10?(ms*.0016+i*.37)%1:u,r=i<10?1.78+t*.6:4*Math.sqrt(u);
+   o.position.set(r*Math.cos(a),i<10?rock.position.y-1+t*5:.24+u*(1.4+i%3),r*Math.sin(a));
+   if(i<10)o.position.x+=rock.position.x;
+   o.scale.setScalar(i<10?2.7:1.5+4*u);
+   o.material.opacity=i<10?.86*(1-t)*E(ms,740,1280)*(1-E(age,0,240)):E(age,0,110)*(1-u);
+  });
+  debris.visible=wave.visible=fissures.visible=hit;
+  if(hit){
+   wave.position.y=.08;wave.scale.setScalar(.6+8*Math.sqrt(u));wave.material.opacity=1-E(age,0,690);
+   fissures.position.y=.04;fissures.scale.setScalar(E(age,-20,180));fissures.material.opacity=1-f;
+   for(let i=0;i<44;i++){
+    const a=i*2.4,r=.33+u*(3+i%5);
+    dummy.position.set(r*Math.cos(a),Math.max(0,u*(8+i%9)-17*u*u),r*Math.sin(a));
+    dummy.rotation.set(a,u*13,a+u*8);dummy.scale.setScalar((.05+.033*(i%6))*(1-f));dummy.updateMatrix();debris.setMatrixAt(i,dummy.matrix);
+   }
+   debris.instanceMatrix.needsUpdate=true;
+  }
+  return true;
+ }
+ const aim=new V(),eye=new V(),baseAim=new V(0,.85,0);
+ function camera(base){
+  const blend=E(m,0,440)*(1-E(m,2670,3390)),rise=E(m,520,1490),drop=E(m,1510,2350),shake=E(m,2300,2320)*(1-E(m,2320,2630));
+  aim.copy(slot.home).lerp(center,rise);aim.y=center.y+1.34+10.6*rise-10*drop+.13*shake*Math.sin(m*.11);
+  const d=Math.max(4+4*rise,(4+3*rise+3*drop)/base.aspect)/(.573);
+  eye.set(dir*.42*(1-rise),.13-.54*rise+.79*drop,1).normalize().multiplyScalar(d).add(aim);
+  shot.copy(base,false);shot.position.lerp(eye,blend);shot.lookAt(aim.lerp(baseAim,1-blend));return shot;
+ }
+ function dispose(){
+  if(disposed)return;disposed=true;slot.onImpact=null;scene.remove(root);
+  root.traverse(o=>{if(!o.isSprite)o.geometry?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose?.()});haze.dispose();
+ }
+ return {update,camera,dispose,inspect:()=>({kind:'tengai-shinsei',elapsedMs:m,hit,victims:victims.length})};
 }
 window.MadaraCombat={durations,impactTimes,comboTimes,pose,create};
 })();

@@ -246,7 +246,7 @@ function initArena3d(){
     }
     camera.updateProjectionMatrix();
     renderer.setRenderTarget(null);renderer.setViewport(0,0,width,height);
-    const titan=slots.find(x=>['madara','itachi','naruto'].includes(x.id)&&x.technique===2&&x.effect?.camera);
+    const titan=slots.find(x=>['madara','itachi','naruto'].includes(x.id)&&(x.technique===2||x.id==='madara'&&x.technique===1)&&x.effect?.camera);
     const age=titan?effectClock-titan.effectAt:0;
     const direct=cut&&!titan&&!storm&&!focus&&fields.length===1&&window.ArenaCuts;
     host.parentElement.classList.toggle('titan-shot',age>70&&age<4940||!!direct||!!focus);
