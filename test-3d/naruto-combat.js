@@ -77,7 +77,7 @@ function mount(figure){
      smooth(p,.53,.62)*(1-smooth(p,.67,.76)):smooth(p,.62,.70)*(1-smooth(p,.71,.77)));
    const rush=orb?smooth(p,.28,.33)*(1-smooth(p,.46,.51)):smooth(p,.22,.26)*(1-smooth(p,.39,.43));
    const retreat=smooth(p,.77,.82)*(1-smooth(p,.94,.99));
-   stride(rush+retreat,p*durations[technique]*.032);
+   stride((orb?.54:1)*rush+retreat,p*durations[technique]*.032);
   }
   if(p>=0&&technique===2){
    if(p<.18)blend('guard','seal',smooth(p,.01,.08)*(1-smooth(p,.13,.18)));
@@ -87,6 +87,11 @@ function mount(figure){
    else blend('punch','guard',smooth(p,.70,.94));
   }
   figure.scale.y=scale*(1+.004*Math.sin(now*.002));figure.rotation.x=.012*Math.sin(now*.0014);figure.rotation.y=.018*Math.sin(now*.0011);
+  if(p>=0&&technique===1){
+   const draw=smooth(p,0,.23)*(1-smooth(p,.46,.6)),drive=smooth(p,.47,.62)*(1-smooth(p,.69,.94));
+   figure.rotation.y+=.42*draw-.55*drive;
+   figure.rotation.x+=.16*draw+.22*drive-.14*Math.sin(Math.PI*smooth(p,.77,.98));
+  }
   if(p>=0&&technique===2){figure.rotation.y+=.57*smooth(p,.43,.55)-.87*smooth(p,.56,.63)+.30*smooth(p,.70,.96);figure.rotation.x+=.10*smooth(p,.58,.65)*(1-smooth(p,.70,.96));}
  };
  motion.stride=stride;
@@ -148,28 +153,62 @@ function createRasengan(scene,slot,target){
  function material(color,opacity){const m=new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending});resources.add(m);return m;}
  function mesh(geo,mat,parent){resources.add(geo);const m=new T.Mesh(geo,mat);parent.add(m);return m;}
  const blue=material(0x38bfff,.65),white=material(0xdfffff,.9),mist=material(0x5bcfff,.12);
+ blue.blending=T.NormalBlending;blue.color.setHex(0x078dd7);
  const orb=new T.Group();root.add(orb);
  mesh(new T.SphereGeometry(.14,16,12),blue,orb);mesh(new T.SphereGeometry(.075,12,8),white,orb);mesh(new T.SphereGeometry(.23,16,12),mist,orb);
  const streams=[];for(let i=0;i<7;i++){const r=mesh(new T.TorusGeometry(.11+i*.015,.008,5,32),i%3?blue:white,orb);r.rotation.set(i*.63,i*.87,i*.4);streams.push(r);}
  const light=new T.PointLight(0x35bfff,.8,2.4,2);orb.add(light);
  const burst=new T.Group();root.add(burst);mesh(new T.SphereGeometry(1,16,12),mist,burst);
- const winds=[];for(let i=0;i<9;i++){const m=mesh(new T.TorusGeometry(.55+i*.055,.015,5,36),i%3?blue:white,burst);m.rotation.set(i*.73,i*.83,i*.37);winds.push(m);}
+ // A clone shapes the sphere while Naruto holds the core. Reuse the
+ // baked targets, then draw both counter-rotating wakes in one buffer.
+ const helper=slot.fighter.clone(true),helperMotion=mount(helper),partner=new T.Group();
+ root.add(partner);partner.add(helper);partner.scale.copy(slot.actor.scale);
+ const dir=target.home.x>slot.home.x?1:-1,palm=V(),tail=V();
+ const geo=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(6*5*36),3);
+ resources.add(geo);geo.setAttribute('position',pos);
+ const thread=new T.LineBasicMaterial({color:0xb4faff,transparent:true,depthWrite:false});
+ resources.add(thread);
+ const helix=new T.LineSegments(geo,thread);helix.frustumCulled=false;root.add(helix);
+ const winds=Array.from({length:4},(_,i)=>mesh(new T.TorusGeometry(.84,.025,5,32),i%2?blue:white,burst));
  let disposed=false,hit=false,elapsedMs=0,phase='Prepare';
  function update(ms,ground){
   if(disposed)return false;elapsedMs=ms;const p=ms/2300;
   if(!hit&&p>=.62){hit=true;target.hitAt=slot.effectAt+1426;target.hitFrom=slot.home.clone();slot.onImpact?.();slot.onImpact=null;}
   if(p>=1){dispose();return false;}
   phase=p<.28?'Prepare':p<.62?'Attack':p<.76?'Hit':'Return';
-  orb.visible=p>.04&&p<.68;slot.motion.hand(orb.position);orb.scale.setScalar(.1+.9*smooth(p,.04,.22));
+  orb.visible=p>.04&&p<.68;slot.motion.hand(orb.position);orb.scale.setScalar(.1+1.34*smooth(p,.04,.22));
+  const form=smooth(p,0,.09)*(1-smooth(p,.23,.32)),spin=ms*.017;
+  partner.visible=form>0;
+  if(partner.visible){
+   partner.position.copy(slot.actor.position);partner.position.x+=dir*.87;partner.position.z-=.47;
+   partner.rotation.y=-dir*1.08;
+   helperMotion.blend('seal','punch',.52+.36*Math.sin(spin));
+   helper.rotation.x=.21*form;helper.rotation.z=.13*Math.cos(spin);
+   partner.scale.copy(slot.actor.scale).multiplyScalar(form);
+   helperMotion.hand(palm);
+  }
+  const wave=smooth(p,.62,.88);
+  thread.opacity=smooth(p,.01,.08)*(1-smooth(p,.71,.91));
+  for(let j=0,n=0;j<5;j++)for(let i=0;i<=36;i++){
+   const t=i/36,angle=j*1.257+spin*(j%2?1:-1)+9*t;
+   const r=(.22+wave*(.31+t))*Math.sin(t*Math.PI);
+   tail.copy(orb.position);
+   if(p<.3)tail.lerp(palm,form*t);
+   tail.x+=dir*(wave*1.6-.62)*t;tail.y+=r*Math.sin(angle);tail.z+=r*Math.cos(angle);
+   if(i)pos.setXYZ(n++,tail.x,tail.y,tail.z);
+   if(i<36)pos.setXYZ(n++,tail.x,tail.y,tail.z);
+  }
+  pos.needsUpdate=true;
   streams.forEach((r,i)=>{r.rotation.x=ms*.009+i*.63;r.rotation.y=ms*.013+i*.87;r.rotation.z=-ms*.011+i*.4;});
   light.intensity=.7+.15*Math.sin(ms*.03);
   burst.visible=p>=.62;burst.position.copy(target.home);burst.position.y=ground+.95;
-  const a=smooth(p,.62,.90),fade=1-smooth(p,.72,1);burst.scale.setScalar(.1+a*1.05);
-  winds.forEach((r,i)=>{r.rotation.x=ms*.014+i*.73;r.rotation.z=-ms*.02+i*.37;});
+  const a=1-(1-smooth(p,.62,.88))**3,fade=1-smooth(p,.72,1);burst.scale.setScalar(.1+a*1.05);
+  winds.forEach((r,i)=>{r.rotation.set(ms*.014+i,.5*Math.PI,.1*Math.sin(i+ms*.01),'YXZ');
+   r.position.x=dir*(a*1.4-.4)*i/3;r.scale.setScalar(1-i*.16);});
   blue.opacity=.65*fade;white.opacity=.9*fade;mist.opacity=.12*fade;
   return true;
  }
- function dispose(){if(disposed)return;disposed=true;scene.remove(root);resources.forEach(r=>r.dispose());resources.clear();}
+ function dispose(){if(disposed)return;disposed=true;helperMotion.dispose();scene.remove(root);resources.forEach(r=>r.dispose());resources.clear();}
  return {update,dispose,inspect:()=>({id:'naruto',kind:'rasengan',technique:1,phase,elapsedMs,disposed})};
 }
 function createRasenshuriken(scene,slot,target){
