@@ -93,11 +93,11 @@ const server=http.createServer((req,res)=>{
         await advance(450/speed);
         const hits=await page.evaluate(()=>allies.filter(u=>u.curHp<100000).length);
         assert.equal(hits,action===2?5:1,'Itachi impact target count');
-        // The Amaterasu follow-through lasts until 3800 ms, even though
+        // The Totsuka follow-through lasts until 3800 ms, even though
         // damage is still due at 1817 ms. Check both sides of its end.
         if(action===2){
           await advance(1500/speed);
-          assert.equal(await page.evaluate(()=>arena3d.effects()[0]?.kind),'itachi-susanoo-amaterasu');
+          assert.equal(await page.evaluate(()=>arena3d.effects()[0]?.kind),'itachi-totsuka');
           await advance(550/speed);
         }else await advance(1100/speed);
         assert.equal(await page.evaluate(()=>arena3d.effects().length),0,'No lingering Itachi effects');

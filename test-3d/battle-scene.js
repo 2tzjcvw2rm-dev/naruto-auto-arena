@@ -116,7 +116,7 @@ function initArena3d(){
     point(side,index){const slot=slots.find(x=>x.side===side&&x.index===index);return slot?slotPoint(slot,1):null},
     bind(){
       const currentBind=++bindSerial;
-      for(const slot of slots){slot.returnEffect?.dispose();slot.effect?.dispose();slot.motion?.dispose?.();slot.pose?.dispose?.();scene.remove(slot.actor,slot.shadow)}
+      for(const slot of slots){slot.seal?.dispose();slot.returnEffect?.dispose();slot.effect?.dispose();slot.motion?.dispose?.();slot.pose?.dispose?.();scene.remove(slot.actor,slot.shadow)}
       window.BattleCinematics?.clear();
       slots=[];
       for(const [side,units] of [['allyTeam',allies],['foeTeam',foes]])units.forEach((u,i)=>{
@@ -163,6 +163,9 @@ function initArena3d(){
       actor.scale.setScalar(1.65*(slot.kamuiWarp===undefined?1:slot.kamuiWarp));
       actor.visible=!slot.combatant?.kamuiUntilRound&&(!unit.classList.contains('down')||effectClock<(slot.downGraceUntil||0));
       shadow.visible=actor.visible;
+      const locked=slot.combatant?.sealTurns>0&&slot.combatant.curHp>0;
+      if(locked&&!slot.seal)slot.seal=createTotsukaSeal(THREE,scene);
+      if(slot.seal&&!slot.seal.update(actor,visualGroundY,effectClock,locked))slot.seal=null;
       if((slot.id==='pain'||slot.id==='konan'||slot.id==='itachi'||slot.id==='naruto'||slot.id==='sasuke'||slot.id==='kakashi'||slot.id==='madara')&&unit.classList.contains('down')){slot.effect?.dispose();slot.effect=null;slot.onImpact=null;slot.attackAt=null;}
       if(!actor.visible){const label=screenPoint(new THREE.Vector3(home.x,visualGroundY+1.98,home.z));unit.style.setProperty('left',label.x+'px','important');unit.style.setProperty('top',label.y+'px','important');slot.effect?.dispose();slot.effect=null;slot.onImpact=null;continue}
       const susanoo=slot.id==='madara'&&slot.technique===2;
@@ -208,13 +211,14 @@ function initArena3d(){
       actor.rotation.z=(p>=0?-.045*direction*impact:0)
         +(hitAge>=0&&hitAge<420?-.035*direction*Math.sin(Math.PI*hitAge/420):0);
       slot.layers?.reset();
-      if(motion)motion(suspended?0:dt*tempo,clock,p>=0,p,slot.technique);
-      slot.pose?.update(p,slot.technique,clock);
+      if(locked)slot.lockClock??=clock;else slot.lockClock=null;
+      if(motion)motion(suspended||locked?0:dt*tempo,slot.lockClock??clock,p>=0,p,slot.technique);
+      slot.pose?.update(p,slot.technique,slot.lockClock??clock);
       if(susanoo&&p>=0){
         slot.fighter.rotation.z=0;
         slot.fighter.rotation.x=-.07*Math.sin(Math.PI*p)+.08*ease(p,.60,.72)*(1-ease(p,.76,1));
       }else if(slot.id==='madara')slot.fighter.rotation.x=0;
-      slot.layers?.pose(p,slot.technique,effectClock,hitAge);
+      slot.layers?.pose(p,slot.technique,slot.lockClock??effectClock,hitAge);
       // Recompute footing after all rotations; shadows remain on the GIF grass.
       actor.position.y=0;bodyBounds(slot);actor.position.y=visualGroundY-bounds.min.y;
       for(const caster of fields){
@@ -223,6 +227,7 @@ function initArena3d(){
         actor.position.add(painOffset);
         if(caster!==slot&&caster.technique===2)actor.rotation.z+=direction*painOffset.y*.21;
       }
+      if(locked){actor.position.x=home.x;actor.position.z=home.z}
       shadow.position.set(actor.position.x,visualGroundY+.012,actor.position.z);
       warp?.effect?.pull(slot,effectClock-warp.effectAt,bounds,visualGroundY);
       if(slot.effect&&!slot.effect.update(elapsed,visualGroundY))slot.effect=null;
