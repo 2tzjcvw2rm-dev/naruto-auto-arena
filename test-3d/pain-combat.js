@@ -41,7 +41,7 @@ function pose(fighter) {
   }
   function update(p,k) {
     for (const {bone,rest} of Object.values(joints)) bone.quaternion.copy(rest);
-    stride.value=k===2?hold(p,0,.26,.78,1):0;
+    stride.value=k===1?.78*hold(p,.02,.24,.62,.95):k===2?hold(p,0,.26,.78,1):0;
     if (p<0) return;
     const t=p*durations[k];
     const cast=k===0?hold(t,70,350,1290,1890):k===1?hold(t,0,840,1250,2110):hold(t,0,680,3810,4680);
@@ -50,12 +50,23 @@ function pose(fighter) {
     if(k===2&&joints.Spine)joints.Spine.bone.rotateY(.18*hold(t,0,620,830,1380)-.14*hold(t,3490,3780,3900,4660));
     if(joints.Spine) joints.Spine.bone.rotateX(-.12*cast+.29*thrust);
     if(joints.Head) joints.Head.bone.rotateX((k===1?.22:.08)*cast-.28*release*cast);
+    if(k===1){
+      const draw=hold(t,0,460,660,985),open=hold(t,610,1010,1300,2070);
+      joints.Spine?.bone.rotateX(.32*draw-.18*open+.14*hold(t,1230,1490,1540,1970));
+      joints.Head?.bone.rotateX(.13*draw-.29*open);
+      for(const sign of [-1,1]){
+        const side=sign<0?'Right':'Left',w=Math.max(draw,open,cast);
+        aim(side+'Arm',sign*(.23+.79*open),-.78+1.06*open,.65-.56*open,w);
+        aim(side+'ForeArm',sign*(-.74+1.74*open),.69-.6*open,.43-.26*open,w);
+      }
+      return;
+    }
     if(k===0) {
       aim('RightArm',-.16,-.18+thrust*.42,1,cast);
       aim('RightForeArm',.12,.27-thrust*.22,1,cast);
     } else for(const [side,sign] of [['Right',-1],['Left',1]]) {
-      aim(side+'Arm',sign*(k===1?.90:.45),k===1?.22:-.58+1.35*release,.66,cast);
-      aim(side+'ForeArm',sign*(k===1?.50:-.90),k===1?.72:.60+release,.55,cast);
+      aim(side+'Arm',sign*.45,-.58+1.35*release,.66,cast);
+      aim(side+'ForeArm',-sign*.90,.60+release,.55,cast);
     }
   }
   return {update,dispose(){update(-1,0);if(original){legs.material.dispose();legs.material=original}},inspect:()=>({rigged:!!joints.RightArm,joints:Object.keys(joints)})};
@@ -93,12 +104,20 @@ function create(scene,slot,target,k) {
     };
   }
   const field=pressure(k===1?3:2);
-  let rod,dust,core,rocks,burst,cloud,cracks;
+  let rubble,shadows,glow,rod,dust,core,rocks,burst,cloud,cracks;
   const shards=[];
   if(k===0) rod=mesh(new T.CylinderBufferGeometry(.013,.032,.84,8),solid(0x161321));
   if(k===1) {
     dust=mesh(new T.RingBufferGeometry(.94,1,80),tint(0xe0cdb6,.3));
     dust.rotation.x=-Math.PI/2;
+    const batch=(geometry,material)=>{
+      const obj=new T.InstancedMesh(geometry,material,72);
+      owned.add(geometry);owned.add(material);owned.add(obj);
+      obj.frustumCulled=false;root.add(obj);return obj;
+    };
+    rubble=batch(new T.DodecahedronGeometry(1,0),solid(0x856b51));
+    shadows=batch(new T.CircleGeometry(1,6),tint(0x302139,.36));
+    glow=new T.PointLight(0xd0c5ff,0,4);root.add(glow);
   }
   if(k===2) {
     cloud=window.ArenaCuts?.cloud(root,center,false);
@@ -135,7 +154,9 @@ function create(scene,slot,target,k) {
       out.y+=.19*pull+.19*hold(t,1160,1280,1410,1690);
     }else if(k===1){
       out.subVectors(victim.home,source).normalize().multiplyScalar(.63*hold(t,1040,1240,1330,1920));
-      out.y=.19*hold(t,1040,1240,1330,1690);
+      const delay=victims.indexOf(victim)*22;
+      out.y=(.29+.055*victims.indexOf(victim))*hold(t,1040,1230+delay,1300+delay,1610+delay)
+        +.08*hold(t,1610+delay,1660+delay,1680+delay,1790+delay);
     }else{
       const i=victims.indexOf(victim),lift=ease(t,1490+i*105,3610+i*38);
       const fall=Math.min(1,Math.max(0,(t-3780)/810)),pull=lift*(1-ease(t,3780,4590));
@@ -170,7 +191,24 @@ function create(scene,slot,target,k) {
       const expansion=ease(t,850,1040),fade=1-ease(t,1040,1480);
       temp.copy(source);temp.y=ground+.95;
       const radius=.50+.12*ease(t,0,820)+reach*expansion+1.4*ease(t,1040,1480);
-      field(temp,radius,ease(t,80,540)*fade);
+      const compress=hold(t,80,680,810,940);
+      field(temp,radius+.57*compress-.75*hold(t,640,841,860,950),ease(t,80,540)*fade);
+      glow.position.copy(temp);glow.intensity=.8*compress+3*hold(t,820,940,990,1180);
+      // Lift fragments against gravity, throw them along the wave front,
+      // and let each follow a separate ballistic arc and short bounce.
+      for(let i=0;i<72;i++){
+        const a=i*2.4+.32*compress,delay=i%8*16;
+        const fly=ease(t,845+delay,1460+delay),bounce=ease(t,1460+delay,1710+delay);
+        const d=.74+i%9*.19-compress*.38+(reach*(.29+.06*(i%13)))*(1-(1-fly)**2);
+        const height=.05+compress*(.22+.08*(i%11))+(3+i%8*.73)*fly*(1-fly)+.69*bounce*(1-bounce);
+        const size=(.039+i%6*.014)*hold(t,90+delay,470+delay,1520+delay,1960+delay);
+        dummy.position.set(source.x+d*Math.cos(a),ground+height,source.z+d*Math.sin(a));
+        dummy.scale.set(size*1.35,size,size*.77);dummy.rotation.set(a+fly*8,fly*9,a);
+        dummy.updateMatrix();rubble.setMatrixAt(i,dummy.matrix);
+        dummy.position.y=ground+.028;dummy.rotation.set(-Math.PI/2,0,a);
+        dummy.scale.setScalar(1.45*size/(1+height*.39));dummy.updateMatrix();shadows.setMatrixAt(i,dummy.matrix);
+      }
+      rubble.instanceMatrix.needsUpdate=shadows.instanceMatrix.needsUpdate=true;
       dust.position.set(source.x,ground+.035,source.z);dust.scale.setScalar(radius);
       dust.material.opacity=.4*hold(t,850,995,1100,1640);
     }else{
