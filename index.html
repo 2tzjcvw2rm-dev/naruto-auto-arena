@@ -1087,6 +1087,24 @@ function promote(team,w){
 }
 let match={key:'wave',n:0};
 const modes={
+campaign:{
+ name:'Сюжетная кампания',
+ allowed:n=>n>=1&&n<=100&&(n===1||!!s.missions?.[n-1]),
+ menu(){return ['У ворот','Погоня в лесу','Пепельный перевал','Мост тумана','Песчаная буря','Ночной дозор','Забытая долина','Крепость дождя','Разлом','Последний рубеж'].map((title,i)=>
+ '<details '+(this.allowed(i*10+1)&&!s.missions?.[i*10+10]?'open':'')+'><summary style="padding:14px">'+(i+1)+' · '+title+'</summary>'+Array.from({length:10},(_,j)=>{
+  const n=i*10+j+1;return modeButton('campaign',n,n+' '+'★'.repeat(s.missions?.[n]||0),!this.allowed(n))
+ }).join('')+'</details>').join('')},
+ finish(won,n){
+  if(!won)return 'Попробуй другую расстановку';
+  s.missions??={};
+  const alive=allies.filter(u=>u.curHp>0).length;
+  const stars=alive===5?3:alive>=3?2:1,first=!s.missions[n];
+  s.missions[n]=Math.max(s.missions[n]||0,stars);
+  const prize=first?(n%10===0?60:10):0;s.crystals+=prize;
+  return '★'.repeat(stars)+' · Кристаллы +'+prize;
+ }
+},
+
  wave:{name:'Волны',menu:()=>modeButton('wave',s.wave,'Продолжить · '+s.wave)}
 };
 function modeButton(key,n,label,locked=false){
