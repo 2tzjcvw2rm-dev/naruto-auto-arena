@@ -1370,13 +1370,20 @@ function enterMode(key,n){
  match={key,n,damage:0};el('labControls').hidden=key!=='lab';
  startGame();
 }
+function resultActions(won,key,n){
+ const next=won&&['campaign','tower'].includes(key)&&n<100;
+ return '<div>'+((key==='tower'&&won)?'':modeButton(key,key==='wave'?s.wave:n,key==='wave'&&won?'Следующая волна':'Повторить'))+(next?modeButton(key,n+1,'Дальше'):'')+'<button onclick="el(&quot;modes&quot;).close();openTeam()">Сменить отряд</button><button onclick="modePage()">Режимы</button></div>'
+}
+function showResult(won,key,n){
+ const dialog=el('modes');el('modeBody').innerHTML=resultActions(won,key,n)+lastReport;el('modeBody').parentElement.scrollTop=0;
+ if(!dialog.open)dialog.showModal()
+}
 function finishMode(won){
  const {key,n}=match;
  started=false;paused=false;
  const reward=modes[key].finish?.(won,n)||'';render();lastReport='<p>'+reward+'</p>'+lastReport;
  save();
- const dialog=el('modes');el('modeBody').innerHTML=lastReport+modeButton(key,n,'Повторить')+'<button onclick="modePage()">Режимы</button>';
- if(!dialog.open)dialog.showModal();
+ showResult(won,key,n);
 }
 function waveParty(w){
  const pool=roster.slice(),shape=formationPresets[(w-1)%formationPresets.length];
@@ -1981,8 +1988,8 @@ function syncKamuiUI(){
 
 function finishBattle(won){lastReport=report(won);trackBattle(won);save();BattleTempo.cancel('action');roundInProgress=false;
 if(match.key!=='wave'){finishMode(won);return}
-if(won){const before=lootState();winWave();lastReport='<p>'+lootDiff(before)+'</p>'+lastReport;battleRoundNumber=0;if(s.manualWaves){started=false;el('pauseButton').textContent='Дальше';return}schedule();return}
-if(s.manualWaves){started=false;el('pauseButton').textContent='Повторить';log('Поражение · раунд '+battleRoundNumber);return}
+if(won){const before=lootState();winWave();lastReport='<p>'+lootDiff(before)+'</p>'+lastReport;battleRoundNumber=0;if(s.manualWaves){started=false;showResult(true,'wave',s.wave);el('pauseButton').textContent='Дальше';return}schedule();return}
+if(s.manualWaves){started=false;showResult(false,'wave',s.wave);el('pauseButton').textContent='Повторить';log('Поражение · раунд '+battleRoundNumber);return}
 log(allies.some(u=>u.curHp>0)?'⌛ Лимит 12 раундов исчерпан. Команда восстанавливается!':'Поражение в раунде '+Math.max(1,battleRoundNumber)+'. Команда восстанавливается!');
 battleRoundNumber=0;initTeams();schedule();if(el('roundIndicator'))el('roundIndicator').textContent='Раунд 1 / 12';
 }
