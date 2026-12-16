@@ -962,6 +962,8 @@ function receive(v,amount,cast){
  if(cast&&dealt>0&&!cast.connected){
   if(cast.crit)gain(cast.unit,10);
   cast.connected=true;
+  if(cast.unit.id==='sasuke'&&cast.action===1)grant(cast.unit,'haste',2);
+  if(cast.unit.id==='kakashi'&&cast.action===1)grant(cast.unit,'focus',2);
   traits[cast.unit.id]?.strike?.(cast.unit,v,cast);
   if(cast.unit.id==='obito'&&cast.action===1)proc(cast.unit,'Кража +'+steal(cast.unit,v,10));
   if(cast.unit.id==='hinata'&&cast.action===1){grant(v,'chakraLock');proc(cast.unit,'Блок чакры')}
@@ -1283,16 +1285,16 @@ else if(secondary){
 }else gain(unit,25);
 if(unit.id==='sakura'&&action===2){
 const hurt=own.filter(x=>x.curHp>0&&!x.kamuiUntilRound).sort((a,b)=>a.curHp/a.maxHp-b.curHp/b.maxHp)[0];
-if(hurt){healed=restore(unit,hurt,Math.round(hurt.maxHp*.52));playJutsu(unit,own===allies?'allyTeam':'foeTeam',own.indexOf(unit),own===allies?'allyTeam':'foeTeam',own.indexOf(hurt),action,el((own===allies?'allyTeam':'foeTeam')+own.indexOf(hurt)));log('💚 Сакура лечит '+hurt.name+' на '+healed+' HP')}
+if(hurt){grant(hurt,'regen',2);healed=restore(unit,hurt,Math.round(hurt.maxHp*.52));playJutsu(unit,own===allies?'allyTeam':'foeTeam',own.indexOf(unit),own===allies?'allyTeam':'foeTeam',own.indexOf(hurt),action,el((own===allies?'allyTeam':'foeTeam')+own.indexOf(hurt)));log('💚 Сакура лечит '+hurt.name+' на '+healed+' HP')}
 }else if(unit.id==='sakura'&&action===1){
 own.filter(x=>x.curHp>0&&!x.kamuiUntilRound).forEach(x=>grant(x,'buff',2));
 playJutsu(unit,own===allies?'allyTeam':'foeTeam',own.indexOf(unit),own===allies?'allyTeam':'foeTeam',own.indexOf(unit),action,el((own===allies?'allyTeam':'foeTeam')+own.indexOf(unit)));
 log('✨ Сакура усиливает всю команду на 2 действия');
 }else if(unit.id==='hinata'&&action===2){
 const hurt=own.filter(x=>x.curHp>0&&!x.kamuiUntilRound).sort((a,b)=>a.curHp/a.maxHp-b.curHp/b.maxHp)[0];
-if(hurt){healed=restore(unit,hurt,Math.round(hurt.maxHp*.27));playJutsu(unit,own===allies?'allyTeam':'foeTeam',own.indexOf(unit),own===allies?'allyTeam':'foeTeam',own.indexOf(hurt),action,el((own===allies?'allyTeam':'foeTeam')+own.indexOf(hurt)))}log('🛡️ Хината защищает и восстанавливает союзника');
+if(hurt){grant(hurt,'armor',2);healed=restore(unit,hurt,Math.round(hurt.maxHp*.27));playJutsu(unit,own===allies?'allyTeam':'foeTeam',own.indexOf(unit),own===allies?'allyTeam':'foeTeam',own.indexOf(hurt),action,el((own===allies?'allyTeam':'foeTeam')+own.indexOf(hurt)))}log('🛡️ Хината защищает и восстанавливает союзника');
 }else{
-const chance=Math.min(80,Math.max(0,(own===allies?s.critChance:5)+(unit.bonusCrit||0)));
+const chance=Math.min(80,Math.max(0,(own===allies?s.critChance:5)+(unit.bonusCrit||0)+(unit.focus?15:0)));
 crit=Math.random()*100<chance;
 const criticalMultiplier=Math.max(100,(own===allies?s.critDamage:150)+(unit.bonusCritDamage||0))/100;
 const cast={unit,action,crit,charged:new Set(),missed:new Set(),checked:new Set(),direct:!({madara:[0,1,2],itachi:[2],sasuke:[0,2],kakashi:[0],konan:[2],pain:[1,2]}[unit.id]||[]).includes(action)};
