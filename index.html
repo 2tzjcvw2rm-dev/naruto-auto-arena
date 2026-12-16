@@ -2010,7 +2010,7 @@ function renderProfile(){
   '<span>⚡ Скорость: '+(c.spd+(isEnemy?0:b.speed+Math.max(0,s.speed-10)))+'</span>'+
   (isEnemy?'':'<span>🎯 Крит: '+Math.min(80,s.critChance+b.crit)+'%</span>'+
   '<span>💥 Крит. урон: '+(s.critDamage+b.critDamage)+'%</span><span>🪙 Монеты: '+s.coins+'</span>')+'</div>';
- el('profileContent').innerHTML=stage+stats+advancement(c.id)+skillBook(c.id)+'<p>'+elementsOf(c)+' · первая стихия определяет защиту</p>'+bondPanel(c.id)+(traits[c.id]?'<p class="profile-hint">✦ '+traits[c.id].text+'</p>':'')+(isEnemy?
+ el('profileContent').innerHTML=stage+stats+setSummary(c.id)+advancement(c.id)+skillBook(c.id)+'<p>'+elementsOf(c)+' · первая стихия определяет защиту</p>'+bondPanel(c.id)+(traits[c.id]?'<p class="profile-hint">✦ '+traits[c.id].text+'</p>':'')+(isEnemy?
   '<div class="profile-hint">Это противник. Его экипировка пока недоступна.</div>':
   '<div class="profile-actions"><button onclick="levelHero()">⬆️ Повысить уровень<br>'+levelCost(p)+' 🪙</button><button onclick="unequipAll()">📤 Снять всё в сумку</button></div>'+
   '<div class="profile-hint" id="profileHint">Нажми слот рядом с героем, чтобы выбрать предмет из сумки. Улучшения сохраняются.</div>');
@@ -2045,10 +2045,17 @@ function comparison(i){
  const old=itemById(heroData(bagTarget).gear[i.slot]);
  return old&&old!==i?'<p>Сейчас '+itemText(old)+' → '+itemText(i)+'</p>':'';
 }
+let bagFilter='all',bagSort='quality';
+function filteredItems(){
+ return s.inventory.filter(i=>bagFilter==='all'||i.slot===bagFilter||bagFilter==='free'&&!gearOwner(i.id)).sort((a,b)=>bagSort==='power'?itemPower(b)-itemPower(a):b.quality-a.quality);
+}
+function setSummary(id){
+ return '<p>'+setCounts(id).map((n,i)=>n?gearSets[i]+' ×'+n+(n>=4?' ✦✦':n>=2?' ✦':''):'').filter(Boolean).join(' · ')+'</p>';
+}
 function renderBag(){
 const available=s.inventory.filter(i=>!gearOwner(i.id));
-el('bagContent').innerHTML='<p style="color:#e8d7b7">💎 Камни '+s.stones+' · 🪙 Монеты: '+s.coins+' · Свободно: '+available.length+' · Всего: '+s.inventory.length+'</p>'+
-'<div class="bag-grid">'+(s.inventory.map(item=>{
+el('bagContent').innerHTML='<select style="height:44px" onchange="bagFilter=this.value;renderBag()">'+[{slot:'all',label:'Все'},{slot:'free',label:'Свободные'},...gearCatalog].map(g=>'<option value="'+g.slot+'" '+(bagFilter===g.slot?'selected':'')+'>'+g.label+'</option>').join('')+'</select><button onclick="bagSort=bagSort===&quot;quality&quot;?&quot;power&quot;:&quot;quality&quot;;renderBag()">'+(bagSort==='quality'?'По качеству':'По силе')+'</button>'+setSummary(bagTarget)+'<p style="color:#e8d7b7">💎 Камни '+s.stones+' · 🪙 Монеты: '+s.coins+' · Свободно: '+available.length+' · Всего: '+s.inventory.length+'</p>'+
+'<div class="bag-grid">'+(filteredItems().map(item=>{
 const g=gearCatalog.find(x=>x.slot===item.slot),owner=gearOwner(item.id);
 return '<div class="bag-item quality-'+item.quality+'"><button onclick="workshop('+item.id+',&quot;lock&quot;)">'+(item.locked?'🔒':'🔓')+'</button>'+(!owner&&!item.locked?'<button onclick="workshop('+item.id+',&quot;break&quot;)">Разбор</button><button onclick="workshop('+item.id+',&quot;combine&quot;)">Слияние</button>':'')+'<b>'+g.icon+'</b><div>'+g.label+' · '+gearSets[setIndex(item)]+' · '+qualities[item.quality].name+'</div><small>'+itemText(item)+comparison(item)+'</small><button onclick="refineGear('+item.id+')">'+(refineLevel(item)===20?'MAX':'Заточить · '+(1+refineLevel(item))+' 💎')+'</button><small>'+(owner?'Надето: '+(roster.find(x=>x.id===owner)?.name||owner):'В сумке')+'</small><div class="bag-actions"><button onclick="bagAction('+item.id+',document.getElementById(\'bagHero\').value)">'+(owner?'Снять / надеть':'Надеть')+'</button><button '+(item.quality===5?'disabled':'')+' onclick="bagUpgrade('+item.id+')">'+(item.quality===5?'MAX':'⬆️ '+upgradeCost(item)+' 🪙')+'</button></div></div>'
 }).join('')||'<p>Сумка пуста. Купи предмет ниже.</p>')+'</div>'+
