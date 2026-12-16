@@ -12,7 +12,8 @@ const sites=[
  ['dungeon','Подземелья',1450,525,.88,'#5d596f','tower'],
  ['campaign','Кампания',385,580,1.05,'#ab4f36','hall'],
  ['world','Мировой босс',1180,583,1,'#664b79','tower'],
- ['offline','AFK-награды',799,605,.94,'#ba8b35','shop']
+ ['offline','AFK-награды',799,605,.94,'#ba8b35','shop'],
+ ['summon','Призыв',1008,620,.94,'#a34c75','round']
 ];
 function makeScene(){
  let seed=20261216;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -36,6 +37,6 @@ function makeScene(){
  const w=label.length*8.4+18;svg+='<g class="v4-building" data-route="'+id+'" role="button" tabindex="0" aria-label="'+label+'" transform="translate('+x+' '+y+') scale('+k+')"><title>'+label+'</title><rect x="-80" y="-110" width="160" height="145" fill="transparent"/><ellipse cy="8" rx="76" ry="23" fill="#2d4c31" opacity=".44"/><g class="v4-building-art">'+art+'</g><rect x="'+(-w/2)+'" y="12" width="'+w+'" height="25" rx="7" fill="#25382c" stroke="#e3ca8d" stroke-width="1.5"/><text x="0" y="29" text-anchor="middle" fill="#fff5d5" font-size="15" font-family="system-ui,sans-serif" font-weight="700">'+label+'</text></g>'}
  return svg+'<g class="v4-birds" stroke="#3f5960" stroke-width="2.5" fill="none"><path d="M105 99q8-9 16 0q8-9 16 0M145 82q7-8 14 0q7-8 14 0M190 109q7-8 14 0q7-8 14 0"/></g><g class="v4-cloud" fill="#fff" opacity=".28"><ellipse cx="160" cy="65" rx="112" ry="18"/><ellipse cx="215" cy="52" rx="83" ry="20"/></g></svg>'
 }
-function mount(){const host=document.getElementById('v4VillageScene');if(!host)return;host.innerHTML=makeScene();for(const g of host.querySelectorAll('[data-route]')){const run=()=>{const id=g.dataset.route;if(id==='academy')openCharacter(s.favorite);else if(id==='forge')openBag();else modePage(id==='hokage'?'goals':id)};g.addEventListener('click',run);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();run()}})}}
+function mount(){const host=document.getElementById('v4VillageScene');if(!host)return;host.innerHTML=makeScene();for(const g of host.querySelectorAll('[data-route]')){const run=()=>{const id=g.dataset.route;if(id==='academy')openCollection();else if(id==='summon')openSummonV4();else if(id==='forge')openBag();else modePage(id==='hokage'?'goals':id)};g.addEventListener('click',run);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();run()}})}}
 window.VillageV4={makeScene,sites,mount};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
 })();
