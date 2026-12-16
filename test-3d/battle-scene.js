@@ -150,7 +150,7 @@ function initArena3d(){
   function draw(time){
     requestAnimationFrame(draw);
     if(document.hidden||time-last<[45,33,24,16][detail])return;
-    if(document.body.classList.contains('village-home')||document.querySelector('#campaignScreen.open,#collectionScreen.open,#summonScreen.open')){last=time;return}
+    if(document.body?.classList?.contains('village-home')||document.querySelector?.('#campaignScreen.open,#collectionScreen.open,#summonScreen.open')){last=time;return}
     const wallDt=last?Math.min(1,(time-last)/1000):.04;
     const dt=Math.min(.08,wallDt);last=time;
     const suspended=paused||!!document.querySelector('#profileModal.open,#teamModal.open,#bagModal.open');
