@@ -460,7 +460,7 @@ button:active{transform:translateY(2px)}
 </div>
 <div id="teamStatus">Команда: 1/5</div><div id="log">⚔️ Автобой начался</div>
 </div>
-<div id="modelModal"><div class="model-dialog"><h2>🥷 Наруто — тест 3D</h2><div id="modelFrameHolder"></div><p class="model-note">Настоящая модель автора ronildo.facanha со скелетом и анимацией бега. Пока это отдельный 3D-просмотр, бой продолжает работать на прежних персонажах. Модель загружается с Sketchfab.</p><button onclick="closeModelPreview()">Закрыть 3D-просмотр</button><p class="model-note">Модель: CC BY, автор ronildo.facanha / Sketchfab.</p></div></div><div id="bagModal"><div class="bag-dialog"><h2>🎒 МОЯ СУМКА</h2><div id="bagContent"></div><button class="team-close" onclick="closeBag()">✅ Закрыть сумку</button></div></div><div id="profileModal"><div class="profile-dialog"><h2>🎒 НИНДЗЯ И СНАРЯЖЕНИЕ</h2><div id="profileChoose"></div><div id="profileContent"></div><button class="team-close" onclick="closeProfile()">✅ Назад к бою</button></div></div><div id="teamModal"><div class="team-dialog"><h2>👥 МОЯ КОМАНДА</h2><p>Выбери до 5 ниндзя и назначь линию: передняя (танки), средняя (урон), задняя (хилы и поддержка). Можно 1–2 бойца на каждой линии.</p><div id="formationPreview"></div><div id="teamCards" class="team-cards"></div><button class="team-close" onclick="closeTeam()">✅ Готово</button></div></div><script>
+<div id="modelModal"><div class="model-dialog"><h2>🥷 Наруто — тест 3D</h2><div id="modelFrameHolder"></div><p class="model-note">Настоящая модель автора ronildo.facanha со скелетом и анимацией бега. Пока это отдельный 3D-просмотр, бой продолжает работать на прежних персонажах. Модель загружается с Sketchfab.</p><button onclick="closeModelPreview()">Закрыть 3D-просмотр</button><p class="model-note">Модель: CC BY, автор ronildo.facanha / Sketchfab.</p></div></div><div id="bagModal"><div class="bag-dialog"><h2>🎒 МОЯ СУМКА</h2><div id="bagContent"></div><button class="team-close" onclick="closeBag()">✅ Закрыть сумку</button></div></div><div id="profileModal"><div class="profile-dialog"><h2>🎒 НИНДЗЯ И СНАРЯЖЕНИЕ</h2><div id="profileChoose"></div><div id="profileContent"></div><button class="team-close" onclick="closeProfile()">✅ Назад к бою</button></div></div><div id="teamModal"><div class="team-dialog"><h2>👥 МОЯ КОМАНДА</h2><p>Выбери до 5 ниндзя и назначь линию: передняя (танки), средняя (урон), задняя (хилы и поддержка). Можно 1–2 бойца на каждой линии.</p><label>Тактика автобоя <select id="tactics" style="padding:12px;border-radius:8px" onchange="s.tactics=this.value;save()"><option value="balanced">Сбалансированная</option><option value="attack">Агрессивная</option><option value="guard">Защитная</option></select></label><div id="formationPreview"></div><div id="teamCards" class="team-cards"></div><button class="team-close" onclick="closeTeam()">✅ Готово</button></div></div><script>
 const el=id=>document.getElementById(id);
 // Render the upgraded fighters over their existing formation slots. Slot transforms
 // carry movement and combat effects, while HP, targeting and turn logic stay in the game.
@@ -1050,7 +1050,7 @@ function renderTeamCards(){
   applyExternalPortraits(el('teamCards'));
 }
 function openCharacter(id){selectedProfile=id;el('teamModal').classList.remove('open');el('profileModal').classList.add('open');renderProfile()}
-function openTeam(){if(started&&!paused)togglePause();el('teamModal').classList.add('open');renderTeamCards()}
+function openTeam(){el('tactics').value=s.tactics||'balanced';if(started&&!paused)togglePause();el('teamModal').classList.add('open');renderTeamCards()}
 function closeTeam(){el('teamModal').classList.remove('open');renderTeams();render()}
 function toggleMember(id){
 if(id==='naruto'){log('Наруто — лидер команды');return}
@@ -1193,12 +1193,13 @@ function chooseTarget(unit,own,pool,alive,action){
   if(threat)return threat;
  }
  const wounded=own.some(v=>v.curHp>0&&v.curHp<v.maxHp*.45);
+ const style=own===allies?s.tactics:null;
  const danger=unit.curHp/unit.maxHp<.4||wounded;
  function score(v){
   const effective=v.curHp+(v.shield||0);
   const threat=v.atk*(v.buff?1.25:1)*(v.illusion?.75:1)*(v.sealTurns?.2:1);
   const lethal=effective<=unit.atk*[1,1.55,3.1][action];
-  return (lethal?110:0)+threat*(danger?2:1)+(v.rage||0)*(v.sealTurns?.1:.6)
+  return (lethal?(style==='attack'?180:110):0)+threat*(danger?2:1)+(v.rage||0)*(v.sealTurns?.1:style==='guard'?1.6:.6)
     +(v.cooldown?0:6)-effective/v.maxHp*36;
  }
  return pool.slice().sort((a,b)=>score(b)-score(a))[0];
@@ -1212,7 +1213,8 @@ const front=alive.filter(x=>own===allies?foes.indexOf(x)<2:s.formation[x.id]==='
 const middle=alive.filter(x=>s.formation[x.id]==='middle');
 const pool=front.length?front:own===foes&&middle.length?middle:alive;
 
-const rescue=own.some(v=>v.curHp>0&&!v.kamuiUntilRound&&v.curHp<v.maxHp*.85);
+const threshold=own!==allies?.85:s.tactics==='guard'?.97:s.tactics==='attack'?.58:.85;
+const rescue=own.some(v=>v.curHp>0&&!v.kamuiUntilRound&&v.curHp<v.maxHp*threshold);
 const holdHeal=(unit.id==='sakura'||unit.id==='hinata')&&!rescue;
 const sealable=alive.filter(v=>!v.sealTurns&&!v.controlImmune).length;
 const holdSeal=unit.id==='itachi'&&sealable===0;
