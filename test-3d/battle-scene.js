@@ -120,7 +120,8 @@ function initArena3d(){
     isItachiBusy(){return slots.some(a=>(a.id==='pain'||a.id==='konan'||a.id==='itachi'||a.id==='naruto'||a.id==='sasuke'||a.id==='kakashi'||a.id==='madara')&&a.effect)},
     returnKamui(side,index){const slot=slots.find(x=>x.side===side&&x.index===index);if(!slot)return;slot.kamuiWarp=1;slot.returnAt=effectClock;slot.returnEffect?.dispose();slot.returnEffect=KakashiCombat.portal(scene,slot,true);},
     effects(){return slots.filter(a=>a.effect).map(a=>a.effect.inspect())},
-    point(side,index){const slot=slots.find(x=>x.side===side&&x.index===index);return slot?screenPoint(new THREE.Vector3(slot.actor.position.x,visualGroundY+1.65,slot.actor.position.z),activeRenderCamera||camera):null},
+    point(side,index){const slot=slots.find(x=>x.side===side&&x.index===index);return slot?slotPoint(slot,1):null},
+    contactPoint(side,index){const slot=slots.find(x=>x.side===side&&x.index===index);return slot?screenPoint(new THREE.Vector3(slot.actor.position.x,slot.actor.position.y+.65,slot.actor.position.z),activeRenderCamera||camera):null},
     bind(){
       const currentBind=++bindSerial;
       for(const slot of slots){slot.seal?.dispose();slot.returnEffect?.dispose();slot.effect?.dispose();slot.motion?.dispose?.();slot.pose?.dispose?.();scene.remove(slot.actor,slot.shadow)}
