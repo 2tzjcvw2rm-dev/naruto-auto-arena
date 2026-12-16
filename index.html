@@ -1084,6 +1084,8 @@ function sound(name){
  tone(a,b,d,['Молния','Огонь'].includes(name)?'sawtooth':'triangle',.075*((s.effectsVolume??45)/100));
  if(name==='Вода'||name==='break'||name==='step')tone(a*.8,b,d,'sine',.05*((s.effectsVolume??45)/100),.095)
 }
+const particlePool=[];
+function retireMark(mark){mark.remove();if(particlePool.length<60)particlePool.push(mark)}
 function impactMark(v,heavy){
  sound(heavy?'break':'hit');
  if(!window.Element||s.skipScenes||!started||typeof document.getElementById('weather')?.animate!=='function'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
@@ -1094,13 +1096,13 @@ function impactMark(v,heavy){
   host.animate([{opacity:.25},{opacity:1}],320)
  }
  const rect=target.getBoundingClientRect(),base=host.getBoundingClientRect();
- for(let i=0;i<(heavy?10:4);i++){
-  const mark=document.createElement('span'),a=i*2.4;
+ for(let i=0;i<(heavy?4:2)+window.arenaQuality()*2;i++){
+  const mark=particlePool.pop()||document.createElement('span'),a=i*2.4;
   mark.style.cssText='position:absolute;left:'+(rect.left+rect.width/2-base.left)+'px;top:'+(rect.bottom-base.top)+'px;border-radius:50%;width:6px;height:6px;background:#eac18c';
   if(!i)mark.style.cssText+=';width:55px;height:14px;margin:-7px -27px;background:repeating-conic-gradient(#281f22 0deg 4deg,transparent 4deg 47deg);box-shadow:0 0 14px #56d9ff';
   host.appendChild(mark);
   const anim=mark.animate([{transform:'scale(.3)',opacity:1},{transform:i?'translate('+Math.cos(a)*48+'px,'+(-12-Math.abs(Math.sin(a))*35)+'px) scale(2)':'scale(1.3)',opacity:0}],{duration:i?520:1800,easing:'ease-out'});
-  anim.onfinish=()=>mark.remove()
+  anim.onfinish=()=>retireMark(mark)
  }
 }
 function receive(v,amount,cast){
@@ -2293,7 +2295,10 @@ function fetchHeroModel(id,callback){
   function deliver(source){
     const callbacks=pendingModels[id];
     delete pendingModels[id];
-    for(const cb of callbacks)cb(source?instantiateHero(source):null);
+    for(const cb of callbacks){
+     if(cb.stale?.())continue;
+     try{cb(source?instantiateHero(source):null)}catch(error){console.warn('Model callback',id,error)}
+   }
   }
   new THREE.GLTFLoader().load(remoteHeroModels[id],g=>{
     modelAnimationClips[id]=g.animations||[];
