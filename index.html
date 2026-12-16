@@ -1174,6 +1174,14 @@ function goals(){
   add(period,'win',label+' · Победить',period.wins,2*n,{crystals:5*n});
   add(period,'mode',label+' · Победы вне волн',period.modes,n,{scrolls:3*n});
  }
+ for(const n of [5,10,25,50,75,100]){
+  add(life,'level'+n,'Уровень команды',s.level,n,{stones:n});
+  add(life,'wave'+n,'Пройдено волн',s.wave-1,n,{crystals:n});
+  add(life,'tower'+n,'Этажи башни',s.floor||0,n,{scrolls:Math.ceil(n/2)});
+  add(life,'story'+n,'Миссии кампании',Object.values(s.missions||{}).filter(Boolean).length,n,{awakening:Math.ceil(n/10)});
+ }
+ const stars=Math.max(...roster.map(u=>heroData(u.id).stars));
+ for(let n=2;n<=7;n++)add(life,'star'+n,'Звёзды одного героя',stars,n,{crystals:n*5});
  return rows
 }
 function takeGoal(i){
