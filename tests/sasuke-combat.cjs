@@ -9,6 +9,8 @@ for(const page of ['index.html','test-3d/index.html']){
  run(fs.readFileSync('test-3d/sasuke-combat.js','utf8'));
  const html=fs.readFileSync(page,'utf8');
  assert(html.includes('sasuke-combat.js?v=20261213-motion1'),page+': missing module');
+ if(!html.includes('const duets='))run('var battleRoundNumber=1;function fixtureAction(...args){return battleAction(...args)}');
+ require('./arena-check.cjs').installRules(run,html);
  run(html.slice(html.indexOf('const skills='),html.indexOf('const jutsuVisuals=')));
  run(html.slice(html.indexOf('function battleAction('),html.indexOf('function finishBattle(')));
  run([
@@ -27,8 +29,9 @@ for(const page of ['index.html','test-3d/index.html']){
  for(const speed of [1,2,3]){
   run('allies[0].rage=0;allies[0].curHp=1000;foes.forEach(v=>v.curHp=100000);actions=[]');
   for(let turn=0;turn<6;turn++){
+   if(html.includes('const duets='))run('allies[0].rage='+turn%3*50);
    const action=turn%3,before=Array.from(run('foes.map(x=>x.curHp)'));
-   run('battleAction(allies[0],allies,foes)');
+   run('fixtureAction(allies[0],allies,foes)');
    assert.deepEqual(Array.from(run('foes.map(x=>x.curHp)')),before,'HP must wait for visual impact');
    assert.equal(run('fx.inspect().technique'),action);
    assert.equal(run('fx.inspect().victims'),action===1?1:5);
@@ -53,15 +56,15 @@ for(const page of ['index.html','test-3d/index.html']){
   }
   assert.deepEqual(Array.from(run('actions')),[0,1,2,0,1,2]);
  }
- run('allies[0].rage=0;battleAction(allies[0],allies,foes)');
+ run('allies[0].rage=0;fixtureAction(allies[0],allies,foes)');
  const hp=Array.from(run('foes.map(x=>x.curHp)'));
  run('fx.update(2101,-2.65);fx.update(4000,-2.65)');
  assert(Array.from(run('foes.map(x=>x.curHp)')).every((v,i)=>v===hp[i]-6),'Skipped frames must hit exactly once');
  assert.equal(run('scene.children.length'),0);
- run('allies[0].rage=50;battleAction(allies[0],allies,foes);allies[0].curHp=0');
+ run('allies[0].rage=50;fixtureAction(allies[0],allies,foes);allies[0].curHp=0');
  const dead=Array.from(run('foes.map(x=>x.curHp)'));run('fx.update(2301,-2.65)');
  assert.deepEqual(Array.from(run('foes.map(x=>x.curHp)')),dead);
- run('allies[0].curHp=1000;allies[0].rage=100;battleAction(allies[0],allies,foes);allies=[]');
+ run('allies[0].curHp=1000;allies[0].rage=100;fixtureAction(allies[0],allies,foes);allies=[]');
  const changed=Array.from(run('foes.map(x=>x.curHp)'));run('fx.update(3401,-2.65)');
  assert.deepEqual(Array.from(run('foes.map(x=>x.curHp)')),changed);
  assert.equal(run('scene.children.length'),0);
