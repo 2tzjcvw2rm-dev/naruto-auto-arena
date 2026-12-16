@@ -1195,7 +1195,9 @@ const front=alive.filter(x=>own===allies?foes.indexOf(x)<2:s.formation[x.id]==='
 const middle=alive.filter(x=>s.formation[x.id]==='middle');
 const pool=front.length?front:own===foes&&middle.length?middle:alive;
 const target=pool[Math.floor(Math.random()*pool.length)];
-const ult=unit.rage>=100,secondary=!ult&&unit.rage>=40&&!unit.reserve&&!(unit.cooldown>0);
+const ult=unit.rage>=100;
+// Hold near-full meters and save for an ultimate after each secondary.
+const secondary=!ult&&unit.rage>=40&&unit.rage<75&&!unit.reserve&&!(unit.cooldown>0);
 const action=ult?2:secondary?1:0,skill=(skills[unit.id]||['Удар','Техника','Ульта'])[action];
 let dmg=0,healed=0,crit=false;
 document.querySelectorAll('.mini-unit').forEach(n=>n.classList.remove('acting-now'));const acting=el((own===allies?'allyTeam':'foeTeam')+own.indexOf(unit));if(acting)acting.classList.add('acting-now');
