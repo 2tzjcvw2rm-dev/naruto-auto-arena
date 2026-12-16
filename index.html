@@ -874,6 +874,7 @@ const affinities={
  naruto:[1],sasuke:[2,0],itachi:[0,4],madara:[0,3],pain:[3,1],konan:[4,1],kakashi:[2,4,3],sakura:[3],hinata:[1],obito:[0,3]
 };
 const techniqueElements={naruto:[null,1,1],sasuke:[0,2,2],itachi:[0],madara:[1,3],kakashi:[2,4]};
+function elementsOf(u){return (affinities[u.id]||[]).map(n=>['🔥','🌪','⚡','⛰','💧'][n]+cycle[n]).join(' · ')}
 function nature(u,action){
  const index=techniqueElements[u.id]?.[action];
  return index==null?null:cycle[index];
@@ -1085,7 +1086,7 @@ let offset=0;
 const columns=formationRows.map((row,i)=>{
 const cells=Array.from({length:sizes[i]},(_,j)=>{
 const slot=offset+j,current=s.formationSlots[slot]||'';
-return '<select class="formation-slot '+(current?'':'empty')+'" aria-label="Позиция '+(slot+1)+'" onchange="putInSlot('+slot+',this.value)"><option value="">＋ Место '+(slot+1)+'</option>'+s.team.map(id=>'<option value="'+id+'" '+(id===current?'selected':'')+'>'+roster.find(x=>x.id===id).name+'</option>').join('')+'</select>'
+return '<select class="formation-slot '+(current?'':'empty')+'" aria-label="Позиция '+(slot+1)+'" onchange="putInSlot('+slot+',this.value)"><option value="">＋ Место '+(slot+1)+'</option>'+s.team.map(id=>'<option value="'+id+'" '+(id===current?'selected':'')+'>'+roster.find(x=>x.id===id).name+' · '+elementsOf({id})+'</option>').join('')+'</select>'
 }).join('');
 offset+=sizes[i];
 return '<div class="formation-col"><h3>'+rowNames[row]+'</h3>'+cells+'</div>';
@@ -1161,7 +1162,7 @@ function renderTeamCards(){
   el('formationPreview').insertAdjacentHTML('beforeend',bondPanel());
   el('teamCards').innerHTML=roster.map(c=>{
     const chosen=s.team.includes(c.id),slot=s.formationSlots.indexOf(c.id),p=heroData(c.id);
-    return '<div class="team-card '+(chosen?'chosen':'')+'"><div class="team-card-header">'+heroAvatarHTML(c)+'<div class="team-avatar-name"><strong>'+c.name+'</strong><small>⭐ Уровень '+p.level+' · '+c.role+(chosen?' · Место '+(slot+1):'')+'</small><span class="hero-power">⚡ '+prettyPower(characterPower(c))+'</span></div></div><div class="team-card-actions"><button onclick="toggleMember(\''+c.id+'\')">'+(chosen?'✓ На поле':'➕ Взять')+'</button><button class="profile-open" onclick="openCharacter(\''+c.id+'\')">🎒 Слоты</button></div></div>';
+    return '<div class="team-card '+(chosen?'chosen':'')+'"><div class="team-card-header">'+heroAvatarHTML(c)+'<div class="team-avatar-name"><strong>'+c.name+'</strong><small>'+elementsOf(c)+'</small><small>⭐ Уровень '+p.level+' · '+c.role+(chosen?' · Место '+(slot+1):'')+'</small><span class="hero-power">⚡ '+prettyPower(characterPower(c))+'</span></div></div><div class="team-card-actions"><button onclick="toggleMember(\''+c.id+'\')">'+(chosen?'✓ На поле':'➕ Взять')+'</button><button class="profile-open" onclick="openCharacter(\''+c.id+'\')">🎒 Слоты</button></div></div>';
   }).join('');
   applyExternalPortraits(el('teamCards'));
 }
@@ -1392,7 +1393,7 @@ const action=ult?2:secondary?1:0,skill=(skills[unit.id]||['Удар','Техни
 const target=chooseTarget(unit,own,pool,alive,action);
 let dmg=0,healed=0,crit=false;
 document.querySelectorAll('.mini-unit').forEach(n=>n.classList.remove('acting-now'));const acting=el((own===allies?'allyTeam':'foeTeam')+own.indexOf(unit));if(acting)acting.classList.add('acting-now');
-const feed=el('battleFeed');if(feed){feed.textContent=(ult?'🔥 УЛЬТА · ':action===1?'✨ ТЕХНИКА · ':'⚔️ АТАКА · ')+unit.name+' · '+skill;feed.classList.toggle('ult-label',ult)}
+const feed=el('battleFeed');if(feed){feed.textContent=(ult?'🔥 УЛЬТА · ':action===1?'✨ ТЕХНИКА · ':'⚔️ АТАКА · ')+unit.name+' · '+skill+' · '+(nature(unit,action)||'Без стихии');feed.classList.toggle('ult-label',ult)}
 if(unit.id==='obito'&&ult)grant(unit,'invincible');
 if(unit.id==='madara'&&ult)grant(unit,'controlImmune',2);
 if(unit.id==='naruto'&&ult)grant(unit,'leech',2);
@@ -1880,7 +1881,7 @@ function renderProfile(){
   '<span>⚡ Скорость: '+(c.spd+(isEnemy?0:b.speed+Math.max(0,s.speed-10)))+'</span>'+
   (isEnemy?'':'<span>🎯 Крит: '+Math.min(80,s.critChance+b.crit)+'%</span>'+
   '<span>💥 Крит. урон: '+(s.critDamage+b.critDamage)+'%</span><span>🪙 Монеты: '+s.coins+'</span>')+'</div>';
- el('profileContent').innerHTML=stage+stats+bondPanel(c.id)+(traits[c.id]?'<p class="profile-hint">✦ '+traits[c.id].text+'</p>':'')+(isEnemy?
+ el('profileContent').innerHTML=stage+stats+'<p>'+elementsOf(c)+' · первая стихия определяет защиту</p>'+bondPanel(c.id)+(traits[c.id]?'<p class="profile-hint">✦ '+traits[c.id].text+'</p>':'')+(isEnemy?
   '<div class="profile-hint">Это противник. Его экипировка пока недоступна.</div>':
   '<div class="profile-actions"><button onclick="levelHero()">⬆️ Повысить уровень<br>'+levelCost(p)+' 🪙</button><button onclick="unequipAll()">📤 Снять всё в сумку</button></div>'+
   '<div class="profile-hint" id="profileHint">Нажми слот рядом с героем, чтобы выбрать предмет из сумки. Улучшения сохраняются.</div>');
