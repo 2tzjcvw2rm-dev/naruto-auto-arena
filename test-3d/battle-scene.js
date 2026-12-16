@@ -27,6 +27,8 @@ function initArena3d(){
   // This must happen before fighters, shadows and jutsu effects are mounted.
   scene.children.forEach(node=>{if(!node.isLight)node.visible=false});
   scene.background=null;scene.fog=null;
+  let mapEnvironment=null;
+  try{mapEnvironment=window.ArenaMapsV41?.create(THREE,scene)||null}catch(error){console.warn('Hybrid arena fallback',error)}
   const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=64;
   const ctx=shadowCanvas.getContext('2d'),gradient=ctx.createRadialGradient(32,32,2,32,32,32);
   gradient.addColorStop(0,'rgba(22,30,27,.48)');gradient.addColorStop(1,'rgba(22,30,27,0)');ctx.fillStyle=gradient;ctx.fillRect(0,0,64,64);
@@ -145,7 +147,7 @@ function initArena3d(){
       });
     },
     // Read-only diagnostics for responsive framing and animation verification.
-    inspect(){return {size:[width,height],effects:slots.filter(a=>a.effect).map(a=>a.effect.inspect()),memory:{...renderer.info?.memory},visualGroundY,environment:environment.inspect(),slots:slots.map(a=>({id:(a.side==='allyTeam'?allies:foes)[a.index].id,side:a.side,position:a.actor.position.toArray(),home:a.home.toArray(),yaw:a.actor.rotation.y,visible:a.actor.visible,phase:a.phase,rig:a.pose?.inspect?.()||null,box:(()=>{bodyBounds(a);const corners=[];for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])corners.push(screenPoint(new THREE.Vector3(x,y,z)));return {min:bounds.min.toArray(),max:bounds.max.toArray(),corners}})(),foot:screenPoint(new THREE.Vector3(a.actor.position.x,visualGroundY,a.actor.position.z))}))}}
+    inspect(){return {size:[width,height],effects:slots.filter(a=>a.effect).map(a=>a.effect.inspect()),memory:{...renderer.info?.memory},visualGroundY,mapEnvironment:mapEnvironment?.inspect()||null,environment:environment.inspect(),slots:slots.map(a=>({id:(a.side==='allyTeam'?allies:foes)[a.index].id,side:a.side,position:a.actor.position.toArray(),home:a.home.toArray(),yaw:a.actor.rotation.y,visible:a.actor.visible,phase:a.phase,rig:a.pose?.inspect?.()||null,box:(()=>{bodyBounds(a);const corners=[];for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])corners.push(screenPoint(new THREE.Vector3(x,y,z)));return {min:bounds.min.toArray(),max:bounds.max.toArray(),corners}})(),foot:screenPoint(new THREE.Vector3(a.actor.position.x,visualGroundY,a.actor.position.z))}))}}
   };
   function draw(time){
     requestAnimationFrame(draw);
@@ -164,6 +166,7 @@ function initArena3d(){
     // Preserve the exact x/z lanes, yaw, scale and camera. Only visually
     // place the existing fighters and their contact shadows on the GIF grass.
     visualGroundY=height>=width?-2.65:-1.1;
+    if(mapEnvironment){try{mapEnvironment.update(Number(host.dataset?.arenaMap||0),detail,visualGroundY,wideBattle)}catch(error){mapEnvironment.dispose();mapEnvironment=null;console.warn('Hybrid arena fallback',error)}}
     const warp=slots.find(x=>x.effect?.pull);
     warp?.effect.restore();
     const fields=slots.filter(a=>(a.id==='pain'||a.id==='konan'&&a.technique===2)&&a.effect&&a.combatant.curHp>0&&!a.combatant.kamuiUntilRound);
