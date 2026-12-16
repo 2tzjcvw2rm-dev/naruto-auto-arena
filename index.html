@@ -432,7 +432,7 @@ button:active{transform:translateY(2px)}
 .arena-cinematic[data-ninja="madara"] .arena-cinematic-veil{opacity:.18!important}
 .arena-cinematic[data-ninja="madara"] .arena-cinematic-flash{opacity:0!important}
 </style>
-</head>
+<style>.arena .mini-unit .trait-note:not([hidden]){display:block!important;position:absolute;top:100%;left:50%;transform:translateX(-50%);background:#111d34ed;border:1px solid #dca34c;color:#ffe3a2;font:bold 10px/15px Arial;border-radius:6px;padding:1px 4px;white-space:nowrap;pointer-events:none}</style></head>
 <body>
 <header>
 <h1>🍥 Naruto Auto Arena</h1>
@@ -864,6 +864,52 @@ ensureFormation();save();initTeams();renderTeamCards();
 }
 ensureFormation();
 let allies=[],foes=[];
+const traits={
+};
+function proc(u,msg){
+ u.signal=msg;u.signalRound=battleRoundNumber;
+ log('✦ '+u.name+' · '+msg);
+}
+function syncTrait(n,u){
+ let tag=n.querySelector('.trait-note');
+ if(!tag){tag=document.createElement('span');tag.className='trait-note';n.appendChild(tag)}
+ const label=[u.shield>0?'🛡 '+Math.ceil(u.shield):'',u.signalRound===battleRoundNumber?u.signal:'',u.illusion?'◉ Иллюзия':''].filter(Boolean).join(' ');
+ tag.textContent=label;tag.hidden=!label||u.curHp<=0;
+}
+function gain(u,n){u.rage=Math.min(100,Math.max(0,(u.rage||0)+n))}
+function restore(caster,u,n){
+ const hp=Math.min(n,u.maxHp-u.curHp);
+ u.curHp+=hp;
+ traits[caster.id]?.overflow?.(caster,u,n-hp);
+ return hp;
+}
+function receive(v,amount,cast){
+ if(v.curHp<=0||amount<=0)return 0;
+ if(cast){
+  if(!cast.checked.has(v)){
+   cast.checked.add(v);
+   if(traits[v.id]?.avoid?.(v,cast))cast.missed.add(v);
+  }
+  if(cast.missed.has(v))return 0;
+ }
+ const absorbed=Math.min(v.shield||0,amount);
+ v.shield=(v.shield||0)-absorbed;
+ const dealt=Math.min(v.curHp,amount-absorbed);
+ v.curHp-=dealt;
+ if(cast&&dealt>0&&!cast.connected){
+  cast.connected=true;
+  traits[cast.unit.id]?.strike?.(cast.unit,v,cast);
+ }
+ if(v.curHp<=0)traits[v.id]?.survive?.(v);
+ if(v.curHp<=0){
+  const team=allies.includes(v)?allies:foes;
+  for(const a of team)if(a.curHp>0)traits[a.id]?.loss?.(a,v);
+ }
+ return dealt;
+}
+function startTraits(){
+ for(const u of [...allies,...foes])if(u.curHp>0&&!u.kamuiUntilRound)traits[u.id]?.round?.(u);
+}
 function initTeams(){
 if(typeof started!=='undefined'&&started&&paused){
  BattleTempo.cancel('action');BattleTempo.cancel('round');roundInProgress=false;battleRoundNumber=0;
@@ -873,6 +919,7 @@ window.BattleTempo?.cancel('itachi-impact');
 renderedLayout='';
 allies=s.team.map(id=>{let r=roster.find(x=>x.id===id),b=heroBonuses(id);return {...r,atk:r.atk+b.atk,spd:r.spd+b.speed,bonusCrit:b.crit,bonusCritDamage:b.critDamage,curHp:r.hp+b.hp+s.maxHp*.25,maxHp:r.hp+b.hp+s.maxHp*.25,rage:0,buff:0}});
 foes=enemies.map(e=>({...e,curHp:Math.round(e.hp*(1+s.wave*.08)),maxHp:Math.round(e.hp*(1+s.wave*.08)),rage:0,buff:0}));
+for(const u of [...allies,...foes])traits[u.id]?.start?.(u);
 renderTeams();
 }
 let renderedLayout='';
@@ -1133,26 +1180,28 @@ const feed=el('battleFeed');if(feed){feed.textContent=(ult?'🔥 УЛЬТА · '
 if(ult)unit.rage=0;else unit.rage=Math.min(100,(unit.rage||0)+50);
 if(unit.id==='sakura'&&action===2){
 const hurt=own.filter(x=>x.curHp>0&&!x.kamuiUntilRound).sort((a,b)=>a.curHp/a.maxHp-b.curHp/b.maxHp)[0];
-if(hurt){healed=Math.min(hurt.maxHp-hurt.curHp,Math.round(hurt.maxHp*.52));hurt.curHp+=healed;playJutsu(unit,own===allies?'allyTeam':'foeTeam',own.indexOf(unit),own===allies?'allyTeam':'foeTeam',own.indexOf(hurt),action,el((own===allies?'allyTeam':'foeTeam')+own.indexOf(hurt)));log('💚 Сакура лечит '+hurt.name+' на '+healed+' HP')}
+if(hurt){healed=restore(unit,hurt,Math.round(hurt.maxHp*.52));playJutsu(unit,own===allies?'allyTeam':'foeTeam',own.indexOf(unit),own===allies?'allyTeam':'foeTeam',own.indexOf(hurt),action,el((own===allies?'allyTeam':'foeTeam')+own.indexOf(hurt)));log('💚 Сакура лечит '+hurt.name+' на '+healed+' HP')}
 }else if(unit.id==='sakura'&&action===1){
 own.filter(x=>x.curHp>0&&!x.kamuiUntilRound).forEach(x=>x.buff=2);
 playJutsu(unit,own===allies?'allyTeam':'foeTeam',own.indexOf(unit),own===allies?'allyTeam':'foeTeam',own.indexOf(unit),action,el((own===allies?'allyTeam':'foeTeam')+own.indexOf(unit)));
 log('✨ Сакура усиливает всю команду на 2 действия');
 }else if(unit.id==='hinata'&&action===2){
 const hurt=own.filter(x=>x.curHp>0&&!x.kamuiUntilRound).sort((a,b)=>a.curHp/a.maxHp-b.curHp/b.maxHp)[0];
-if(hurt){healed=Math.round(hurt.maxHp*.27);hurt.curHp=Math.min(hurt.maxHp,hurt.curHp+healed);playJutsu(unit,own===allies?'allyTeam':'foeTeam',own.indexOf(unit),own===allies?'allyTeam':'foeTeam',own.indexOf(hurt),action,el((own===allies?'allyTeam':'foeTeam')+own.indexOf(hurt)))}log('🛡️ Хината защищает и восстанавливает союзника');
+if(hurt){healed=restore(unit,hurt,Math.round(hurt.maxHp*.27));playJutsu(unit,own===allies?'allyTeam':'foeTeam',own.indexOf(unit),own===allies?'allyTeam':'foeTeam',own.indexOf(hurt),action,el((own===allies?'allyTeam':'foeTeam')+own.indexOf(hurt)))}log('🛡️ Хината защищает и восстанавливает союзника');
 }else{
 const chance=Math.min(80,Math.max(0,(own===allies?s.critChance:5)+(unit.bonusCrit||0)));
 crit=Math.random()*100<chance;
 const criticalMultiplier=Math.max(100,(own===allies?s.critDamage:150)+(unit.bonusCritDamage||0))/100;
+const cast={unit,action,crit,missed:new Set(),checked:new Set(),direct:!({madara:[0,1,2],itachi:[2],sasuke:[0,2],kakashi:[0],konan:[2],pain:[1,2]}[unit.id]||[]).includes(action)};
+const power=traits[unit.id]?.power?.(unit,target)??1;
 const multiplier=action===2?3.1:action===1?1.55:1;
 const base=unit.atk+(own===allies?s.damage*.25:0);
-dmg=Math.max(1,Math.round(base*multiplier*(unit.buff>0?1.25:1)*(crit?criticalMultiplier:1)));
+dmg=Math.max(1,Math.round(base*power*multiplier*(unit.buff>0?1.25:1)*(crit?criticalMultiplier:1)));
 if(unit.id==='naruto'){
  const side=own===allies?'allyTeam':'foeTeam';let fraction=0,applied=0;
  const impact=(part=1)=>{if(unit.curHp<=0||unit.kamuiUntilRound||(own!==allies&&own!==foes)||!own.includes(unit)||!opponents.includes(target)||target.kamuiUntilRound)return;
  if(fraction>=1||target.curHp<=0||!(part>0))return;fraction=Math.min(1,fraction+part);const total=Math.round(dmg*fraction),hit=total-applied;applied=total;
- target.curHp=Math.max(0,target.curHp-hit);if(own===allies&&hit)showDamage(hit,crit);
+ receive(target,hit,cast);if(own===allies&&hit)showDamage(hit,crit);
  log(unit.name+' · '+skill+' → '+target.name+': −'+hit+(crit?' КРИТ':''));renderTeams();};
  playJutsu(unit,side,own.indexOf(unit),own===allies?'foeTeam':'allyTeam',opponents.indexOf(target),action,null,impact);
  return;
@@ -1161,7 +1210,7 @@ if(unit.id==='madara'&&action>0){
  const victims=alive.slice(),side=own===allies?'allyTeam':'foeTeam';let applied=false;
  const impact=()=>{if(applied||unit.curHp<=0||unit.kamuiUntilRound||(own!==allies&&own!==foes)||!own.includes(unit))return;applied=true;
  const amount=Math.max(1,Math.round(action===1?dmg*.70:dmg/victims.length));
- for(const v of victims){if(!opponents.includes(v)||v.curHp<=0||v.kamuiUntilRound)continue;v.curHp=Math.max(0,v.curHp-amount);}
+ for(const v of victims){if(!opponents.includes(v)||v.curHp<=0||v.kamuiUntilRound)continue;receive(v,amount,cast);}
  if(own===allies)showDamage(amount,crit);log(unit.name+' · '+skill+' → вся команда: −'+amount+' каждому'+(crit?' КРИТ':''));renderTeams();};
  playJutsu(unit,side,own.indexOf(unit),own===allies?'foeTeam':'allyTeam',opponents.indexOf(target),action,null,impact);
  return;
@@ -1174,7 +1223,7 @@ if(unit.id==='madara'&&action===0){
  const victims=hit===3?alive:[target];
  for(const victim of victims){if(!opponents.includes(victim)||victim.curHp<=0||victim.kamuiUntilRound)continue;
  const amount=Math.max(1,Math.round(dmg*(victim===target?(hit===3?.40:.20):.35)));
- victim.curHp=Math.max(0,victim.curHp-amount);if(own===allies)showDamage(amount,crit);
+ receive(victim,amount,cast);if(own===allies)showDamage(amount,crit);
  log(unit.name+' · '+skill+' → '+victim.name+': −'+amount+(crit?' КРИТ':''));}
  renderTeams();};
  playJutsu(unit,side,own.indexOf(unit),own===allies?'foeTeam':'allyTeam',opponents.indexOf(target),action,null,impact);
@@ -1189,7 +1238,7 @@ if(unit.id==='kakashi'){
  target.kamuiUntilRound=battleRoundNumber+2;
  log('Какаши · Камуи → '+target.name+': отсутствует 2 полных раунда');renderTeams();return;
  }
- for(const victim of victims){if(opponents.includes(victim)&&victim.curHp>0&&!victim.kamuiUntilRound)victim.curHp=Math.max(0,victim.curHp-amount);}
+ for(const victim of victims){if(opponents.includes(victim)&&victim.curHp>0&&!victim.kamuiUntilRound)receive(victim,amount,cast);}
  if(own===allies)showDamage(amount,crit);log(unit.name+' · '+skill+' → '+(action===0?'вся команда':target.name)+': −'+amount+(action===0?' каждому':''));renderTeams();};
  playJutsu(unit,side,own.indexOf(unit),own===allies?'foeTeam':'allyTeam',opponents.indexOf(target),action,null,impact);
  return;
@@ -1204,7 +1253,7 @@ if(unit.id==='pain'){
    resolved=true;
    const living=victims.filter(v=>opponents.includes(v)&&v.curHp>0&&!v.kamuiUntilRound);
    if(!living.length)return;
-   for(const v of living)v.curHp=Math.max(0,v.curHp-amount);
+   for(const v of living)receive(v,amount,cast);
    if(own===allies)showDamage(amount,crit);
    log(unit.name+' · '+skill+' → '+(action===0?target.name:'вся команда')+' −'+amount+(crit?' КРИТ':''));
    renderTeams();
@@ -1217,7 +1266,7 @@ if(unit.id==='konan'){
  const side=own===allies?'allyTeam':'foeTeam',victims=action===2?alive.slice():[target];let applied=false;
  const impact=()=>{if(applied||unit.curHp<=0||unit.kamuiUntilRound||(own!==allies&&own!==foes)||!own.includes(unit))return;applied=true;
  const amount=Math.max(1,Math.round(dmg*(action===2?.55:1)));
- for(const v of victims){if(!opponents.includes(v)||v.curHp<=0||v.kamuiUntilRound)continue;v.curHp=Math.max(0,v.curHp-amount);}
+ for(const v of victims){if(!opponents.includes(v)||v.curHp<=0||v.kamuiUntilRound)continue;receive(v,amount,cast);}
  if(own===allies)showDamage(amount,crit);log(unit.name+' · '+skill+': −'+amount+(crit?' КРИТ':''));renderTeams();};
  playJutsu(unit,side,own.indexOf(unit),own===allies?'foeTeam':'allyTeam',opponents.indexOf(target),action,null,impact);
  return;
@@ -1233,7 +1282,7 @@ if(unit.id==='sasuke'){
    let landed=0;
    for(const victim of victims){
      if(!opponents.includes(victim)||victim.curHp<=0||victim.kamuiUntilRound)continue;
-     victim.curHp=Math.max(0,victim.curHp-amount);landed++;
+     receive(victim,amount,cast);landed++;
    }
    if(!landed)return;
    if(own===allies)showDamage(amount,crit);
@@ -1251,8 +1300,8 @@ if(unit.id==='itachi'){
  const impact=()=>{if(unit.curHp<=0||unit.kamuiUntilRound||(own!==allies&&own!==foes)||!own.includes(unit)||!opponents.includes(target)||target.kamuiUntilRound)return;
  for(const victim of victims){
   if(victim.curHp<=0||victim.kamuiUntilRound)continue;
-  victim.curHp=Math.max(0,victim.curHp-dmg);
-  if(action===2&&victim.curHp>0&&Math.random()<.30){
+  receive(victim,dmg,cast);
+  if(action===2&&!cast.missed.has(victim)&&victim.curHp>0&&Math.random()<.30){
    victim.sealTurns=2;delete victim.sealSkipped;
   }
  }
@@ -1261,7 +1310,7 @@ if(unit.id==='itachi'){
  playJutsu(unit,side,own.indexOf(unit),own===allies?'foeTeam':'allyTeam',opponents.indexOf(target),action,null,impact);
  return;
 }
-target.curHp=Math.max(0,target.curHp-dmg);
+receive(target,dmg,cast);
 
 const side=own===allies?'allyTeam':'foeTeam';
 
@@ -1275,7 +1324,7 @@ function finishKamuiRound(){
  for(const [side,units] of [['allyTeam',allies],['foeTeam',foes]])units.forEach((u,i)=>{
   if(!u.kamuiUntilRound||battleRoundNumber<u.kamuiUntilRound)return;
   u.kamuiUntilRound=0;
-  const amount=Math.round(u.maxHp*.40);u.curHp=Math.max(0,u.curHp-amount);
+  const amount=Math.round(u.maxHp*.40);receive(u,amount);
   if(arena3d?.returnKamui)arena3d.returnKamui(side,i);
   const point=arena3d?.point?.(side,i),host=document.querySelector('.arena');
   if(host){const pop=document.createElement('div');pop.className='damage-pop';pop.textContent='−'+amount;
@@ -1307,7 +1356,7 @@ function syncSeal(n,u){
 }
 function syncKamuiUI(){
  for(const [side,units] of [['allyTeam',allies],['foeTeam',foes]])units.forEach((u,i)=>{
-  const n=el(side+i);if(!n)return;syncSeal(n,u);const away=!!u.kamuiUntilRound;
+  const n=el(side+i);if(!n)return;syncSeal(n,u);syncTrait(n,u);const away=!!u.kamuiUntilRound;
   n.classList.toggle('in-kamui',away);let badge=n.querySelector('.kamui-status');
   if(away){if(!badge){badge=document.createElement('span');badge.className='kamui-status';n.appendChild(badge);}
    badge.textContent='Камуи — '+Math.min(2,u.kamuiUntilRound-battleRoundNumber+1)+' раунд';}
@@ -1329,7 +1378,7 @@ if(!allies.some(u=>u.curHp>0)){finishBattle(false);return}
 if(!foes.some(u=>u.curHp>0)){finishBattle(true);return}
 roundInProgress=true;
 battleRoundNumber++;
-syncKamuiUI();
+startTraits();syncKamuiUI();
 el('roundIndicator').textContent='Раунд '+battleRoundNumber+' / 12';
 const order=[...allies.map(u=>({u,own:allies,enemy:foes})),...foes.map(u=>({u,own:foes,enemy:allies}))].sort((a,b)=>initiative(b.u,b.own)-initiative(a.u,a.own));
 let i=0;
@@ -1602,9 +1651,9 @@ function renderProfile(){
  const stats='<div class="profile-stats"><span>⚔️ Атака: '+(c.atk+(isEnemy?0:b.atk))+'</span>'+
   '<span>❤️ HP: '+(c.hp+(isEnemy?0:b.hp))+'</span>'+
   '<span>⚡ Скорость: '+(c.spd+(isEnemy?0:b.speed+Math.max(0,s.speed-10)))+'</span>'+
-  (isEnemy?'':'<span>🎯 Крит: '+Math.min(100,s.critChance+b.crit)+'%</span>'+
+  (isEnemy?'':'<span>🎯 Крит: '+Math.min(80,s.critChance+b.crit)+'%</span>'+
   '<span>💥 Крит. урон: '+(s.critDamage+b.critDamage)+'%</span><span>🪙 Монеты: '+s.coins+'</span>')+'</div>';
- el('profileContent').innerHTML=stage+stats+(isEnemy?
+ el('profileContent').innerHTML=stage+stats+(traits[c.id]?'<p class="profile-hint">✦ '+traits[c.id].text+'</p>':'')+(isEnemy?
   '<div class="profile-hint">Это противник. Его экипировка пока недоступна.</div>':
   '<div class="profile-actions"><button onclick="levelHero()">⬆️ Повысить уровень<br>'+levelCost(p)+' 🪙</button><button onclick="unequipAll()">📤 Снять всё в сумку</button></div>'+
   '<div class="profile-hint" id="profileHint">Нажми слот рядом с героем, чтобы выбрать предмет из сумки. Улучшения сохраняются.</div>');
