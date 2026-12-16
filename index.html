@@ -1040,7 +1040,13 @@ function receive(v,amount,cast){
  if(v.stars>=6&&!v.secondWind&&v.curHp>0&&v.curHp<v.maxHp*.3){v.secondWind=true;grant(v,'armor',2);proc(v,'Второе дыхание')}
  if(v.curHp<=0)traits[v.id]?.survive?.(v);
  if(v.curHp<=0){
-  if(cast)gain(cast.unit,20);
+  if(cast){
+   gain(cast.unit,20);
+   if(cast.unit.followUp&&!cast.extra&&cast.unit.curHp>0){
+    const other=(allies.includes(v)?allies:foes).find(x=>x.curHp>0&&!x.kamuiUntilRound);
+    if(other){cast.extra=true;proc(cast.unit,'Добивание');receive(other,Math.round(cast.unit.atk),cast)}
+   }
+  }
   const team=allies.includes(v)?allies:foes;
   for(const a of team)if(a.curHp>0)traits[a.id]?.loss?.(a,v);
  }
@@ -1730,6 +1736,7 @@ function setCounts(id){
 function setIndex(i){return Number.isInteger(i.set)&&gearSets[i.set]?i.set:i.id%6}
 function equipSets(u){
  const c=u.sets||[];
+ if(c[2]>=2)u.bonusCrit=(u.bonusCrit||0)+8;if(c[2]>=4)u.followUp=true;
  if(c[1]>=2)u.curHp=u.maxHp=Math.round(u.maxHp*1.15);if(c[1]>=4)u.shield=Math.round(u.maxHp*.2);
  if(c[0]>=2)u.atk*=1.1;if(c[0]>=4)u.fury=true;
 }
