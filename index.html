@@ -438,7 +438,7 @@ button:active{transform:translateY(2px)}
 <h1>🍥 Naruto Auto Arena</h1>
 <div>Командные сражения • Техники ниндзя</div>
 </header>
-<style>.goal{padding:12px 0;border-bottom:1px solid #ffffff24}.goal b{color:#ffd180}#modes button:disabled{opacity:.52}</style><dialog id="modes"><button style="float:right" onclick="this.closest('dialog').close()">Закрыть</button><h2>Арена · 2.0</h2><div id="modeBody"></div></dialog><nav class="main-nav"><button onclick="modePage()">Режимы</button><button onclick="exportProgress()">Экспорт</button><button onclick="el('loadProgress').click()">Импорт</button><input hidden id="loadProgress" type="file" accept=".json,application/json" onchange="importProgress(this)"><button id="bagBtn" onclick="openBag()">🎒 Сумка <small>Предметы и ресурсы</small></button></nav><div class="arena">
+<style>.goal{padding:12px 0;border-bottom:1px solid #ffffff24}.goal b{color:#ffd180}#modes button:disabled{opacity:.52}</style><dialog id="modes"><button style="float:right" onclick="this.closest('dialog').close()">Закрыть</button><h2>Арена · 2.0</h2><div id="modeBody"></div></dialog><nav class="main-nav"><button onclick="modePage()">Режимы <span id="readyCount" style="background:#ac3423;border-radius:14px;color:white"></span></button><button onclick="exportProgress()">Экспорт</button><button onclick="el('loadProgress').click()">Импорт</button><input hidden id="loadProgress" type="file" accept=".json,application/json" onchange="importProgress(this)"><button id="bagBtn" onclick="openBag()">🎒 Сумка <small>Предметы и ресурсы</small></button></nav><div class="arena">
 <div id="battle3d" aria-hidden="true"></div><div class="sun"></div>
 <div class="mountain"></div><div class="clouds" style="position:absolute;inset:12% 0 auto;height:35px;opacity:.55;pointer-events:none;background:radial-gradient(ellipse at 20% 50%,white 0 12%,transparent 13%),radial-gradient(ellipse at 55% 40%,white 0 9%,transparent 10%),radial-gradient(ellipse at 80% 50%,white 0 11%,transparent 12%)"></div><div class="hokage">顔 顔 顔</div><div class="village"><div class="house"></div><div class="house"></div><div class="house"></div><div class="house"></div></div><div class="ground"></div>
 <div id="clones" class="clones"><svg viewBox="0 0 150 210" xmlns="http://www.w3.org/2000/svg"><path d="M24 208L22 128Q29 109 52 103H99Q125 109 130 130L128 208" fill="#f18c28" stroke="#303443" stroke-width="6"/><path d="M52 134L75 164L99 134" fill="#232b39" stroke="#e0b58b" stroke-width="5"/><path d="M54 172L54 208M97 172L97 208" stroke="#313544" stroke-width="9"/><path d="M46 110L36 142L58 152M105 110L116 142L95 152" fill="#f18c28" stroke="#333b48" stroke-width="5"/><path d="M45 68Q39 36 75 29Q110 36 105 72L101 100Q75 125 49 101Z" fill="#f7c18a" stroke="#54382d" stroke-width="3"/><path d="M40 58L31 38L46 40L43 18L61 29L73 6L82 26L105 13L103 35L120 31L109 57Z" fill="#f7cb31" stroke="#ae7b2d" stroke-width="3"/><path d="M43 59Q75 49 107 59L106 75Q75 68 44 75Z" fill="#28384c"/><rect x="60" y="57" width="32" height="14" rx="4" fill="#c7cdd0"/><path d="M69 65q8 -10 17 0q-9 8 -17 0" fill="none" stroke="#536371" stroke-width="2"/><path d="M51 82l15 1m18 0l15 -1" stroke="#29303a" stroke-width="5"/><path d="M55 86l8 1m26 0l8 -1" stroke="#f7f8ff" stroke-width="4"/><path d="M48 94l-15 -3m15 9l-15 1m68 -7l15 -3m-15 9l15 1" stroke="#a66c52" stroke-width="2.5"/><path d="M66 105Q75 111 85 105" fill="none" stroke="#9d5c48" stroke-width="2"/></svg><svg viewBox="0 0 150 210" xmlns="http://www.w3.org/2000/svg"><path d="M24 208L22 128Q29 109 52 103H99Q125 109 130 130L128 208" fill="#f18c28" stroke="#303443" stroke-width="6"/><path d="M52 134L75 164L99 134" fill="#232b39" stroke="#e0b58b" stroke-width="5"/><path d="M54 172L54 208M97 172L97 208" stroke="#313544" stroke-width="9"/><path d="M46 110L36 142L58 152M105 110L116 142L95 152" fill="#f18c28" stroke="#333b48" stroke-width="5"/><path d="M45 68Q39 36 75 29Q110 36 105 72L101 100Q75 125 49 101Z" fill="#f7c18a" stroke="#54382d" stroke-width="3"/><path d="M40 58L31 38L46 40L43 18L61 29L73 6L82 26L105 13L103 35L120 31L109 57Z" fill="#f7cb31" stroke="#ae7b2d" stroke-width="3"/><path d="M43 59Q75 49 107 59L106 75Q75 68 44 75Z" fill="#28384c"/><rect x="60" y="57" width="32" height="14" rx="4" fill="#c7cdd0"/><path d="M69 65q8 -10 17 0q-9 8 -17 0" fill="none" stroke="#536371" stroke-width="2"/><path d="M51 82l15 1m18 0l15 -1" stroke="#29303a" stroke-width="5"/><path d="M55 86l8 1m26 0l8 -1" stroke="#f7f8ff" stroke-width="4"/><path d="M48 94l-15 -3m15 9l-15 1m68 -7l15 -3m-15 9l15 1" stroke="#a66c52" stroke-width="2.5"/><path d="M66 105Q75 111 85 105" fill="none" stroke="#9d5c48" stroke-width="2"/></svg></div><div id="hero" class="fighter"><svg viewBox="0 0 150 210" xmlns="http://www.w3.org/2000/svg"><path d="M24 208L22 128Q29 109 52 103H99Q125 109 130 130L128 208" fill="#f18c28" stroke="#303443" stroke-width="6"/><path d="M52 134L75 164L99 134" fill="#232b39" stroke="#e0b58b" stroke-width="5"/><path d="M54 172L54 208M97 172L97 208" stroke="#313544" stroke-width="9"/><path d="M46 110L36 142L58 152M105 110L116 142L95 152" fill="#f18c28" stroke="#333b48" stroke-width="5"/><path d="M45 68Q39 36 75 29Q110 36 105 72L101 100Q75 125 49 101Z" fill="#f7c18a" stroke="#54382d" stroke-width="3"/><path d="M40 58L31 38L46 40L43 18L61 29L73 6L82 26L105 13L103 35L120 31L109 57Z" fill="#f7cb31" stroke="#ae7b2d" stroke-width="3"/><path d="M43 59Q75 49 107 59L106 75Q75 68 44 75Z" fill="#28384c"/><rect x="60" y="57" width="32" height="14" rx="4" fill="#c7cdd0"/><path d="M69 65q8 -10 17 0q-9 8 -17 0" fill="none" stroke="#536371" stroke-width="2"/><path d="M51 82l15 1m18 0l15 -1" stroke="#29303a" stroke-width="5"/><path d="M55 86l8 1m26 0l8 -1" stroke="#f7f8ff" stroke-width="4"/><path d="M48 94l-15 -3m15 9l-15 1m68 -7l15 -3m-15 9l15 1" stroke="#a66c52" stroke-width="2.5"/><path d="M66 105Q75 111 85 105" fill="none" stroke="#9d5c48" stroke-width="2"/></svg></div>
@@ -1295,11 +1295,19 @@ function saveDefense(){s.defense=arenaSnapshot();save();modePage('arena')}
 function modeButton(key,n,label,locked=false){
  return '<button '+(locked?'disabled':'')+' onclick="enterMode(&quot;'+key+'&quot;,'+n+')">'+label+'</button>';
 }
-function modePage(key){
+function notices(key){
+ const n=key==='calendar'?Number(canVisit()):key==='goals'?goals().filter(r=>r.ready).length:0;
+ return n?' • '+n:''
+}
+function notifyRewards(){
+ const n=goals().filter(r=>r.ready).length+Number(canVisit());
+ el('readyCount').textContent=n?' '+n+' ':''
+}
+function modePage(key){notifyRewards();
  const dialog=el('modes');
  if(started&&!paused)togglePause();
  el('modeBody').innerHTML=key?'<button onclick="modePage()">‹ Режимы</button><h2>'+modes[key].name+'</h2>'+modes[key].menu():
- Object.entries(modes).map(([k,m])=>'<button class="mode-tile" onclick="modePage(&quot;'+k+'&quot;)">'+m.name+'</button>').join('');
+ Object.entries(modes).map(([k,m])=>'<button class="mode-tile" onclick="modePage(&quot;'+k+'&quot;)">'+m.name+notices(k)+'</button>').join('');
  if(!dialog.open)dialog.showModal();
 }
 function enterMode(key,n){
@@ -1314,7 +1322,7 @@ function enterMode(key,n){
 function finishMode(won){
  const {key,n}=match;
  started=false;paused=false;
- const reward=modes[key].finish?.(won,n)||'';
+ const reward=modes[key].finish?.(won,n)||'';render();
  save();
  const dialog=el('modes');el('modeBody').innerHTML='<h2>'+(won?'Победа':'Бой завершён')+'</h2><p>'+reward+'</p>'+modeButton(key,n,'Повторить')+'<button onclick="modePage()">Режимы</button>';
  if(!dialog.open)dialog.showModal();
@@ -2409,7 +2417,7 @@ async function importProgress(input){
  }catch(e){alert('Импорт отменён. '+e.message)}
 }
 function save(){if(saveLocked)return;try{localStorage.setItem(saveKey,JSON.stringify(s))}catch(e){console.warn('Save unavailable',e)}}
-function render(){
+function render(){notifyRewards();
 el('coins').textContent=s.coins;el('level').textContent=s.level;el('wave').textContent=s.wave;el('speed').textContent=s.speed;
 el('hpbar').style.width=Math.max(0,hp/s.maxHp*100)+'%';el('enemybar').style.width=Math.max(0,enemyHp/maxEnemy*100)+'%';
 el('critChance').textContent=s.critChance+'%';el('critDamage').textContent=s.critDamage+'%';
