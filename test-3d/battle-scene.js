@@ -36,7 +36,7 @@ function initArena3d(){
   // Waterfall GIF is a 2D backdrop. Its turf begins below the original
   // 3D ground plane: shift VISUAL grounding only (no formation/camera change).
   // Portrait needs more downward adjustment; landscape has less vertical space.
-  let visualGroundY=0;
+  let visualGroundY=0,wideBattle=false,lastCameraMode=false,activeRenderCamera=null;
   const bounds=new THREE.Box3(),projected=new THREE.Vector3();
   function formationPosition(side,units,index){
     const rowFor=(u,i)=>side==='allyTeam'?(s.formation[u.id]||'front'):(u.row||(i<2?'front':i<4?'middle':'back'));
@@ -47,18 +47,18 @@ function initArena3d(){
   }
   function fit(){
     camera.aspect=width/height;
-    const center=new THREE.Vector3(0,.85,0),view=new THREE.Vector3(0,.62,1).normalize();
+    const center=new THREE.Vector3(0,wideBattle?.05:.85,0),view=new THREE.Vector3(0,wideBattle?.50:.62,1).normalize();
     camera.position.copy(center).addScaledVector(view,25);camera.lookAt(center);camera.updateMatrixWorld(true);
     const inverse=camera.quaternion.clone().invert(),tan=Math.tan(camera.fov*Math.PI/360);
     let distance=1;
     // Include body width, overhead HP, rear/front lanes and effect clearance.
-    for(const x of [-5.5,5.5])for(const y of [0,2.65])for(const z of [-2.35,2.35]){
+    for(const x of [-5.5,5.5])for(const y of (wideBattle?[-1.1,1.55]:[0,2.65]))for(const z of [-2.35,2.35]){
       const p=new THREE.Vector3(x,y,z).sub(center).applyQuaternion(inverse);
-      distance=Math.max(distance,p.z+Math.abs(p.x)/(tan*camera.aspect)*1.06,p.z+Math.abs(p.y)/tan*1.12);
+      distance=Math.max(distance,p.z+Math.abs(p.x)/(tan*camera.aspect)*(wideBattle?1.05:1.06),p.z+Math.abs(p.y)/tan*(wideBattle?1.19:1.12));
     }
     camera.position.copy(center).addScaledVector(view,distance);camera.lookAt(center);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
   }
-  function screenPoint(position){projected.copy(position).project(camera);return {x:(projected.x+1)*width/2,y:(1-projected.y)*height/2}}
+  function screenPoint(position,viewCamera=camera){projected.copy(position).project(viewCamera);return {x:(projected.x+1)*width/2,y:(1-projected.y)*height/2}}
   const painOffset=new THREE.Vector3(),meshBounds=new THREE.Box3(),recoil=new THREE.Vector3();
   function bodyBounds(slot){
     slot.actor.updateMatrixWorld(true);bounds.makeEmpty();
@@ -120,7 +120,7 @@ function initArena3d(){
     isItachiBusy(){return slots.some(a=>(a.id==='pain'||a.id==='konan'||a.id==='itachi'||a.id==='naruto'||a.id==='sasuke'||a.id==='kakashi'||a.id==='madara')&&a.effect)},
     returnKamui(side,index){const slot=slots.find(x=>x.side===side&&x.index===index);if(!slot)return;slot.kamuiWarp=1;slot.returnAt=effectClock;slot.returnEffect?.dispose();slot.returnEffect=KakashiCombat.portal(scene,slot,true);},
     effects(){return slots.filter(a=>a.effect).map(a=>a.effect.inspect())},
-    point(side,index){const slot=slots.find(x=>x.side===side&&x.index===index);return slot?slotPoint(slot,1):null},
+    point(side,index){const slot=slots.find(x=>x.side===side&&x.index===index);return slot?screenPoint(new THREE.Vector3(slot.actor.position.x,visualGroundY+1.65,slot.actor.position.z),activeRenderCamera||camera):null},
     bind(){
       const currentBind=++bindSerial;
       for(const slot of slots){slot.seal?.dispose();slot.returnEffect?.dispose();slot.effect?.dispose();slot.motion?.dispose?.();slot.pose?.dispose?.();scene.remove(slot.actor,slot.shadow)}
@@ -149,6 +149,7 @@ function initArena3d(){
   function draw(time){
     requestAnimationFrame(draw);
     if(document.hidden||time-last<[45,33,24,16][detail])return;
+    if(document.body.classList.contains('village-home')||document.querySelector('#campaignScreen.open,#collectionScreen.open,#summonScreen.open')){last=time;return}
     const wallDt=last?Math.min(1,(time-last)/1000):.04;
     const dt=Math.min(.08,wallDt);last=time;
     const suspended=paused||!!document.querySelector('#profileModal.open,#teamModal.open,#bagModal.open');
@@ -157,7 +158,8 @@ function initArena3d(){
     environment.update(suspended?0:dt*tempo,clock/1000);
     window.BattleCinematics?.update(effectClock);
     const rect=host.getBoundingClientRect();if(!rect.width||!rect.height)return;
-    if(width!==rect.width||height!==rect.height){width=rect.width;height=rect.height;renderer.setSize(width,height);fit()}
+    wideBattle=document.body.classList.contains('battle-v4')&&rect.width>rect.height;
+    if(width!==rect.width||height!==rect.height||lastCameraMode!==wideBattle){width=rect.width;height=rect.height;lastCameraMode=wideBattle;renderer.setSize(width,height);fit()}
     // Preserve the exact x/z lanes, yaw, scale and camera. Only visually
     // place the existing fighters and their contact shadows on the GIF grass.
     visualGroundY=height>=width?-2.65:-1.1;
@@ -263,7 +265,8 @@ function initArena3d(){
     const age=titan?effectClock-titan.effectAt:0;
     const direct=cut&&!titan&&!storm&&!focus&&fields.length===1&&window.ArenaCuts;
     host.parentElement.classList.toggle('titan-shot',age>70&&age<4940||!!direct||!!focus);
-    renderer.render(scene,titan?titan.effect.camera(camera):focus?.effect.camera?focus.effect.camera(camera):direct?ArenaCuts.camera(camera,cut,effectClock-cut.effectAt,visualGroundY):camera);
+    activeRenderCamera=titan?titan.effect.camera(camera):focus?.effect.camera?focus.effect.camera(camera):direct?ArenaCuts.camera(camera,cut,effectClock-cut.effectAt,visualGroundY):camera;
+    renderer.render(scene,activeRenderCamera);
   }
   arena3d.bind();requestAnimationFrame(draw);
 }
