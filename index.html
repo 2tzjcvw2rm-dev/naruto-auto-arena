@@ -1088,6 +1088,14 @@ function promote(team,w){
 }
 let match={key:'wave',n:0};
 const modes={
+clan:{
+ name:'Испытания кланов',
+ allowed(n){const ids=n===1?['sasuke','itachi','madara','obito']:akatsuki;return s.team.length>=3&&s.team.every(id=>ids.includes(id))},
+ menu(){return '<p>Выставь минимум трёх участников одной группы. Только они могут сражаться. Противники начинают со щитами.</p>'+modeButton('clan',1,'Учиха',!this.allowed(1))+modeButton('clan',2,'Акацуки',!this.allowed(2))},
+ setup(){foes.forEach(v=>v.shield=Math.round(v.maxHp*.15))},
+ finish(won){if(won){s.crystals+=12;s.scrolls+=3;return '12 кристаллов и 3 свитка'}}
+},
+
 dungeon:{
  name:'Подземелья ресурсов',
  menu:()=>['Золото','Опыт','Камни','Фрагменты','Свитки','Пробуждение'].map((v,i)=>modeButton('dungeon',i+1,v)).join(''),
