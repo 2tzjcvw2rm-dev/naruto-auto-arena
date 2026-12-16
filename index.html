@@ -933,7 +933,7 @@ function restore(caster,u,n){
  return hp;
 }
 function receive(v,amount,cast){
- if(v.curHp<=0||amount<=0)return 0;
+ if(v.curHp<=0||amount<=0||v.invincible)return 0;
  if(cast){
   if(!cast.checked.has(v)){
    cast.checked.add(v);
@@ -973,6 +973,10 @@ function receive(v,amount,cast){
   if(cast)gain(cast.unit,20);
   const team=allies.includes(v)?allies:foes;
   for(const a of team)if(a.curHp>0)traits[a.id]?.loss?.(a,v);
+ }
+ if(cast&&dealt>0&&cast.unit.curHp>0){
+  if(cast.unit.leech)restore(cast.unit,cast.unit,Math.round(dealt*.2));
+  if(v.counter&&v.curHp>0&&!cast.retaliated){cast.retaliated=true;receive(cast.unit,Math.round(dealt*.3))}
  }
  return dealt;
 }
@@ -1277,6 +1281,10 @@ const target=chooseTarget(unit,own,pool,alive,action);
 let dmg=0,healed=0,crit=false;
 document.querySelectorAll('.mini-unit').forEach(n=>n.classList.remove('acting-now'));const acting=el((own===allies?'allyTeam':'foeTeam')+own.indexOf(unit));if(acting)acting.classList.add('acting-now');
 const feed=el('battleFeed');if(feed){feed.textContent=(ult?'🔥 УЛЬТА · ':action===1?'✨ ТЕХНИКА · ':'⚔️ АТАКА · ')+unit.name+' · '+skill;feed.classList.toggle('ult-label',ult)}
+if(unit.id==='obito'&&ult)grant(unit,'invincible');
+if(unit.id==='madara'&&ult)grant(unit,'controlImmune',2);
+if(unit.id==='naruto'&&ult)grant(unit,'leech',2);
+if(unit.id==='hinata'&&action===1)grant(unit,'counter',2);
 if(unit.cooldown>0)unit.cooldown--;
 if(ult){unit.rage-=100;unit.reserve=false}
 else if(secondary){
