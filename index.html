@@ -946,6 +946,9 @@ function receive(v,amount,cast){
  v.curHp-=dealt;
  if(cast&&dealt>0&&!cast.charged.has(v)){cast.charged.add(v);gain(v,10)}
  if(cast&&dealt>0&&v.curHp>0){
+  if(cast.action===0&&['itachi','sasuke'].includes(cast.unit.id))grant(v,'burn',2);
+  if(cast.unit.id==='konan'&&cast.action===0)grant(v,'bleed',2);
+  if(cast.unit.id==='itachi'&&cast.action===1)grant(v,'poison',2);
   if(cast.unit.id==='pain'&&cast.action===2&&Math.random()<.25)grant(v,'stun');
   if(cast.unit.id==='konan'&&cast.action===1)grant(v,'root');
   if(cast.unit.id==='obito'&&cast.action===0)grant(v,'taunt',1,cast.unit);
@@ -965,8 +968,12 @@ function receive(v,amount,cast){
  }
  return dealt;
 }
+function periodic(u){
+ for(const [key,rate] of [['burn',.04],['poison',.03],['bleed',.05]])if(u[key]&&u.curHp>0)receive(u,Math.ceil(u.maxHp*rate));
+ if(u.regen&&u.curHp>0)restore(u,u,Math.ceil(u.maxHp*.05));
+}
 function startTraits(){
- for(const u of [...allies,...foes])if(u.curHp>0&&!u.kamuiUntilRound)traits[u.id]?.round?.(u);
+ for(const u of [...allies,...foes])if(u.curHp>0&&!u.kamuiUntilRound){periodic(u);if(u.curHp>0)traits[u.id]?.round?.(u)}
 }
 function initTeams(){
 if(typeof started!=='undefined'&&started&&paused){
