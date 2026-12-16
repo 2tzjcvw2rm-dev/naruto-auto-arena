@@ -5,6 +5,7 @@ vm.runInContext(fs.readFileSync(path.join(root,'test-3d/vendor/three.min.js'),'u
 vm.runInContext(fs.readFileSync(path.join(root,'test-3d/itachi-susanoo.js'),'utf8'),context);
 const T=context.THREE,scene=new T.Scene(),actor=new T.Group(),target={actor:new T.Group()};
 actor.position.set(2.9,0,1.6);actor.rotation.y=-Math.PI/2;target.actor.position.set(-4.45,0,-1.6);
+target.home=target.actor.position.clone();actor.lookAt(target.home);
 const slot={actor};let disposed=0;
 for(let cast=0;cast<10;cast++){
   const fx=context.createItachiSusanoo(T,scene,slot,target),geometries=new Set(),materials=new Set();
