@@ -864,6 +864,31 @@ ensureFormation();save();initTeams();renderTeamCards();
 }
 ensureFormation();
 let allies=[],foes=[];
+const statuses={
+ stun:['💫','Оглушение — пропуск хода'],sealTurns:['封','Печать — пропуск действия'],burn:['🔥','Горение −4% HP'],poison:['☠','Яд −3% HP'],bleed:['🩸','Кровотечение −5% HP'],
+ slow:['🐌','Скорость −25%'],exposed:['💔','Получаемый урон +20%'],weak:['↓','Атака −20%'],healLock:['✚','Лечение запрещено'],chakraLock:['⊘','Чакра не восстанавливается'],taunt:['🎯','Атаки направлены на провокатора'],illusion:['◉','Следующая атака −25%'],root:['⛓','Доступна только обычная атака'],
+ shield:['🛡','Поглощение урона до исчерпания'],regen:['🌱','Лечение 5% за раунд'],buff:['⚔','Атака +25%'],armor:['🔰','Урон −20%'],haste:['⚡','Скорость +20%'],focus:['✦','Крит +15 п.п.'],invincible:['★','Неуязвимость'],controlImmune:['🔷','Иммунитет к контролю'],counter:['↩','Ответ 30% урона'],leech:['🦇','Вампиризм 20%']
+};
+function grant(u,key,turns=1,source){
+ if(!statuses[key]||u.curHp<=0)return false;
+ if(u.controlImmune&&['stun','sealTurns','root','taunt','illusion'].includes(key))return false;
+ if(key==='taunt')u.provoker=source;
+ u[key]=Math.max(u[key]||0,turns);
+ (u.appliedAt??={})[key]=battleRoundNumber;
+ return true;
+}
+function tickStatus(u){
+ for(const k of Object.keys(u.appliedAt||{})){
+  if(['shield','sealTurns','buff','illusion'].includes(k))continue;
+  if(u.appliedAt[k]<battleRoundNumber&&u[k]>0)u[k]--;
+  if(!u[k])delete u.appliedAt[k];
+ }
+}
+function effectInfo(u){
+ return Object.entries(statuses).filter(([key])=>u[key]>0).map(([k,[icon,desc]])=>({
+  short:icon+Math.ceil(u[k]),long:desc+' · '+Math.ceil(u[k])+(k==='shield'?' HP':k==='buff'||k==='illusion'||k==='sealTurns'?' действ.':' раунд.')
+ }));
+}
 const traits={
  obito:{text:"В каждом третьем раунде избегает одной атаки",round(u){u.phase=battleRoundNumber%3===0;if(u.phase)proc(u,'Фаза')},avoid(u){if(!u.phase)return false;u.phase=false;proc(u,'Уклонение');return true}},
  konan:{text:"Один раз за бой переживает смертельный удар с 25% HP",survive(u){if(!u.saved){u.saved=true;u.curHp=Math.max(1,Math.round(u.maxHp*.25));proc(u,'Возрождение')}}},
@@ -886,7 +911,10 @@ function syncTrait(n,u){
 
  let tag=n.querySelector('.trait-note');
  if(!tag){tag=document.createElement('span');tag.className='trait-note';n.appendChild(tag)}
- const label=[u.shield>0?'🛡 '+Math.ceil(u.shield):'',u.signalRound===battleRoundNumber?u.signal:'',u.illusion?'◉ Иллюзия':''].filter(Boolean).join(' ');
+ const effects=effectInfo(u);
+ const label=[effects.map(e=>e.short).join(' '),u.signalRound===battleRoundNumber?u.signal:''].filter(Boolean).join(' ');
+ tag.title=effects.map(e=>e.long).join('\n');
+ tag.onclick=ev=>{ev.stopPropagation();if(tag.title)alert(tag.title+'\nПовтор сохраняет большую длительность. Щиты складываются до лимита HP.')};
  tag.textContent=label;tag.hidden=!label||u.curHp<=0;
 }
 function gain(u,n){
@@ -922,7 +950,7 @@ function receive(v,amount,cast){
   cast.connected=true;
   traits[cast.unit.id]?.strike?.(cast.unit,v,cast);
   if(cast.unit.id==='obito'&&cast.action===1)proc(cast.unit,'Кража +'+steal(cast.unit,v,10));
-  if(cast.unit.id==='hinata'&&cast.action===1){v.chakraLock=2;proc(cast.unit,'Блок чакры')}
+  if(cast.unit.id==='hinata'&&cast.action===1){grant(v,'chakraLock');proc(cast.unit,'Блок чакры')}
  }
  if(v.curHp<=0)traits[v.id]?.survive?.(v);
  if(v.curHp<=0){
@@ -1237,7 +1265,7 @@ if(unit.id==='sakura'&&action===2){
 const hurt=own.filter(x=>x.curHp>0&&!x.kamuiUntilRound).sort((a,b)=>a.curHp/a.maxHp-b.curHp/b.maxHp)[0];
 if(hurt){healed=restore(unit,hurt,Math.round(hurt.maxHp*.52));playJutsu(unit,own===allies?'allyTeam':'foeTeam',own.indexOf(unit),own===allies?'allyTeam':'foeTeam',own.indexOf(hurt),action,el((own===allies?'allyTeam':'foeTeam')+own.indexOf(hurt)));log('💚 Сакура лечит '+hurt.name+' на '+healed+' HP')}
 }else if(unit.id==='sakura'&&action===1){
-own.filter(x=>x.curHp>0&&!x.kamuiUntilRound).forEach(x=>x.buff=2);
+own.filter(x=>x.curHp>0&&!x.kamuiUntilRound).forEach(x=>grant(x,'buff',2));
 playJutsu(unit,own===allies?'allyTeam':'foeTeam',own.indexOf(unit),own===allies?'allyTeam':'foeTeam',own.indexOf(unit),action,el((own===allies?'allyTeam':'foeTeam')+own.indexOf(unit)));
 log('✨ Сакура усиливает всю команду на 2 действия');
 }else if(unit.id==='hinata'&&action===2){
@@ -1394,7 +1422,7 @@ function finishKamuiRound(){
 // Count only rounds in which the fighter actually lost a turn.
 function finishSealRound(){
  for(const u of [...allies,...foes]){
-  if(u.chakraLock>0)u.chakraLock--;
+  tickStatus(u);
   if(u.sealTurns>0&&u.sealSkipped===battleRoundNumber){
    u.sealTurns--;delete u.sealSkipped;
   }
