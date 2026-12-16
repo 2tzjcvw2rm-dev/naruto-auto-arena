@@ -1285,6 +1285,7 @@ fx.dataset.icon=icon;layer.appendChild(fx);
 setTimeout(()=>fx.remove(),1350/BattleTempo.speed);
 }
 const duets=[
+ {ids:["naruto","kakashi"],name:'Спираль пространства',icon:'🌀',times:[2664,2300],scale:1.6,after(v,pair){grant(v,'slow',2);grant(v,'chakraLock')}},
  {ids:["madara","obito"],name:'Разлом пространства',icon:'🌌',times:[3318,1817],scale:1.8,after(v,pair){grant(v,'weak',2)}},
  {ids:["pain","konan"],name:'Бумажная орбита',icon:'🌘',times:[3780,2630],scale:1.6,after(v,pair){grant(v,'root');gain(v,-15)}},
  {ids:["itachi","sasuke"],name:'Печать грозы',icon:'封',times:[1817,2516],scale:1.75,after(v,pair){if(Math.random()<.3)grant(v,'sealTurns',2)}},
