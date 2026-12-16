@@ -1010,7 +1010,7 @@ function receive(v,amount,cast){
  if(cast){
   if(!cast.checked.has(v)){
    cast.checked.add(v);
-   if(traits[v.id]?.avoid?.(v,cast))cast.missed.add(v);
+   if((v.dodge&&Math.random()<v.dodge)||traits[v.id]?.avoid?.(v,cast))cast.missed.add(v);
   }
   if(cast.missed.has(v))return 0;
  }
@@ -1740,6 +1740,7 @@ function setCounts(id){
 function setIndex(i){return Number.isInteger(i.set)&&gearSets[i.set]?i.set:i.id%6}
 function equipSets(u){
  const c=u.sets||[];
+ if(c[5]>=2)u.spd*=1.1;if(c[5]>=4)u.dodge=.1;
  if(c[4]>=2)u.healBonus=(u.healBonus||0)+.15;if(c[4]>=4)u.cleanse=true;
  if(c[3]>=2)u.chargeBonus=(u.chargeBonus||0)+.1;if(c[3]>=4)u.meditate=true;
  if(c[2]>=2)u.bonusCrit=(u.bonusCrit||0)+8;if(c[2]>=4)u.followUp=true;
