@@ -994,6 +994,10 @@ function steal(u,v,amount){
 function sealChance(u){return [0,30,30,32,32,35,35,38,38,38,40][u.ranks?.[2]||1]/100}
 function rankRate(u,i){return 1+((u.ranks?.[i]||1)-1)*.05}
 function restore(caster,u,n){
+ if(caster.cleanse){
+  const key=['healLock','stun','root','burn','bleed','poison','weak','slow','exposed','chakraLock','illusion','taunt'].find(k=>u[k]);
+  if(key)u[key]=0;
+ }
  if(u.healLock||u.curHp<=0)return 0;
  n=Math.round(n*(1+(caster.healBonus||0)));
  const hp=Math.min(n,u.maxHp-u.curHp);
@@ -1736,6 +1740,7 @@ function setCounts(id){
 function setIndex(i){return Number.isInteger(i.set)&&gearSets[i.set]?i.set:i.id%6}
 function equipSets(u){
  const c=u.sets||[];
+ if(c[4]>=2)u.healBonus=(u.healBonus||0)+.15;if(c[4]>=4)u.cleanse=true;
  if(c[3]>=2)u.chargeBonus=(u.chargeBonus||0)+.1;if(c[3]>=4)u.meditate=true;
  if(c[2]>=2)u.bonusCrit=(u.bonusCrit||0)+8;if(c[2]>=4)u.followUp=true;
  if(c[1]>=2)u.curHp=u.maxHp=Math.round(u.maxHp*1.15);if(c[1]>=4)u.shield=Math.round(u.maxHp*.2);
