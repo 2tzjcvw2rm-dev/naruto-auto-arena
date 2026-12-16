@@ -1285,6 +1285,7 @@ fx.dataset.icon=icon;layer.appendChild(fx);
 setTimeout(()=>fx.remove(),1350/BattleTempo.speed);
 }
 const duets=[
+ {ids:["naruto","sasuke"],name:'Грозовой вихрь',icon:'⚡',times:[2664,2516],scale:1.65,after(v,pair){grant(v,'exposed')}},
 ];
 function duetReady(u){return u&&u.curHp>0&&!u.kamuiUntilRound&&!u.sealTurns&&!u.stun&&!u.root}
 function findDuet(u,team){
