@@ -1040,7 +1040,7 @@ if(rageBar)rageBar.style.width=Math.max(0,u.rage||0)+'%';
 n.classList.toggle('down',u.curHp<=0);
 });
 syncKamuiUI();
-el('teamStatus').textContent='⚡ Команда: '+prettyPower(s.team.reduce((n,id)=>n+characterPower(roster.find(c=>c.id===id)),0))+' · Противники: '+foes.filter(u=>u.curHp>0).length+'/5';
+el('teamStatus').textContent='⚡ Команда: '+prettyPower(teamStrength(allies))+' · Противники: '+foes.filter(u=>u.curHp>0).length+'/5';
 return;
 }
 renderedLayout=layoutKey;
@@ -1057,7 +1057,7 @@ return '<div class="mini-unit '+(side==='foeTeam'?'enemy-unit ':'')+(u.curHp<=0?
 }
 if(arena3d)arena3d.bind();else if(arenaUnavailable)bindBattleImages();
 syncKamuiUI();
-el('teamStatus').textContent='⚡ Команда: '+prettyPower(s.team.reduce((n,id)=>n+characterPower(roster.find(c=>c.id===id)),0))+' · Противники: '+foes.filter(u=>u.curHp>0).length+'/5';
+el('teamStatus').textContent='⚡ Команда: '+prettyPower(teamStrength(allies))+' · Противники: '+foes.filter(u=>u.curHp>0).length+'/5';
 
 }
 function renderFormationPreview(){
@@ -1122,8 +1122,25 @@ function applyExternalPortraits(scope=document){
     node.style.backgroundRepeat='no-repeat,no-repeat';
   });
 }
+function teamStrength(team){
+ return team.reduce((n,u)=>{
+  const b=bondBonus(team,u);
+  const weight=1+b.atk*.4+b.hp*.25+b.def*.1+b.spd*.15+b.charge*.05+b.crit*.05;
+  return n+Math.round(characterPower(roster.find(c=>c.id===u.id)||u)*weight);
+ },0);
+}
+function bondPanel(id){
+ const team=s.team.map(id=>({id}));
+ const names=bonds.filter(b=>!id||(b.ids||akatsuki).includes(id)).map(b=>{
+  const on=bondActive(b,team);
+  const need=b.count?'Участников: '+b.count:b.ids.map(k=>roster.find(c=>c.id===k)?.name||k).join(' + ');
+  return '<div style="padding:4px;color:'+(on?'#7bf1bd':'#c1cde0')+'">'+(on?'✦ ':'○ ')+b.name+(on?'':'<br><small>'+need+'</small>')+'</div>';
+ });
+ return '<details class="profile-hint"><summary>Связи · '+names.filter(n=>n.includes('✦')).length+' активных · ⚡ '+prettyPower(teamStrength(team))+'</summary>'+names.join('')+'<small>Лимит каждого бонуса +35%</small></details>';
+}
 function renderTeamCards(){
   renderFormationPreview();
+  el('formationPreview').insertAdjacentHTML('beforeend',bondPanel());
   el('teamCards').innerHTML=roster.map(c=>{
     const chosen=s.team.includes(c.id),slot=s.formationSlots.indexOf(c.id),p=heroData(c.id);
     return '<div class="team-card '+(chosen?'chosen':'')+'"><div class="team-card-header">'+heroAvatarHTML(c)+'<div class="team-avatar-name"><strong>'+c.name+'</strong><small>⭐ Уровень '+p.level+' · '+c.role+(chosen?' · Место '+(slot+1):'')+'</small><span class="hero-power">⚡ '+prettyPower(characterPower(c))+'</span></div></div><div class="team-card-actions"><button onclick="toggleMember(\''+c.id+'\')">'+(chosen?'✓ На поле':'➕ Взять')+'</button><button class="profile-open" onclick="openCharacter(\''+c.id+'\')">🎒 Слоты</button></div></div>';
@@ -1797,7 +1814,7 @@ function renderProfile(){
   '<span>⚡ Скорость: '+(c.spd+(isEnemy?0:b.speed+Math.max(0,s.speed-10)))+'</span>'+
   (isEnemy?'':'<span>🎯 Крит: '+Math.min(80,s.critChance+b.crit)+'%</span>'+
   '<span>💥 Крит. урон: '+(s.critDamage+b.critDamage)+'%</span><span>🪙 Монеты: '+s.coins+'</span>')+'</div>';
- el('profileContent').innerHTML=stage+stats+(traits[c.id]?'<p class="profile-hint">✦ '+traits[c.id].text+'</p>':'')+(isEnemy?
+ el('profileContent').innerHTML=stage+stats+bondPanel(c.id)+(traits[c.id]?'<p class="profile-hint">✦ '+traits[c.id].text+'</p>':'')+(isEnemy?
   '<div class="profile-hint">Это противник. Его экипировка пока недоступна.</div>':
   '<div class="profile-actions"><button onclick="levelHero()">⬆️ Повысить уровень<br>'+levelCost(p)+' 🪙</button><button onclick="unequipAll()">📤 Снять всё в сумку</button></div>'+
   '<div class="profile-hint" id="profileHint">Нажми слот рядом с героем, чтобы выбрать предмет из сумки. Улучшения сохраняются.</div>');
