@@ -1180,11 +1180,28 @@ function takeGoal(i){
  const row=goals()[i];if(saveLocked||!row?.ready)return false;
  row.period.taken.push(row.id);givePrize(row.prize);save();render();modePage('goals');return true
 }
+function calendarDay(){return (s.visits||0)%30+1}
+function gift(n){
+ if(n===30)return {crystals:80,awakening:5};
+ if(n%5===0)return {crystals:15,scrolls:5};
+ return [{coins:100},{stones:8},{xp:80},{scrolls:3}][(n-1)%4]
+}
+function canVisit(){return (s.visitDay??-1)<dayNumber()}
+function visit(){
+ if(saveLocked||!canVisit())return false;
+ givePrize(gift(calendarDay()));s.visits=(s.visits||0)+1;s.visitDay=dayNumber();
+ save();render();modePage('calendar');return true
+}
+function calendarMenu(){
+ const n=calendarDay(),ready=canVisit(),last=!ready&&n===1?30:n-1;
+ return '<p>Пропуски сохраняют прогресс. После 30 дней цикл повторяется.</p><button onclick="visit()" '+(ready?'':'disabled')+'>'+(ready?'Забрать · '+prizeText(gift(n)):'Получено · возвращайся завтра')+'</button><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:6px;margin-top:12px">'+Array.from({length:30},(_,i)=>'<div style="padding:8px;border-radius:9px;background:'+(i<last?'#224a42':i+1===n?'#835126':'#203046')+'">'+(i<last?'✓ ':'')+'День '+(i+1)+'<br><small>'+prizeText(gift(i+1))+'</small></div>').join('')+'</div>'
+}
 function goalMenu(){
  return '<p>Сброс в полночь по местному времени. Новая неделя с понедельника. Полигон не учитывается.</p>'+goals().map((r,i)=>
  '<div class="goal"><b>'+r.title+'</b><br>'+Math.min(r.value,r.target)+' / '+r.target+' · '+prizeText(r.prize)+' <button '+(r.ready?'':'disabled')+' onclick="takeGoal('+i+')">'+(r.done?'Получено':'Забрать')+'</button></div>').join('')
 }
 const modes={
+calendar:{name:'Календарь',menu:calendarMenu},
 goals:{name:'Задания',menu:goalMenu},
 offline:{
  name:'Офлайн-награды',
