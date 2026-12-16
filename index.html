@@ -1005,10 +1005,20 @@ function tally(u){
  return u.stats??={damage:0,taken:0,healed:0,shield:0,absorbed:0,kills:0,crits:0,ults:0,control:0}
 }
 let lastReport='';
+function contribution(u){
+ const t=tally(u),support=/леч|поддерж|медик/i.test(u.role),tank=/защит|танк/i.test(u.role);
+ return Math.round(t.damage+(t.healed+t.shield*.4)*(support?1.45:1)+(t.absorbed+t.taken*.15)*(tank?1.5:1)+t.kills*40+t.control*35)
+}
+function lootState(){
+ return {...Object.fromEntries(Object.keys(rewardNames).map(k=>[k,s[k]])),items:s.inventory.length,fragments:s.team.reduce((n,id)=>n+heroData(id).fragments,0)}
+}
+function lootDiff(before){
+ return Object.entries(lootState()).filter(([k,n])=>n>before[k]).map(([k,n])=>(n-before[k])+' '+(rewardNames[k]||({items:'предметов',fragments:'фрагментов'})[k])).join(' · ')
+}
 function report(won){
  return '<h2>'+(won?'Победа':allies.some(u=>u.curHp>0)?'Лимит раундов':'Поражение')+'</h2>Раундов · '+battleRoundNumber+[allies,foes].map((team,i)=>'<h3>'+(i?'Противники':'Отряд')+'</h3>'+team.map(u=>{
-  const t=tally(u);
-  return '<div class="goal"><b>'+u.name+'</b><br>Урон '+t.damage+' · Получено '+t.taken+' · Лечение '+t.healed+'<br>Щиты '+t.shield+' · Поглощено '+t.absorbed+'<br>Убийства '+t.kills+' · Криты '+t.crits+' · Ульты '+t.ults+' · Контроль '+t.control+'</div>'
+  const t=tally(u),best=team.slice().sort((a,b)=>contribution(b)-contribution(a))[0];
+  return '<div class="goal"><b>'+(best===u&&contribution(u)?'★ MVP · ':'')+u.name+'</b> <progress style="accent-color:#ffbd54" value="'+contribution(u)+'" max="'+Math.max(1,contribution(best))+'"></progress><br>Урон '+t.damage+' · Получено '+t.taken+' · Лечение '+t.healed+'<br>Щиты '+t.shield+' · Поглощено '+t.absorbed+'<br>Убийства '+t.kills+' · Криты '+t.crits+' · Ульты '+t.ults+' · Контроль '+t.control+'</div>'
  }).join('')).join('')
 }
 function restore(caster,u,n){
@@ -1363,9 +1373,9 @@ function enterMode(key,n){
 function finishMode(won){
  const {key,n}=match;
  started=false;paused=false;
- const reward=modes[key].finish?.(won,n)||'';render();
+ const reward=modes[key].finish?.(won,n)||'';render();lastReport='<p>'+reward+'</p>'+lastReport;
  save();
- const dialog=el('modes');el('modeBody').innerHTML=lastReport+'<p>'+reward+'</p>'+modeButton(key,n,'Повторить')+'<button onclick="modePage()">Режимы</button>';
+ const dialog=el('modes');el('modeBody').innerHTML=lastReport+modeButton(key,n,'Повторить')+'<button onclick="modePage()">Режимы</button>';
  if(!dialog.open)dialog.showModal();
 }
 function waveParty(w){
@@ -1971,7 +1981,7 @@ function syncKamuiUI(){
 
 function finishBattle(won){lastReport=report(won);trackBattle(won);save();BattleTempo.cancel('action');roundInProgress=false;
 if(match.key!=='wave'){finishMode(won);return}
-if(won){winWave();battleRoundNumber=0;if(s.manualWaves){started=false;el('pauseButton').textContent='Дальше';return}schedule();return}
+if(won){const before=lootState();winWave();lastReport='<p>'+lootDiff(before)+'</p>'+lastReport;battleRoundNumber=0;if(s.manualWaves){started=false;el('pauseButton').textContent='Дальше';return}schedule();return}
 if(s.manualWaves){started=false;el('pauseButton').textContent='Повторить';log('Поражение · раунд '+battleRoundNumber);return}
 log(allies.some(u=>u.curHp>0)?'⌛ Лимит 12 раундов исчерпан. Команда восстанавливается!':'Поражение в раунде '+Math.max(1,battleRoundNumber)+'. Команда восстанавливается!');
 battleRoundNumber=0;initTeams();schedule();if(el('roundIndicator'))el('roundIndicator').textContent='Раунд 1 / 12';
