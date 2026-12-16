@@ -1006,9 +1006,9 @@ function tally(u){
 }
 let lastReport='';
 function report(won){
- return '<h2>'+(won?'Победа':allies.some(u=>u.curHp>0)?'Лимит раундов':'Поражение')+'</h2>'+[allies,foes].map((team,i)=>'<h3>'+(i?'Противники':'Отряд')+'</h3>'+team.map(u=>{
+ return '<h2>'+(won?'Победа':allies.some(u=>u.curHp>0)?'Лимит раундов':'Поражение')+'</h2>Раундов · '+battleRoundNumber+[allies,foes].map((team,i)=>'<h3>'+(i?'Противники':'Отряд')+'</h3>'+team.map(u=>{
   const t=tally(u);
-  return '<div class="goal"><b>'+u.name+'</b><br>Урон '+t.damage+' · Получено '+t.taken+' · Лечение '+t.healed+'<br>Щиты '+t.shield+' · Поглощено '+t.absorbed+'</div>'
+  return '<div class="goal"><b>'+u.name+'</b><br>Урон '+t.damage+' · Получено '+t.taken+' · Лечение '+t.healed+'<br>Щиты '+t.shield+' · Поглощено '+t.absorbed+'<br>Убийства '+t.kills+' · Криты '+t.crits+' · Ульты '+t.ults+' · Контроль '+t.control+'</div>'
  }).join('')).join('')
 }
 function restore(caster,u,n){
@@ -1051,12 +1051,12 @@ function receive(v,amount,cast){
   if(cast.action===0&&['itachi','sasuke'].includes(cast.unit.id))grant(v,'burn',2);
   if(cast.unit.id==='konan'&&cast.action===0)grant(v,'bleed',2);
   if(cast.unit.id==='itachi'&&cast.action===1)grant(v,'poison',2);
-  if(cast.unit.id==='pain'&&cast.action===2&&Math.random()<.25)grant(v,'stun');
-  if(cast.unit.id==='konan'&&cast.action===1)grant(v,'root');
-  if(cast.unit.id==='obito'&&cast.action===0)grant(v,'taunt',1,cast.unit);
+  if(cast.unit.id==='pain'&&cast.action===2&&Math.random()<.25&&grant(v,'stun'))tally(cast.unit).control++;
+  if(cast.unit.id==='konan'&&cast.action===1&&grant(v,'root'))tally(cast.unit).control++;
+  if(cast.unit.id==='obito'&&cast.action===0&&grant(v,'taunt',1,cast.unit))tally(cast.unit).control++;
  }
  if(cast&&dealt>0&&!cast.connected){
-  if(cast.crit)gain(cast.unit,10);
+  if(cast.crit){gain(cast.unit,10);tally(cast.unit).crits++}
   cast.connected=true;
   if(cast.unit.id==='sasuke'&&cast.action===1)grant(cast.unit,'haste',2);
   if(cast.unit.id==='kakashi'&&cast.action===1)grant(cast.unit,'focus',2);
@@ -1078,7 +1078,7 @@ function receive(v,amount,cast){
  if(v.curHp<=0)traits[v.id]?.survive?.(v);
  if(v.curHp<=0){
   if(cast){
-   gain(cast.unit,20);
+   tally(cast.unit).kills++;gain(cast.unit,20);
    if(cast.unit.followUp&&!cast.extra&&cast.unit.curHp>0){
     const other=(allies.includes(v)?allies:foes).find(x=>x.curHp>0&&!x.kamuiUntilRound);
     if(other){cast.extra=true;proc(cast.unit,'Добивание');receive(other,Math.round(cast.unit.atk),cast)}
@@ -1676,7 +1676,7 @@ function findDuet(u,team){
 function launchDuet({d,pair},team,enemy,alive){
  const side=team===allies?'allyTeam':'foeTeam',other=team===allies?'foeTeam':'allyTeam';
  (team.usedPairs??=new Set()).add(d.name);
- for(const u of pair){u.rage-=100;u.reserve=false;u.duetRound=battleRoundNumber;proc(u,d.icon+' Вместе')}
+ for(const u of pair){tally(u).ults++;u.rage-=100;u.reserve=false;u.duetRound=battleRoundNumber;proc(u,d.icon+' Вместе')}
  const target=alive.slice().sort((a,b)=>b.rage-a.rage)[0];
  const time=Math.max(...d.times);
  let spent=false;
@@ -1773,7 +1773,7 @@ if(unit.id==='madara'&&ult)grant(unit,'controlImmune',2);
 if(unit.id==='naruto'&&ult)grant(unit,'leech',2);
 if(unit.id==='hinata'&&action===1)grant(unit,'counter',2);
 if(unit.cooldown>0)unit.cooldown--;
-if(ult){unit.rage-=100;unit.reserve=false}
+if(ult){tally(unit).ults++;unit.rage-=100;unit.reserve=false}
 else if(secondary){
  unit.rage-=40;unit.reserve=true;
  unit.cooldown=({naruto:2,sasuke:2,itachi:3,madara:4,kakashi:3,sakura:3,hinata:2,pain:4,konan:3,obito:2})[unit.id]||2;
@@ -1836,7 +1836,7 @@ if(unit.id==='kakashi'){
  const impact=()=>{if(unit.curHp<=0||unit.kamuiUntilRound||(own!==allies&&own!==foes)||!own.includes(unit))return;
  if(action===2){
  if(!opponents.includes(target)||target.curHp<=0||target.kamuiUntilRound)return;
- target.kamuiUntilRound=battleRoundNumber+2;
+ tally(unit).control++;target.kamuiUntilRound=battleRoundNumber+2;
  log('Какаши · Камуи → '+target.name+': отсутствует 2 полных раунда');renderTeams();return;
  }
  for(const victim of victims){if(opponents.includes(victim)&&victim.curHp>0&&!victim.kamuiUntilRound)receive(victim,amount,cast);}
@@ -1903,7 +1903,7 @@ if(unit.id==='itachi'){
   if(victim.curHp<=0||victim.kamuiUntilRound)continue;
   receive(victim,dmg,cast);
   if(action===2&&!cast.missed.has(victim)&&victim.curHp>0&&Math.random()<sealChance(unit)){
-   if(grant(victim,'sealTurns',2))delete victim.sealSkipped;
+   if(grant(victim,'sealTurns',2)){tally(unit).control++;delete victim.sealSkipped}
   }
  }
  if(own===allies)showDamage(dmg,crit);
