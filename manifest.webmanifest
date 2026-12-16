@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Naruto Auto Arena",
+  "short_name": "Ninja Arena",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#132830",
+  "theme_color": "#132830",
+  "icons": [
+    {
+      "src": "./arena-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
