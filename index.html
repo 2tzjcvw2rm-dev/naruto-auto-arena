@@ -1088,6 +1088,15 @@ function promote(team,w){
 }
 let match={key:'wave',n:0};
 const modes={
+arena:{
+ name:'Арена · тренировка с ИИ',
+ menu(){
+  const rating=s.rating??1000;
+  return '<p>Локальная лига '+(rating>=1500?'Золото':rating>=1200?'Серебро':'Бронза')+' · '+rating+'</p><p>Атака — текущий состав. Сервер PvP не подключён.</p><button onclick="saveDefense()">Сохранить защиту</button><p>Защита · '+(s.defense?.ids||[]).map(id=>roster.find(u=>u.id===id)?.name).join(', ')+'</p>'+modeButton('arena',Math.max(1,1+Math.floor((rating-1000)/25)),'Сразиться с ИИ')+'<p>'+(s.arenaHistory||[]).map(v=>(v.won?'Победа':'Поражение')+' · '+Number(v.rating)).join('<br>')+'</p>'
+ },
+ finish(won,n){s.rating=Math.max(0,(s.rating??1000)+(won?25:-15));s.arenaHistory=[{won,rating:s.rating,opponent:'AI',n},...(s.arenaHistory||[])].slice(0,20);return 'Рейтинг ИИ · '+s.rating}
+},
+
 world:{
  name:'Мировой босс',
  menu:()=>'<p>Личный рекорд '+(s.record||0)+' · 8 раундов · каждые 500 урона дают свиток при новом рекорде.</p>'+modeButton('world',10,'Вызвать босса'),
@@ -1125,6 +1134,10 @@ campaign:{
 
  wave:{name:'Волны',menu:()=>modeButton('wave',s.wave,'Продолжить · '+s.wave)}
 };
+function arenaSnapshot(){
+ return {version:2,ids:s.team.slice(),slots:s.formationSlots.slice(),preset:s.formationPreset,tactics:s.tactics||'balanced',heroes:s.team.map(id=>({id,progress:JSON.parse(JSON.stringify(heroData(id))),stats:heroBonuses(id)}))};
+}
+function saveDefense(){s.defense=arenaSnapshot();save();modePage('arena')}
 function modeButton(key,n,label,locked=false){
  return '<button '+(locked?'disabled':'')+' onclick="enterMode(&quot;'+key+'&quot;,'+n+')">'+label+'</button>';
 }
