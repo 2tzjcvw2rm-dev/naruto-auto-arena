@@ -2315,14 +2315,14 @@ function renderProfile(){
  const stage='<div class="profile-hero hero-profile-v3"><div class="profile-stage-v3">'+
   '<div class="profile-model" id="hero3d" data-hero="'+c.id+'"><div class="profile-model-loading">Загружаю 3D…</div></div>'+
   stageGearSlots(p,isEnemy)+(Object.prototype.hasOwnProperty.call(characterPreview3D,c.id)?'<button id="characterPreviewToggle" type="button" class="sakura-preview-toggle" onclick="toggleCharacterPreview()">'+characterPreviewButtonLabel(c.id)+'</button>':'')+'</div>'+
-  '<div class="hero-details">'+c.name+'<br>⭐ Уровень '+p.level+' · '+(isEnemy?'Акацуки':c.role)+
+  '<div class="hero-details">'+c.name+' · '+('★'.repeat(p.stars))+'<br>Уровень '+p.level+' · '+(isEnemy?'Акацуки':c.role)+
   '<span class="hero-power">⚡ '+prettyPower(characterPower(c))+'</span></div></div>';
  const stats='<div class="profile-stats"><span>⚔️ Атака: '+(c.atk+(isEnemy?0:b.atk))+'</span>'+
   '<span>❤️ HP: '+(c.hp+(isEnemy?0:b.hp))+'</span>'+
   '<span>⚡ Скорость: '+(c.spd+(isEnemy?0:b.speed+Math.max(0,s.speed-10)))+'</span>'+
   (isEnemy?'':'<span>🎯 Крит: '+Math.min(80,s.critChance+b.crit)+'%</span>'+
   '<span>💥 Крит. урон: '+(s.critDamage+b.critDamage)+'%</span><span>🪙 Монеты: '+s.coins+'</span>')+'</div>';
- el('profileContent').innerHTML=stage+stats+setSummary(c.id)+advancement(c.id)+skillBook(c.id)+'<p>'+elementsOf(c)+' · первая стихия определяет защиту</p>'+bondPanel(c.id)+(traits[c.id]?'<p class="profile-hint">✦ '+traits[c.id].text+'</p>':'')+(isEnemy?
+ el('profileContent').innerHTML=stage+stats+(isEnemy?'':'<button style="min-height:44px" onclick="s.favorite=selectedProfile;save();renderProfile()">'+(s.favorite===c.id?'✓ Герой меню':'Выбрать для меню')+'</button>')+setSummary(c.id)+advancement(c.id)+skillBook(c.id)+'<p>'+elementsOf(c)+' · первая стихия определяет защиту</p>'+bondPanel(c.id)+(traits[c.id]?'<p class="profile-hint">✦ '+traits[c.id].text+'</p>':'')+(isEnemy?
   '<div class="profile-hint">Это противник. Его экипировка пока недоступна.</div>':
   '<div class="profile-actions"><button onclick="levelHero()">⬆️ Повысить уровень<br>'+levelCost(p)+' 🪙</button><button onclick="trainHero()" '+(s.xp<levelCost(p)||p.level>=heroLevelCap?'disabled':'')+'>Повысить за опыт<br>'+levelCost(p)+' / '+s.xp+'</button><button onclick="unequipAll()">📤 Снять всё в сумку</button></div>'+
   '<div class="profile-hint" id="profileHint">Нажми слот рядом с героем, чтобы выбрать предмет из сумки. Улучшения сохраняются.</div>');
