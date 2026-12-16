@@ -438,7 +438,7 @@ button:active{transform:translateY(2px)}
 <h1>🍥 Naruto Auto Arena</h1>
 <div>Командные сражения • Техники ниндзя</div>
 </header>
-<style>.goal{padding:12px 0;border-bottom:1px solid #ffffff24}.goal b{color:#ffd180}#modes button:disabled{opacity:.52}</style><dialog id="modes"><button style="float:right" onclick="this.closest('dialog').close()">Закрыть</button><h2>Арена · 2.0</h2><div id="modeBody"></div></dialog><div id="turnLine" style="display:flex;align-items:center;gap:4px;overflow:auto;background:#0e1b31" hidden></div><nav class="main-nav"><button onclick="modePage()">Режимы <span id="readyCount" style="background:#ac3423;border-radius:14px;color:white"></span></button><button onclick="exportProgress()">Экспорт</button><button onclick="el('loadProgress').click()">Импорт</button><input hidden id="loadProgress" type="file" accept=".json,application/json" onchange="importProgress(this)"><button id="bagBtn" onclick="openBag()">🎒 Сумка <small>Предметы и ресурсы</small></button></nav><div class="arena">
+<style>.goal{padding:12px 0;border-bottom:1px solid #ffffff24}.goal b{color:#ffd180}#modes button:disabled{opacity:.52}</style><dialog id="modes"><button style="float:right" onclick="this.closest('dialog').close()">Закрыть</button><h2>Арена · 2.0</h2><div id="modeBody"></div></dialog><div id="turnLine" style="display:flex;align-items:center;gap:4px;overflow:auto;background:#0e1b31"></div><nav class="main-nav"><button onclick="modePage()">Режимы <span id="readyCount" style="background:#ac3423;border-radius:14px;color:white"></span></button><button onclick="exportProgress()">Экспорт</button><button onclick="el('loadProgress').click()">Импорт</button><input hidden id="loadProgress" type="file" accept=".json,application/json" onchange="importProgress(this)"><button id="bagBtn" onclick="openBag()">🎒 Сумка <small>Предметы и ресурсы</small></button></nav><div class="arena">
 <style>
 .arena.side-battle.three-active #battle3d.scenic.scenic{background-image:var(--terrain)!important;background-size:cover!important}
 .arena.side-battle.three-active #battle3d.scenic.scenic::before{display:none!important}
@@ -463,7 +463,7 @@ button:active{transform:translateY(2px)}
 </div>
 <div class="panel">
 <div class="bars">
-<div class="unit">Наруто ур. <span id="level">1</span>
+<div class="unit">Отряд ур. <span id="level">1</span>
 <div class="bar"><div id="hpbar" class="fill"></div></div></div>
 <div class="unit">Противник <span id="wave">1</span>
 <div class="bar"><div id="enemybar" class="fill"></div></div></div>
@@ -847,9 +847,9 @@ return '<svg viewBox="0 0 80 120" xmlns="http://www.w3.org/2000/svg"><path d="M2
 }
 // Keep the old number of selected slots when replacing unavailable fighters;
 // preserve s.heroProgress, saved inventory and equipped gear unchanged.
-const previousTeam=Array.isArray(s.team)?[...new Set(s.team)]:['naruto'];
+const previousTeam=Array.isArray(s.team)?[...new Set(s.team)]:['naruto','sasuke','sakura','kakashi','hinata'];
 s.team=previousTeam.filter(id=>roster.some(hero=>hero.id===id));
-if(!s.team.includes('naruto'))s.team.unshift('naruto');
+if(!s.team.length)s.team.push('naruto');
 for(const hero of roster){
   if(s.team.length>=Math.min(5,Math.max(1,previousTeam.length)))break;
   if(!s.team.includes(hero.id))s.team.push(hero.id);
@@ -1659,7 +1659,7 @@ function openCharacter(id){selectedProfile=id;el('teamModal').classList.remove('
 function openTeam(){el('tactics').value=s.tactics||'balanced';if(started&&!paused)togglePause();el('teamModal').classList.add('open');renderTeamCards()}
 function closeTeam(){el('teamModal').classList.remove('open');renderTeams();render()}
 function toggleMember(id){
-if(id==='naruto'){log('Наруто — лидер команды');return}
+if(s.team.length===1&&s.team.includes(id)){log('Оставь хотя бы одного бойца');return}
 if(s.team.includes(id)){s.team=s.team.filter(x=>x!==id)}
 else if(s.team.length>=5){el('teamStatus').textContent='Максимум 5 ниндзя!';return}
 else s.team.push(id);
