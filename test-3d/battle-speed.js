@@ -55,7 +55,7 @@
   }
   function setSpeed(value){
     const next=Number(value);
-    if(!valid.includes(next))return speed;
+    if(!valid.includes(next)&&!(next===.5&&global.trainingSlow))return speed;
     if(next!==speed){
       const timestamp=now();
       if(!frozen)for(const task of pending.values()){
@@ -64,7 +64,7 @@
       }
       speed=next;
       for(const task of pending.values())arm(task);
-      try{localStorage.setItem(KEY,String(speed));}catch(e){}
+      try{if(speed>=1)localStorage.setItem(KEY,String(speed));}catch(e){}
     }
     updateControls();
     return speed;
