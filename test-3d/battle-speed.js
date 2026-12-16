@@ -4,15 +4,16 @@
 (function(global){
   'use strict';
   const KEY='naruto-auto-arena-tempo-v1',valid=[1,2,3];
-  let speed=1;
+  let speed=1,frozen=false;
   try{const value=Number(localStorage.getItem(KEY));if(valid.includes(value))speed=value;}catch(e){}
   const pending=new Map();
   const now=()=>performance.now();
   function arm(task){
+    if(frozen)return;
     task.started=now();
     task.rate=speed;
     task.id=setTimeout(()=>{
-      if(pending.get(task.name)!==task)return;
+      if(frozen||pending.get(task.name)!==task)return;
       pending.delete(task.name);
       task.callback();
     },Math.max(0,task.remaining/speed));
@@ -57,7 +58,7 @@
     if(!valid.includes(next))return speed;
     if(next!==speed){
       const timestamp=now();
-      for(const task of pending.values()){
+      if(!frozen)for(const task of pending.values()){
         clearTimeout(task.id);
         task.remaining=Math.max(0,task.remaining-(timestamp-task.started)*task.rate);
       }
@@ -70,6 +71,16 @@
   }
   const api={
     get speed(){return speed;},
+    setPaused(value){
+      if(frozen===!!value)return;
+      frozen=!!value;
+      const stamp=now();
+      for(const task of pending.values()){
+        if(!frozen){arm(task);continue;}
+        clearTimeout(task.id);
+        task.remaining=Math.max(0,task.remaining-(stamp-task.started)*task.rate);
+      }
+    },
     after,cancel,setSpeed,init:updateControls,
     pending:()=>Array.from(pending.keys())
   };
