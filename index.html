@@ -440,6 +440,8 @@ button:active{transform:translateY(2px)}
 </header>
 <style>.goal{padding:12px 0;border-bottom:1px solid #ffffff24}.goal b{color:#ffd180}#modes button:disabled{opacity:.52}</style><dialog id="modes"><button style="float:right" onclick="this.closest('dialog').close()">Закрыть</button><h2>Арена · 2.0</h2><div id="modeBody"></div></dialog><div id="turnLine" style="display:flex;align-items:center;gap:4px;overflow:auto;background:#0e1b31" hidden></div><nav class="main-nav"><button onclick="modePage()">Режимы <span id="readyCount" style="background:#ac3423;border-radius:14px;color:white"></span></button><button onclick="exportProgress()">Экспорт</button><button onclick="el('loadProgress').click()">Импорт</button><input hidden id="loadProgress" type="file" accept=".json,application/json" onchange="importProgress(this)"><button id="bagBtn" onclick="openBag()">🎒 Сумка <small>Предметы и ресурсы</small></button></nav><div class="arena">
 <style>
+.arena.side-battle.three-active #battle3d.scenic.scenic{background-image:var(--terrain)!important;background-size:cover!important}
+.arena.side-battle.three-active #battle3d.scenic.scenic::before{display:none!important}
 #weather{position:absolute;inset:0;pointer-events:none;z-index:9;overflow:hidden;transition:background 1s}
 #weather i{position:absolute;top:-12%;border-radius:100% 0;background:#d6ae49;width:9px;height:5px;animation:leaf 7s linear infinite}
 #weather.rain i{width:1px;height:19px;background:#cde8ff8c;animation-name:rain}
@@ -1286,6 +1288,7 @@ function goalMenu(){
 }
 const modes={
 report:{name:'Итоги боя',menu:()=>lastReport||'Заверши первый бой'},
+terrain:{name:'Локации',menu:()=>['По этапам',...landscapes].map((name,i)=>'<button onclick="s.locationId='+(i?i-1:'null')+';save();atmosphere(match.key===&quot;wave&quot;?s.wave:match.n);modePage(&quot;terrain&quot;)">'+((s.locationId??-1)===i-1?'✓ ':'')+name+'</button>').join('')},
 market:{name:'Обмен',menu:marketMenu},
 calendar:{name:'Календарь',menu:calendarMenu},
 goals:{name:'Задания',menu:goalMenu},
@@ -1426,7 +1429,30 @@ function waveParty(w){
   return {...e,row,level,gear,atk:(e.atk+stat('atk')*.35)*scale,spd:e.spd+stat('speed')+level*.08,baseDefense:w*.004,bonusCrit:stat('crit'),bonusCritDamage:stat('critDamage'),curHp:hp,maxHp:hp,rage:20,buff:0};
  });
 }
+const landscapes=['Водопад','Лес','Долина','Разрушенная деревня','Ночная деревня','Пустыня'];
+function landscape(k){
+ const sky=['','#91c5b0','#83bce3','#c68b73','#142049','#ffd183'][k],earth=['','#567453','#749769','#785855','#26365a','#d29551'][k];
+ let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520"><defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="'+sky+'"/><stop offset="1" stop-color="'+(k===4?'#8d7192':'#fff0c3')+'"/></linearGradient></defs><rect width="900" height="520" fill="url(#s)"/><circle cx="665" cy="110" r="47" fill="#fff5c5"/>';
+ for(let j=0;j<3;j++){
+  svg+='<path opacity="'+(.25+j*.22)+'" fill="'+earth+'" d="M0 520';
+  for(let x=0;x<=900;x+=15)svg+=' L'+x+' '+Math.round(148+j*60+Math.sin(x/83+j)*40+(k===5?0:Math.cos(x*.11)*10)+(k===2?100-Math.abs(x-450)*.25:0));
+  svg+='V520Z"/>'
+ }
+ for(let i=0;i<30;i++){
+  const x=i*32,y=240+Math.sin(i*2)*25;
+  if(k===1||k===2)svg+='<path fill="'+(i%2?'#275644':'#37664c')+'" transform="translate('+x+' '+y+') scale('+(k===1?1.5:.65)+')" d="M0 -100L-24 -22H-14L-34 27H34L14 -22H24Z"/>';
+  if(k===3||k===4)svg+='<g transform="translate('+x+' '+y+')"><rect width="38" height="90" fill="#433945"/><path fill="#252537" d="'+(k===3?'M0 0L9 -19L17 7L31 -5V26H0Z':'M-8 0L20 -20L46 0Z')+'"/><rect x="8" y="9" width="9" height="14" fill="'+(k===4?'#ffd980':'#191f28')+'"/></g>'
+ }
+ return svg+'<path d="M0 320Q370 260 900 317V520H0Z" fill="'+earth+'"/><ellipse cx="450" cy="407" rx="362" ry="82" fill="#ffdfaa" opacity=".15"/></svg>'
+}
+function setLandscape(n){
+ const k=s.locationId??((n-1)%6),host=el('battle3d');
+ host.classList.toggle('scenic',!!k);
+ if(k)host.style.setProperty('--terrain','url("data:image/svg+xml,'+encodeURIComponent(landscape(k))+'")');
+ return k
+}
 function atmosphere(n){
+ setLandscape(n);
  const host=el('weather'),rain=n%3===0;
  host.className=rain?'rain':'';
  host.style.background=['#081f523b','#ffb25614','#9cd4e211','#ff83281c'][Math.floor(new Date().getHours()/6)];
