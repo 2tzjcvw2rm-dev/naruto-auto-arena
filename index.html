@@ -1968,7 +1968,7 @@ function winWave(){
 for(const id of s.team)heroData(id).fragments+=2;
 if(s.wave%5===0){s.awakening+=2;s.crystals+=5}
 if(s.wave%10===0){newItem(gearCatalog[Math.floor(s.wave/10)%6].slot,Math.min(5,1+Math.floor(s.wave/30)));s.crystals+=15}
-s.stones+=3;s.scrolls+=2;s.coins+=15+s.wave*5;s.level++;s.wave++;save();initTeams();log('🏆 Команда победила! Волна '+s.wave+' · монеты получены');render();
+s.xp+=10+Math.min(100,s.wave);s.stones+=3;s.scrolls+=2;s.coins+=15+s.wave*5;s.level++;s.wave++;save();initTeams();log('🏆 Команда победила! Волна '+s.wave+' · монеты получены');render();
 }
 const gearCatalog=[
 {slot:'weapon',label:'Оружие',icon:'⚔️',bonus:'atk',value:8,cost:60},
@@ -2291,7 +2291,7 @@ function renderProfile(){
   '<span>💥 Крит. урон: '+(s.critDamage+b.critDamage)+'%</span><span>🪙 Монеты: '+s.coins+'</span>')+'</div>';
  el('profileContent').innerHTML=stage+stats+setSummary(c.id)+advancement(c.id)+skillBook(c.id)+'<p>'+elementsOf(c)+' · первая стихия определяет защиту</p>'+bondPanel(c.id)+(traits[c.id]?'<p class="profile-hint">✦ '+traits[c.id].text+'</p>':'')+(isEnemy?
   '<div class="profile-hint">Это противник. Его экипировка пока недоступна.</div>':
-  '<div class="profile-actions"><button onclick="levelHero()">⬆️ Повысить уровень<br>'+levelCost(p)+' 🪙</button><button onclick="unequipAll()">📤 Снять всё в сумку</button></div>'+
+  '<div class="profile-actions"><button onclick="levelHero()">⬆️ Повысить уровень<br>'+levelCost(p)+' 🪙</button><button onclick="trainHero()" '+(s.xp<levelCost(p)||p.level>=heroLevelCap?'disabled':'')+'>Повысить за опыт<br>'+levelCost(p)+' / '+s.xp+'</button><button onclick="unequipAll()">📤 Снять всё в сумку</button></div>'+
   '<div class="profile-hint" id="profileHint">Нажми слот рядом с героем, чтобы выбрать предмет из сумки. Улучшения сохраняются.</div>');
  setTimeout(()=>mountHero3D(c),0);
 }
@@ -2344,6 +2344,11 @@ return '<div class="bag-item quality-'+item.quality+'"><button onclick="workshop
 function bagBuy(slot){const g=gearCatalog.find(x=>x.slot===slot);if(s.coins<g.cost){el('bagHint').textContent='Не хватает монет!';return}s.coins-=g.cost;newItem(slot);save();render();renderBag()}
 const heroLevelCap=100;
 function levelCost(p){return 30+p.level*20}
+function trainHero(){
+ const p=heroData(selectedProfile),cost=levelCost(p);
+ if(started&&!paused||saveLocked||p.level>=heroLevelCap||s.xp<cost)return false;
+ s.xp-=cost;p.level++;save();initTeams();render();renderProfile();return true
+}
 function levelHero(){let p=heroData(selectedProfile),cost=levelCost(p);if(p.level>=heroLevelCap){showGearHint('Максимальный уровень');return}if(s.coins<cost){showGearHint('Не хватает монет! Нужно '+cost);return}s.coins-=cost;p.level++;save();initTeams();render();renderProfile()}
 function buyGear(slot){const g=gearCatalog.find(x=>x.slot===slot);if(!g)return;if(s.coins<g.cost){showGearHint('Не хватает монет! Нужно '+g.cost);return}s.coins-=g.cost;newItem(slot);save();render();renderProfile()}
 function equipItem(id){
