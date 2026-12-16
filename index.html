@@ -622,6 +622,56 @@ body.village-home>.arena{position:relative;width:100%;height:100vh!important;hei
 #v4SummonFlash button{position:absolute;right:12px;bottom:12px}
 @media(orientation:portrait){.v4-summon-layout,.v4-reveal-layout{grid-template-columns:1fr;grid-template-rows:42% 58%}.v4-summon-stage,.v4-reveal-stage{border-right:0;border-bottom:1px solid #b69b65}.v4-banner-portrait{max-width:100px}}
 @media(prefers-reduced-motion:reduce){.v4-seal-circle{animation:none}}
+</style><style id="campaign-v4">
+#campaignScreen{position:fixed;inset:0;z-index:1950;display:none;flex-direction:column;overflow:hidden;text-align:left;color:#fff2d0;background:#142831;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#campaignScreen.open{display:flex}
+#campaignScreen .v4-screen-head{flex:none}
+#campaignScreen button{min-height:44px;border:1px solid #bca16b;border-radius:7px;background:linear-gradient(#354d4e,#193039);color:#ffe8b4;box-shadow:none;font-size:12px;padding:6px 10px}
+#campaignScreen button:disabled{opacity:.45}
+#campaignScreen .v4-gold{background:linear-gradient(#ffe4a1,#c78e41);color:#422916;font-weight:900;border-color:#ffe6ad}
+.v4-campaign-main{flex:1;min-height:0;display:grid;grid-template-columns:62% 38%;overflow:hidden}
+.v4-campaign-scene{position:relative;overflow:hidden;isolation:isolate;background:#44685e center/cover no-repeat;border-right:1px solid #b49b65}
+.v4-campaign-scene:before{content:"";position:absolute;inset:0;background:linear-gradient(#1428319c,transparent 28%,transparent 65%,#142831d9);pointer-events:none}
+.v4-campaign-water{position:absolute;inset:18% 8% 30%;background:linear-gradient(105deg,transparent 35%,#ebffff18 47%,transparent 60%);animation:v4riverglint 7s ease-in-out infinite;pointer-events:none}
+@keyframes v4riverglint{0%,100%{opacity:.3;transform:translateX(-12%)}50%{opacity:1;transform:translateX(12%)}}
+.v4-campaign-title{position:absolute;top:10px;left:13px;right:10px;z-index:3;text-shadow:0 2px 4px #000}
+.v4-campaign-title h3{font:900 clamp(19px,3vw,30px) Georgia;margin:0;color:#fff2c9}
+.v4-campaign-title small{color:#f8d89b}
+#v4CampaignCanvas{position:absolute;inset:15% 0 10%;z-index:1;pointer-events:none}
+#v4CampaignCanvas canvas{display:block;width:100%!important;height:100%!important}
+#v4CampaignParty{position:absolute;inset:15% 0 10%;z-index:2;pointer-events:none}
+.v4-camp-member{position:absolute;transform:translate(-50%,-100%);width:19%;height:45%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.v4-camp-member .team-avatar{width:52px!important;height:52px!important;border-radius:50%;border:2px solid #ddc589;background-color:#33434c}
+.v4-camp-member.model-ready .team-avatar{display:none}
+.v4-camp-member:after{content:"";height:12px;width:80%;border-radius:50%;border:1px solid #e7c98688;background:#c3b47833}
+.v4-camp-member span:last-child{font-size:10px;color:#fff2d4;text-shadow:0 1px 3px #111;white-space:nowrap}
+.v4-campaign-foot{position:absolute;z-index:3;left:9px;right:9px;bottom:7px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.v4-campaign-foot small{color:#f8d89b;text-shadow:0 1px 3px #111}
+.v4-campaign-panel{min-width:0;min-height:0;overflow:auto;padding:8px 11px;background:linear-gradient(#30484b,#162d35)}
+.v4-campaign-panel h3{font:700 17px Georgia;color:#f8da99;margin:5px 0}
+.v4-campaign-panel p{font-size:12px;line-height:1.4;margin:5px 0}
+.v4-chapter-nav{display:flex;gap:5px;align-items:center;margin-bottom:6px}
+.v4-chapter-nav b{flex:1;text-align:center;font-size:12px}
+.v4-chapter-nav button{min-width:44px}
+.v4-stage-map{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:6px 0}
+#campaignScreen .v4-stage-node{min-width:0;min-height:44px;padding:3px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.v4-stage-node small{color:#e9ca80;font-size:9px;letter-spacing:0}
+#campaignScreen .v4-stage-node.current{border:2px solid #ffdc90;background:linear-gradient(#b98a43,#715128)}
+#campaignScreen .v4-stage-node.cleared{border-color:#8ec9a0}
+.v4-camp-progress{height:6px;background:#0e222b;border-radius:4px;overflow:hidden;margin:5px 0}
+.v4-camp-progress i{display:block;height:100%;background:linear-gradient(90deg,#b77b3b,#ffe3a1)}
+.v4-camp-reward{display:flex;gap:7px;align-items:center;background:#122b34;border:1px solid #947e54;border-radius:7px;padding:7px;margin:7px 0}
+.v4-camp-reward svg{width:37px;height:37px;flex:none;stroke:#f3d392;stroke-width:1.7;fill:#aa773d}
+.v4-camp-reward div{flex:1;font-size:11px}
+.v4-camp-reward b{display:block;color:#ffe2a0;font-size:12px;margin-bottom:2px}
+#v4CampBook{position:absolute;inset:0;z-index:5;background:#172a32;display:none;flex-direction:column}
+#v4CampBook.open{display:flex}
+.v4-book-pages{flex:1;min-height:0;overflow:auto;padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:9px;background:radial-gradient(#e9d2a3,#b7986d);color:#422f25}
+.v4-book-page{border:1px solid #9c7850;background:#fae7bd;padding:9px;border-radius:5px;box-shadow:0 2px 5px #664b3c55}
+.v4-book-page h3{font:700 17px Georgia;margin:0 0 6px}
+.v4-book-page p{font-size:12px;margin:5px 0}
+@media(orientation:portrait){.v4-campaign-main{grid-template-columns:1fr;grid-template-rows:47% 53%}.v4-campaign-scene{border-right:0;border-bottom:1px solid #b49b65}.v4-book-pages{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.v4-campaign-water{animation:none}}
 </style></head>
 <body class="village-home">
 <header>
@@ -645,7 +695,7 @@ body.village-home>.arena{position:relative;width:100%;height:100vh!important;hei
 <div id="enemy" class="fighter"><svg viewBox="0 0 150 210" xmlns="http://www.w3.org/2000/svg"><path d="M26 208L23 120Q29 105 53 101L99 101Q123 105 130 127L127 208" fill="#1d2029" stroke="#9d3136" stroke-width="5"/><path d="M50 101L75 158L101 101" fill="#2d2d37" stroke="#b33b40" stroke-width="5"/><path d="M51 172q17 -20 36 -2q-10 20 -31 11q-8 -3 -5 -9" fill="#bb343a" stroke="#e9d7c9" stroke-width="2"/><path d="M48 61Q46 32 75 32Q106 32 105 64L102 100Q76 122 49 100Z" fill="#dcb9a2" stroke="#302529" stroke-width="4"/><path d="M36 63Q35 17 75 15Q117 17 115 65L104 49L96 34L54 34L47 53Z" fill="#20212a"/><path d="M46 67L69 72M81 72L103 67" stroke="#2a252c" stroke-width="5"/><path d="M51 77h18m12 0h18" stroke="#c62d31" stroke-width="5"/><circle cx="60" cy="77" r="3" fill="#20202a"/><circle cx="90" cy="77" r="3" fill="#20202a"/><path d="M74 79l-3 15h8M65 102q10 5 20 0" fill="none" stroke="#8d6661" stroke-width="2"/></svg></div><div id="roundIndicator" class="round-indicator">Раунд 1 / 12</div><div id="jutsuFxLayer" aria-hidden="true"></div><div id="rasenganCutin" aria-hidden="true"><div class="cutin-naruto">🥷</div><div class="cutin-orb"><div class="orb-core"></div></div><strong>НАРУТО · РАСЕНГАН!</strong></div><div id="battleFeed" aria-live="polite">⚔️ Приготовься к бою</div><div id="allyTeam" class="team-side"></div><div id="foeTeam" class="team-side"></div><div id="rasengan" class="rasengan"></div><div id="speedlines" class="speedlines"></div><div id="hitnumber" class="hitnumber"></div><button class="teamQuick" onclick="openTeam()">👥 СОБРАТЬ КОМАНДУ</button><div id="startOverlay" class="village-shell">
 <div id="v4VillageScene" aria-label="Интерактивная деревня"></div><div class="v4-rotate">Поверните телефон для панорамного вида</div><div class="village-top"><div class="village-brand"><img class="village-emblem" src="./test-3d/models/naruto.webp" alt=""><div><h2>КОНОХА</h2><p id="homeStats"></p></div></div><div class="village-tools"><button aria-label="Награды" onclick="modePage('calendar')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 2 2 5-5"/></svg><span>Награды</span></button><button aria-label="Режимы" onclick="modePage()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 3 6-2v16l-6 2-6-3-6 2ZM9 3v16m6-13v16"/></svg><span>Режимы</span></button><button aria-label="Настройки" onclick="modePage('quality')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg><span>Настройки</span></button></div></div>
 <div id="homeModel"></div><select id="homeChoice" aria-label="Герой меню" onchange="homeHero(this.value)"></select>
-<div class="village-bottom"><nav aria-label="Главное меню"><button aria-label="Отряд" onclick="openTeam()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20v-4a6 6 0 0 1 12 0v4m1-8a5 5 0 0 1 7 5v3"/></svg><span>Отряд</span></button><button aria-label="Персонажи" onclick="openCollection()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 22v-4a8 8 0 0 1 16 0v4M8 7h8"/></svg><span>Ниндзя</span></button><button aria-label="Призыв" onclick="openSummonV4()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h13v16H5a3 3 0 0 1 0-6h11M5 4a3 3 0 0 0 0 6h13M9 11h5"/></svg><span>Призыв</span></button><button aria-label="Сумка" onclick="openBag()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="14" rx="3"/><path d="M8 7V4h8v3M4 12h16m-9 0v3h2v-3"/></svg><span>Сумка</span></button><button aria-label="Задания" onclick="modePage('goals')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 2h6v4H9zm0 9h6m-6 4h6m-6 4h4"/></svg><span>Задания</span></button></nav><button id="startButton" onclick="villageMainAction()">Начать бой</button></div>
+<div class="village-bottom"><nav aria-label="Главное меню"><button aria-label="Отряд" onclick="openTeam()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20v-4a6 6 0 0 1 12 0v4m1-8a5 5 0 0 1 7 5v3"/></svg><span>Отряд</span></button><button aria-label="Персонажи" onclick="openCollection()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 22v-4a8 8 0 0 1 16 0v4M8 7h8"/></svg><span>Ниндзя</span></button><button aria-label="Кампания" onclick="openCampaignV4()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 3 6-2v16l-6 2-6-3-6 2ZM9 3v16m6-13v16"/></svg><span>Сюжет</span></button><button aria-label="Призыв" onclick="openSummonV4()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h13v16H5a3 3 0 0 1 0-6h11M5 4a3 3 0 0 0 0 6h13M9 11h5"/></svg><span>Призыв</span></button><button aria-label="Сумка" onclick="openBag()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="14" rx="3"/><path d="M8 7V4h8v3M4 12h16m-9 0v3h2v-3"/></svg><span>Сумка</span></button><button aria-label="Задания" onclick="modePage('goals')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 2h6v4H9zm0 9h6m-6 4h6m-6 4h4"/></svg><span>Задания</span></button></nav><button id="startButton" onclick="villageMainAction()">Начать бой</button></div>
 <button id="pairDemo" hidden onclick="startPairDemo()">Тестовый бой 5×5</button>
 <p id="startInfo" hidden></p></div><div id="shockwave" class="shockwave"></div><div id="jutsulabel" class="jutsu-label"></div>
 <div id="effect" class="effect"></div>
@@ -666,7 +716,7 @@ body.village-home>.arena{position:relative;width:100%;height:100vh!important;hei
 </div>
 <div id="teamStatus">Команда: 1/5</div><div id="log">⚔️ Автобой начался</div>
 </div>
-<div id="modelModal"><div class="model-dialog"><h2>🥷 Наруто — тест 3D</h2><div id="modelFrameHolder"></div><p class="model-note">Настоящая модель автора ronildo.facanha со скелетом и анимацией бега. Пока это отдельный 3D-просмотр, бой продолжает работать на прежних персонажах. Модель загружается с Sketchfab.</p><button onclick="closeModelPreview()">Закрыть 3D-просмотр</button><p class="model-note">Модель: CC BY, автор ronildo.facanha / Sketchfab.</p></div></div><div id="bagModal"><div class="bag-dialog"><h2>🎒 МОЯ СУМКА</h2><div id="bagContent"></div><button class="team-close" onclick="closeBag()">✅ Закрыть сумку</button></div></div><section id="summonScreen" aria-label="Призыв ниндзя"><header class="v4-screen-head"><div><h2>Храм призыва</h2><small id="v4SummonWallet"></small></div><button onclick="closeSummonV4()">‹ Назад</button></header><div class="v4-summon-layout"><section id="v4SummonBanner" class="v4-summon-stage"></section><section id="v4SummonControls" class="v4-summon-right"></section></div><section id="v4SummonReveal"><header class="v4-screen-head"><div><h2>Результаты призыва</h2><small>Фрагменты уже сохранены</small></div><button onclick="closeSummonRevealV4()">Готово</button></header><div class="v4-reveal-layout"><div class="v4-reveal-stage" id="v4RevealStage"><div id="summonModel" class="profile-model"></div><div class="v4-reveal-name" id="v4RevealName"></div></div><div class="v4-reveal-grid" id="v4ResultGrid"></div></div></section><div id="v4SummonFlash" aria-label="Печать призыва"><div class="v4-seal-circle"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47"/><circle cx="50" cy="50" r="34"/><path d="M50 4 90 73 10 73Z M50 96 10 27 90 27Z"/><path d="M36 40h28v20H36zM40 35h20m-20 30h20"/></svg></div><button onclick="finishSummonAnimationV4()">Пропустить</button></div></section><section id="collectionScreen" aria-label="Коллекция ниндзя"><header class="v4-screen-head"><div><h2>Коллекция ниндзя</h2><small>Шиноби · развитие и экипировка</small></div><button onclick="closeCollection()">‹ Назад</button></header><div class="v4-collection-main"><aside class="v4-filter-panel"><label>Ранг<select onchange="filterCollection('rank',this.value)"><option value="">Все</option><option>R</option><option>SR</option><option>SSR</option><option>UR</option></select></label><label>Стихия<select id="v4ElementFilter" onchange="filterCollection('element',this.value)"><option value="">Все</option></select></label><label>Фракция<select onchange="filterCollection('faction',this.value)"><option value="">Все</option><option value="konoha">Коноха</option><option value="akatsuki">Акацуки</option></select></label><label>Роль<select id="v4RoleFilter" onchange="filterCollection('role',this.value)"><option value="">Все</option></select></label><label>Сортировка<select onchange="filterCollection('sort',this.value)"><option value="power">По силе</option><option value="level">По уровню</option><option value="stars">По звёздам</option></select></label></aside><main class="v4-collection-area"><p id="v4RosterCount" class="v4-roster-count"></p><div id="v4RosterGrid" class="v4-roster-grid"></div></main></div></section><div id="profileModal"><div class="profile-dialog"><header class="v4-screen-head"><button onclick="closeProfile()">‹ Назад</button><div><h2>Профиль ниндзя</h2></div><div id="profileChoose"></div></header><div id="profileContent"></div><p id="profileHint" role="status">Улучшения сохраняются.</p></div></div><div id="teamModal"><div class="team-dialog"><header class="v4-screen-head"><div><h2>Расстановка отряда</h2><small id="v4TeamPower"></small></div><button onclick="closeTeam()">Готово</button></header><div class="v4-team-layout"><section class="v4-team-left"><div class="v4-team-controls"><label for="tactics">Тактика</label><select id="tactics" onchange="s.tactics=this.value;save()"><option value="balanced">Баланс</option><option value="attack">Атака</option><option value="guard">Защита</option></select><button onclick="removeTeamSlotV4()">Убрать</button></div><div id="formationPreview"></div></section><section class="v4-team-right"><div id="v4TeamInfo" role="status">Выбери позицию или ниндзя</div><div id="teamCards" class="v4-team-cards"></div></section></div></div></div><script>
+<div id="modelModal"><div class="model-dialog"><h2>🥷 Наруто — тест 3D</h2><div id="modelFrameHolder"></div><p class="model-note">Настоящая модель автора ronildo.facanha со скелетом и анимацией бега. Пока это отдельный 3D-просмотр, бой продолжает работать на прежних персонажах. Модель загружается с Sketchfab.</p><button onclick="closeModelPreview()">Закрыть 3D-просмотр</button><p class="model-note">Модель: CC BY, автор ronildo.facanha / Sketchfab.</p></div></div><div id="bagModal"><div class="bag-dialog"><h2>🎒 МОЯ СУМКА</h2><div id="bagContent"></div><button class="team-close" onclick="closeBag()">✅ Закрыть сумку</button></div></div><section id="campaignScreen" aria-label="Сюжетная кампания"><header class="v4-screen-head"><div><h2>Путь шиноби</h2><small id="v4CampaignWallet"></small></div><button onclick="closeCampaignV4()">‹ Коноха</button></header><div class="v4-campaign-main"><div class="v4-campaign-scene" id="v4CampaignScene"><div class="v4-campaign-water"></div><div class="v4-campaign-title" id="v4CampaignTitle"></div><div id="v4CampaignCanvas"></div><div id="v4CampaignParty"></div><div class="v4-campaign-foot"><button onclick="openTeam()">Отряд</button><small id="v4CampaignPower"></small><button class="v4-gold" id="v4CampaignFight" onclick="startCampaignV4()">В бой</button></div></div><aside class="v4-campaign-panel"><div id="v4CampaignMap"></div><div id="v4CampaignRewards"></div><button onclick="openCampaignBookV4()">Книга Хокаге</button><p id="v4CampaignStatus" role="status"></p></aside></div><section id="v4CampBook"><header class="v4-screen-head"><div><h2>Книга Хокаге</h2><small>Награды сюжетного пути</small></div><button onclick="closeCampaignBookV4()">‹ Назад</button></header><div class="v4-book-pages" id="v4BookPages"></div></section></section><section id="summonScreen" aria-label="Призыв ниндзя"><header class="v4-screen-head"><div><h2>Храм призыва</h2><small id="v4SummonWallet"></small></div><button onclick="closeSummonV4()">‹ Назад</button></header><div class="v4-summon-layout"><section id="v4SummonBanner" class="v4-summon-stage"></section><section id="v4SummonControls" class="v4-summon-right"></section></div><section id="v4SummonReveal"><header class="v4-screen-head"><div><h2>Результаты призыва</h2><small>Фрагменты уже сохранены</small></div><button onclick="closeSummonRevealV4()">Готово</button></header><div class="v4-reveal-layout"><div class="v4-reveal-stage" id="v4RevealStage"><div id="summonModel" class="profile-model"></div><div class="v4-reveal-name" id="v4RevealName"></div></div><div class="v4-reveal-grid" id="v4ResultGrid"></div></div></section><div id="v4SummonFlash" aria-label="Печать призыва"><div class="v4-seal-circle"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47"/><circle cx="50" cy="50" r="34"/><path d="M50 4 90 73 10 73Z M50 96 10 27 90 27Z"/><path d="M36 40h28v20H36zM40 35h20m-20 30h20"/></svg></div><button onclick="finishSummonAnimationV4()">Пропустить</button></div></section><section id="collectionScreen" aria-label="Коллекция ниндзя"><header class="v4-screen-head"><div><h2>Коллекция ниндзя</h2><small>Шиноби · развитие и экипировка</small></div><button onclick="closeCollection()">‹ Назад</button></header><div class="v4-collection-main"><aside class="v4-filter-panel"><label>Ранг<select onchange="filterCollection('rank',this.value)"><option value="">Все</option><option>R</option><option>SR</option><option>SSR</option><option>UR</option></select></label><label>Стихия<select id="v4ElementFilter" onchange="filterCollection('element',this.value)"><option value="">Все</option></select></label><label>Фракция<select onchange="filterCollection('faction',this.value)"><option value="">Все</option><option value="konoha">Коноха</option><option value="akatsuki">Акацуки</option></select></label><label>Роль<select id="v4RoleFilter" onchange="filterCollection('role',this.value)"><option value="">Все</option></select></label><label>Сортировка<select onchange="filterCollection('sort',this.value)"><option value="power">По силе</option><option value="level">По уровню</option><option value="stars">По звёздам</option></select></label></aside><main class="v4-collection-area"><p id="v4RosterCount" class="v4-roster-count"></p><div id="v4RosterGrid" class="v4-roster-grid"></div></main></div></section><div id="profileModal"><div class="profile-dialog"><header class="v4-screen-head"><button onclick="closeProfile()">‹ Назад</button><div><h2>Профиль ниндзя</h2></div><div id="profileChoose"></div></header><div id="profileContent"></div><p id="profileHint" role="status">Улучшения сохраняются.</p></div></div><div id="teamModal"><div class="team-dialog"><header class="v4-screen-head"><div><h2>Расстановка отряда</h2><small id="v4TeamPower"></small></div><button onclick="closeTeam()">Готово</button></header><div class="v4-team-layout"><section class="v4-team-left"><div class="v4-team-controls"><label for="tactics">Тактика</label><select id="tactics" onchange="s.tactics=this.value;save()"><option value="balanced">Баланс</option><option value="attack">Атака</option><option value="guard">Защита</option></select><button onclick="removeTeamSlotV4()">Убрать</button></div><div id="formationPreview"></div></section><section class="v4-team-right"><div id="v4TeamInfo" role="status">Выбери позицию или ниндзя</div><div id="teamCards" class="v4-team-cards"></div></section></div></div></div><script>
 const el=id=>document.getElementById(id);
 // Render the upgraded fighters over their existing formation slots. Slot transforms
 // carry movement and combat effects, while HP, targeting and turn logic stay in the game.
@@ -1632,13 +1682,13 @@ function resumeOffline(){
  if(!s.left)return;
  s.pendingOffline=Math.min(43200000,(s.pendingOffline||0)+Math.max(0,Date.now()-s.left));s.left=0;save();
 }
-function claimOffline(){
+function claimOffline(destination='offline'){
  const n=offlineMinutes();if(!n||saveLocked)return;
  const current=JSON.parse(localStorage.getItem(saveKey)||'null');
  if(current&&current.offlineClaim!==s.offlineClaim){alert('Обнови страницу — награда уже получена');return}
  const update={...s,left:0,pendingOffline:0,offlineClaim:Date.now(),coins:s.coins+n*(2+s.wave),xp:s.xp+n*2};
  try{localStorage.setItem(saveKey,JSON.stringify(update))}catch{alert('Не удалось сохранить награду');return}
- Object.assign(s,update);render();modePage('offline');
+ Object.assign(s,update);render();if(destination==='campaign')renderCampaignV4(false);else modePage('offline');return true;
 }
 function leaveArena(){if(!s.left){s.left=Date.now();save()}}
 
@@ -1736,9 +1786,9 @@ function goals(){
  for(let n=2;n<=7;n++)add(life,'star'+n,'Звёзды одного героя',stars,n,{crystals:n*5});
  return rows
 }
-function takeGoal(i){
+function takeGoal(i,destination='goals'){
  const row=goals()[i];if(saveLocked||!row?.ready)return false;
- row.period.taken.push(row.id);givePrize(row.prize);save();render();modePage('goals');return true
+ row.period.taken.push(row.id);givePrize(row.prize);save();render();if(destination==='campaign')renderCampaignBookV4();else modePage('goals');return true
 }
 function shopDay(){
  const day=dayNumber();
@@ -1879,13 +1929,61 @@ function notifyRewards(){
  const n=goals().filter(r=>r.ready).length+Number(canVisit());
  el('readyCount').textContent=n?' '+n+' ':''
 }
-function modePage(key){notifyRewards();
+function modePage(key){if(key==='campaign'){openCampaignV4();return}notifyRewards();
  const dialog=el('modes');
  if(started&&!paused)togglePause();
  el('modeBody').innerHTML=key?'<button onclick="modePage()">‹ Режимы</button><h2>'+modes[key].name+'</h2>'+modes[key].menu():
  Object.entries(modes).map(([k,m])=>'<button class="mode-tile" onclick="modePage(&quot;'+k+'&quot;)">'+m.name+notices(k)+'</button>').join('');
  dialog.scrollTop=0;if(!dialog.open)dialog.showModal();
 }
+const campaignChaptersV4=['У ворот','Погоня в лесу','Пепельный перевал','Мост тумана','Песчаная буря','Ночной дозор','Забытая долина','Крепость дождя','Разлом','Последний рубеж'];
+const campaignTerrainV4=[0,1,2,2,5,4,2,3,3,2];
+let campaignStageV4=1,campaignChapterV4=0;
+function campaignProgressV4(missions){
+ const stars=Array.from({length:100},(_,i)=>Math.max(0,Math.min(3,Number(missions?.[i+1])||0)));
+ let next=stars.findIndex(n=>!n)+1;if(!next)next=100;
+ return {next,cleared:stars.filter(Boolean).length,stars:stars.reduce((a,b)=>a+b,0),values:stars}
+}
+function openCampaignV4(){
+ const dialog=el('modes');if(dialog.open)dialog.close();
+ if(started&&!paused)togglePause();releaseProfile();disposeTeamSceneV4();
+ campaignStageV4=campaignProgressV4(s.missions).next;campaignChapterV4=Math.floor((campaignStageV4-1)/10);
+ el('campaignScreen').classList.add('open');renderCampaignV4()
+}
+function closeCampaignV4(){
+ const screen=el('campaignScreen');if(!screen.classList.contains('open'))return;
+ closeCampaignBookV4();disposeTeamSceneV4();el('v4CampaignCanvas').innerHTML='';screen.classList.remove('open')
+}
+function changeCampaignChapterV4(delta){campaignChapterV4=Math.max(0,Math.min(9,campaignChapterV4+delta));renderCampaignV4(false)}
+function selectCampaignStageV4(n){
+ if(!Number.isInteger(n)||!modes.campaign.allowed(n))return;
+ campaignStageV4=n;campaignChapterV4=Math.floor((n-1)/10);renderCampaignV4(false)
+}
+function startCampaignV4(){if(!saveLocked&&modes.campaign.allowed(campaignStageV4))enterMode('campaign',campaignStageV4)}
+function renderCampaignV4(rebuild=true){
+ const progress=campaignProgressV4(s.missions),chapter=Math.floor((campaignStageV4-1)/10),terrain=campaignTerrainV4[chapter];
+ el('v4CampaignWallet').textContent='Глава '+(chapter+1)+' / 10 · Золото '+prettyPower(s.coins)+' · Кристаллы '+prettyPower(s.crystals);
+ el('v4CampaignTitle').innerHTML='<h3>'+campaignChaptersV4[chapter]+'</h3><small>Этап '+(chapter+1)+'–'+((campaignStageV4-1)%10+1)+' · '+landscapes[terrain]+'</small>';
+ const scene=el('v4CampaignScene');scene.style.backgroundImage=terrain?'url("data:image/svg+xml,'+encodeURIComponent(landscape(terrain))+'")':'url("./test-3d/assets/konoha-beautiful.webp?v=2")';
+ el('v4CampaignPower').textContent='Сила '+prettyPower(teamStrength(s.team.map(id=>({id}))));
+ el('v4CampaignFight').textContent=progress.values[campaignStageV4-1]?'Повторить бой':'В бой';el('v4CampaignFight').disabled=saveLocked||!modes.campaign.allowed(campaignStageV4);
+ const first=campaignChapterV4*10+1,chapterStars=progress.values.slice(first-1,first+9).reduce((a,b)=>a+b,0);
+ el('v4CampaignMap').innerHTML='<div class="v4-chapter-nav"><button onclick="changeCampaignChapterV4(-1)" '+(campaignChapterV4===0?'disabled':'')+'>‹</button><b>'+(campaignChapterV4+1)+'. '+campaignChaptersV4[campaignChapterV4]+'</b><button onclick="changeCampaignChapterV4(1)" '+(campaignChapterV4===9?'disabled':'')+'>›</button></div><div class="v4-stage-map">'+Array.from({length:10},(_,i)=>{const n=first+i,v=progress.values[n-1];return '<button class="v4-stage-node '+(n===campaignStageV4?'current':'')+' '+(v?'cleared':'')+'" '+(!modes.campaign.allowed(n)?'disabled':'')+' onclick="selectCampaignStageV4('+n+')">'+(i+1)+'<small>'+(v?'★'.repeat(v):modes.campaign.allowed(n)?'Вперёд':'—')+'</small></button>'}).join('')+'</div><p>Звёзды главы '+chapterStars+'/30</p><div class="v4-camp-progress"><i style="width:'+chapterStars/30*100+'%"></i></div><p>Пройдено '+progress.cleared+'/100 · Всего звёзд '+progress.stars+'/300</p>';
+ const minutes=offlineMinutes(),prize=progress.values[campaignStageV4-1]?0:campaignStageV4%10===0?60:10;
+ el('v4CampaignRewards').innerHTML='<p>Первая победа: '+prize+' кристаллов</p><div class="v4-camp-reward"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 16V11Q20 0 36 11V16Z"/><rect x="4" y="16" width="32" height="20" rx="3"/><path d="M10 16v20m20-20v20" fill="none"/><rect x="16" y="15" width="8" height="10" rx="2" fill="#ffe6a2"/></svg><div><b>AFK-сундук · '+minutes+' / 720 мин</b>Золото '+minutes*(2+s.wave)+' · Опыт '+minutes*2+'</div><button class="v4-gold" '+(!minutes||saveLocked?'disabled':'')+' onclick="claimOffline(&quot;campaign&quot;)">Забрать</button></div>';
+ if(rebuild){ensureFormation();const points=teamSlotPoints(formationSizes()),host=el('v4CampaignParty');
+  host.innerHTML=points.map(({slot,x,y})=>{const c=roster.find(v=>v.id===s.formationSlots[slot]);return c?'<div id="v4CampSlot'+slot+'" class="v4-camp-member" style="left:'+x+'%;top:'+y+'%">'+heroAvatarHTML(c)+'<span>'+c.name+'</span></div>':''}).join('');
+  applyExternalPortraits(host);el('v4CampaignCanvas').innerHTML='';mountTeamSceneV4(points,'v4CampaignCanvas','campaignScreen','v4CampSlot')
+ }
+}
+function openCampaignBookV4(){el('v4CampBook').classList.add('open');renderCampaignBookV4()}
+function closeCampaignBookV4(){el('v4CampBook').classList.remove('open')}
+function renderCampaignBookV4(){
+ const progress=campaignProgressV4(s.missions);
+ const rows=goals().map((r,i)=>({r,i})).filter(({r})=>r.id.startsWith('story'));
+ el('v4BookPages').innerHTML='<article class="v4-book-page"><h3>Путь шиноби</h3><p>Пройдено '+progress.cleared+' из 100 этапов.</p><p>Получено '+progress.stars+' из 300 звёзд.</p><p>Первая победа: 10 кристаллов, финал главы: 60.</p></article>'+rows.map(({r,i})=>'<article class="v4-book-page"><h3>'+r.target+' миссий</h3><p>'+Math.min(r.value,r.target)+' / '+r.target+'</p><p>'+prizeText(r.prize)+'</p><button '+(!r.ready||saveLocked?'disabled':'')+' onclick="takeGoal('+i+',&quot;campaign&quot;)">'+(r.done?'Получено':r.ready?'Забрать':'Не открыто')+'</button></article>').join('');
+}
+
 function showVillage(){
  const dialog=el('modes');if(dialog.open)dialog.close();
  if(started&&!paused)togglePause();
@@ -1898,7 +1996,7 @@ function villageMainAction(){
 }
 function enterMode(key,n){
  if(!['wave','campaign','tower','arena','world','dungeon','lab','clan'].includes(key)||!Number.isSafeInteger(n)||n<1||modes[key].allowed&&!modes[key].allowed(n))return;
- el('modes').close();
+ el('modes').close();closeCampaignV4();
  window.trainingSlow=key==='lab';
  if(!window.trainingSlow&&BattleTempo.speed===.5)BattleTempo.setSpeed(1);
  document.body.classList.remove('cinema');el('battle3d').style.scale='';
@@ -1907,7 +2005,7 @@ function enterMode(key,n){
 }
 function resultActions(won,key,n){
  const next=won&&['campaign','tower'].includes(key)&&n<100;
- return '<div>'+((key==='tower'&&won)?'':modeButton(key,key==='wave'?s.wave:n,key==='wave'&&won?'Следующая волна':'Повторить'))+(next?modeButton(key,n+1,'Дальше'):'')+'<button onclick="el(&quot;modes&quot;).close();openTeam()">Сменить отряд</button><button onclick="modePage()">Режимы</button></div>'
+ return '<div>'+((key==='tower'&&won)?'':modeButton(key,key==='wave'?s.wave:n,key==='wave'&&won?'Следующая волна':'Повторить'))+(next?modeButton(key,n+1,'Дальше'):'')+(key==='campaign'?'<button onclick="openCampaignV4()">К карте главы</button>':'')+'<button onclick="el(&quot;modes&quot;).close();openTeam()">Сменить отряд</button><button onclick="modePage()">Режимы</button></div>'
 }
 function showResult(won,key,n){
  const dialog=el('modes');el('modeBody').innerHTML=resultActions(won,key,n)+lastReport;el('modeBody').parentElement.scrollTop=0;
@@ -2061,10 +2159,10 @@ function disposeTeamSceneV4(){
  if(old.frame)cancelAnimationFrame(old.frame);
  old.observer?.disconnect();for(const item of old.items||[])item.motion?.dispose?.();old.renderer?.dispose();old.renderer?.forceContextLoss();
 }
-function mountTeamSceneV4(points){
+function mountTeamSceneV4(points,hostId='v4FormationCanvas',screenId='teamModal',slotPrefix='v4Slot'){
  disposeTeamSceneV4();
- const host=el('v4FormationCanvas');
- if(!host||!el('teamModal').classList.contains('open')||!window.THREE||!THREE.GLTFLoader||!host.clientWidth||!host.clientHeight)return;
+ const host=el(hostId);
+ if(!host||!el(screenId).classList.contains('open')||!window.THREE||!THREE.GLTFLoader||!host.clientWidth||!host.clientHeight)return;
  let renderer;
  try{
   renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.outputEncoding=THREE.sRGBEncoding;host.appendChild(renderer.domElement);
@@ -2085,7 +2183,7 @@ function mountTeamSceneV4(points){
    const deliver=model=>{
     if(v4TeamScene!==state||!model)return;
     const f=normalizedFighter(model);if(!f)return;
-    group.add(f);group.rotation.y=.12;entry.motion=makeHeroMotion(id,f);el('v4Slot'+point.slot)?.classList.add('model-ready');fit()
+    group.add(f);group.rotation.y=.12;entry.motion=makeHeroMotion(id,f);el(slotPrefix+point.slot)?.classList.add('model-ready');fit()
    };
    deliver.stale=()=>v4TeamScene!==state;fetchHeroModel(CombatProfile.modelKey(id,remoteHeroModels),deliver)
   }
@@ -2281,7 +2379,7 @@ function renderCollection(){
 }
 function openCharacter(id,origin='team'){disposeTeamSceneV4();v4ProfileReturn=origin;if(started&&!paused)togglePause();selectedProfile=id;el('teamModal').classList.remove('open');el('profileModal').classList.add('open');renderProfile()}
 function openTeam(){v4SelectedSlot=-1;el('tactics').value=s.tactics||'balanced';if(started&&!paused)togglePause();el('teamModal').classList.add('open');renderTeamCards()}
-function closeTeam(){disposeTeamSceneV4();v4SelectedSlot=-1;el('teamModal').classList.remove('open');renderTeams();render()}
+function closeTeam(){disposeTeamSceneV4();v4SelectedSlot=-1;el('teamModal').classList.remove('open');renderTeams();render();if(el('campaignScreen').classList.contains('open'))renderCampaignV4()}
 function toggleMember(id){
 if(s.team.length===1&&s.team.includes(id)){log('Оставь хотя бы одного бойца');return}
 if(s.team.includes(id)){s.team=s.team.filter(x=>x!==id)}
