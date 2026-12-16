@@ -865,6 +865,7 @@ ensureFormation();save();initTeams();renderTeamCards();
 ensureFormation();
 let allies=[],foes=[];
 const traits={
+ kakashi:{text:"Критический удар даёт ещё 15 чакры один раз за действие",strike(u,v,c){if(c.crit){gain(u,15);proc(u,'Крит +15')}}},
  madara:{text:"Стартовый щит 35% от максимума HP",start(u){u.shield=Math.round(u.maxHp*.35);proc(u,'Доспех')}},
  itachi:{text:"20% уклонения от прямого удара. При уклонении 50% наложить иллюзию (−25% урона следующей атаки)",avoid(u,c){if(!c.direct||Math.random()>=.2)return false;proc(u,'Уклонение');if(Math.random()<.5)c.unit.illusion=1;return true}},
  sasuke:{text:"Серия по одной цели +10% урона за повтор, до +40%",power(u,target){u.chain=u.lastTarget===target?Math.min(4,u.chain+1):0;u.lastTarget=target;if(u.chain)proc(u,'Серия +'+u.chain*10+'%');return 1+u.chain*.1}},
