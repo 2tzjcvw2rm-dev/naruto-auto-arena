@@ -650,8 +650,8 @@ body.village-home>.arena{position:relative;width:100%;height:100vh!important;hei
 .v4-camp-member{position:absolute;transform:translate(-50%,-100%);width:19%;height:45%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
 .v4-camp-member .team-avatar{width:52px!important;height:52px!important;border-radius:50%;border:2px solid #ddc589;background-color:#33434c}
 .v4-camp-member.model-ready .team-avatar{display:none}
-.v4-camp-member:after{content:"";height:12px;width:80%;border-radius:50%;border:1px solid #e7c98688;background:#c3b47833}
-.v4-camp-member span:last-child{font-size:10px;color:#fff2d4;text-shadow:0 1px 3px #111;white-space:nowrap}
+.v4-camp-member:after{content:"";height:9px;width:70%;border-radius:50%;border:1px solid #e7c98655;background:radial-gradient(ellipse,#112523aa,transparent 72%);flex:none}
+.v4-camp-member span:last-child{position:absolute;top:100%;font-size:10px;color:#fff2d4;text-shadow:0 1px 3px #111;white-space:nowrap}
 .v4-campaign-foot{position:absolute;z-index:3;left:9px;right:9px;bottom:7px;display:flex;justify-content:space-between;align-items:center;gap:6px}
 .v4-campaign-foot small{color:#f8d89b;text-shadow:0 1px 3px #111}
 .v4-campaign-panel{min-width:0;min-height:0;overflow:auto;padding:8px 11px;background:linear-gradient(#30484b,#162d35)}
@@ -2097,6 +2097,11 @@ function selectCampaignStageV4(n){
  campaignStageV4=n;campaignChapterV4=Math.floor((n-1)/10);renderCampaignV4(false)
 }
 function startCampaignV4(){if(!saveLocked&&modes.campaign.allowed(campaignStageV4))enterMode('campaign',campaignStageV4)}
+// Campaign preview is a group standing on a road, not a tactical overhead grid.
+function campaignPartyPointsV4(slots){
+ const filled=slots.map((id,slot)=>({id,slot})).filter(p=>p.id),count=filled.length;
+ return filled.map((p,i)=>({slot:p.slot,x:count===1?50:12+76*i/(count-1),y:i%2===0?86:76,size:i%2===0?.80:.69}))
+}
 function renderCampaignV4(rebuild=true){
  const progress=campaignProgressV4(s.missions),chapter=Math.floor((campaignStageV4-1)/10),terrain=campaignTerrainV4[chapter];
  el('v4CampaignWallet').textContent='Глава '+(chapter+1)+' / 10 · Золото '+prettyPower(s.coins)+' · Кристаллы '+prettyPower(s.crystals);
@@ -2108,7 +2113,7 @@ function renderCampaignV4(rebuild=true){
  el('v4CampaignMap').innerHTML='<div class="v4-chapter-nav"><button onclick="changeCampaignChapterV4(-1)" '+(campaignChapterV4===0?'disabled':'')+'>‹</button><b>'+(campaignChapterV4+1)+'. '+campaignChaptersV4[campaignChapterV4]+'</b><button onclick="changeCampaignChapterV4(1)" '+(campaignChapterV4===9?'disabled':'')+'>›</button></div><div class="v4-stage-map">'+Array.from({length:10},(_,i)=>{const n=first+i,v=progress.values[n-1];return '<button class="v4-stage-node '+(n===campaignStageV4?'current':'')+' '+(v?'cleared':'')+'" '+(!modes.campaign.allowed(n)?'disabled':'')+' onclick="selectCampaignStageV4('+n+')">'+(i+1)+'<small>'+(v?'★'.repeat(v):modes.campaign.allowed(n)?'Вперёд':'—')+'</small></button>'}).join('')+'</div><p>Звёзды главы '+chapterStars+'/30</p><div class="v4-camp-progress"><i style="width:'+chapterStars/30*100+'%"></i></div><p>Пройдено '+progress.cleared+'/100 · Всего звёзд '+progress.stars+'/300</p>';
  const minutes=offlineMinutes(),prize=progress.values[campaignStageV4-1]?0:campaignStageV4%10===0?60:10;
  el('v4CampaignRewards').innerHTML='<p>Первая победа: '+prize+' кристаллов</p><div class="v4-camp-reward"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 16V11Q20 0 36 11V16Z"/><rect x="4" y="16" width="32" height="20" rx="3"/><path d="M10 16v20m20-20v20" fill="none"/><rect x="16" y="15" width="8" height="10" rx="2" fill="#ffe6a2"/></svg><div><b>AFK-сундук · '+minutes+' / 720 мин</b>Золото '+minutes*(2+s.wave)+' · Опыт '+minutes*2+'</div><button class="v4-gold" '+(!minutes||saveLocked?'disabled':'')+' onclick="claimOffline(&quot;campaign&quot;)">Забрать</button></div>';
- if(rebuild){ensureFormation();const points=teamSlotPoints(formationSizes()),host=el('v4CampaignParty');
+ if(rebuild){ensureFormation();const points=campaignPartyPointsV4(s.formationSlots),host=el('v4CampaignParty');
   host.innerHTML=points.map(({slot,x,y})=>{const c=roster.find(v=>v.id===s.formationSlots[slot]);return c?'<div id="v4CampSlot'+slot+'" class="v4-camp-member" style="left:'+x+'%;top:'+y+'%">'+heroAvatarHTML(c)+'<span>'+c.name+'</span></div>':''}).join('');
   applyExternalPortraits(host);el('v4CampaignCanvas').innerHTML='';mountTeamSceneV4(points,'v4CampaignCanvas','campaignScreen','v4CampSlot')
  }
@@ -2129,7 +2134,7 @@ function showInstallV4(){
 function showVillage(){
  const dialog=el('modes');if(dialog.open)dialog.close();
  if(started&&!paused)togglePause();
- releaseProfile();document.body.classList.remove('battle-v4','v4BattleDetails');document.body.classList.add('village-home');
+ disposeTeamSceneV4();releaseProfile();document.body.classList.remove('battle-v4','v4BattleDetails');document.body.classList.add('village-home');
  el('startOverlay').style.display='block';el('startButton').textContent=started?'Продолжить бой':'Начать бой';render()
 }
 function villageMainAction(){
@@ -2348,7 +2353,7 @@ function removeTeamSlotV4(){
 function disposeTeamSceneV4(){
  const old=v4TeamScene;v4TeamScene=null;if(!old)return;
  if(old.frame)cancelAnimationFrame(old.frame);
- old.observer?.disconnect();for(const item of old.items||[])item.motion?.dispose?.();old.renderer?.dispose();old.renderer?.forceContextLoss();
+ old.observer?.disconnect();for(const item of old.items||[])item.motion?.dispose?.();old.renderer?.dispose();old.renderer?.forceContextLoss();old.renderer?.domElement?.remove();
 }
 function mountTeamSceneV4(points,hostId='v4FormationCanvas',screenId='teamModal',slotPrefix='v4Slot'){
  disposeTeamSceneV4();
@@ -2364,7 +2369,7 @@ function mountTeamSceneV4(points,hostId='v4FormationCanvas',screenId='teamModal'
    if(v4TeamScene!==state)return;
    const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
    const aspect=w/h;camera.left=-aspect;camera.right=aspect;camera.updateProjectionMatrix();renderer.setSize(w,h,false);
-   state.items.forEach(({group,point})=>{group.position.set((point.x/50-1)*aspect,1-point.y/50+point.size/2+.025,0);group.scale.setScalar(point.size)});
+   state.items.forEach(({group,point})=>{group.position.set((point.x/50-1)*aspect,1-point.y/50+point.size/2+.04,0);group.scale.setScalar(point.size)});
    renderer.render(scene,camera)
   }
   fit();
@@ -3218,6 +3223,7 @@ function instantiateHero(source){
 }
 function fetchHeroModel(id,callback){
   if(!remoteHeroModels[id]||typeof THREE==='undefined'||!THREE.GLTFLoader){callback(null);return}
+  if(callback.stale?.())return;
   if(modelCache[id]){callback(instantiateHero(modelCache[id]));return}
   if(pendingModels[id]){pendingModels[id].push(callback);return}
   pendingModels[id]=[callback];
