@@ -780,6 +780,18 @@ function readProgress(raw){
  for(const k of ['coins','level','wave','damage','speed','maxHp','critChance','critDamage']){
   if(k in data&&!number(data[k]))throw Error('Ошибка параметра '+k);
  }
+ for(const k of ['xp','crystals','stones','awakening','scrolls','visits','visitDay','floor','record','rating','musicVolume','effectsVolume']){
+  if(k in data&&!number(data[k]))throw Error('Неверное значение '+k)
+ }
+ if(data.locationId!=null&&(!number(data.locationId)||data.locationId>5))throw Error('Неизвестная локация');
+ if(data.market!==undefined&&(!record(data.market)||!number(data.market.day)||!Array.isArray(data.market.counts)||data.market.counts.some(n=>n!=null&&(!number(n)||n>3))))throw Error('Повреждён обмен');
+ if(data.journal!==undefined){
+  if(!record(data.journal))throw Error('Повреждены задания');
+  for(const key of ['daily','weekly','life']){
+   const p=data.journal[key];
+   if(p!==undefined&&(!record(p)||!Array.isArray(p.taken)||!p.taken.every(x=>typeof x==='string')||!['period','wins','battles','modes'].every(k=>number(p[k]))))throw Error('Ошибка заданий')
+  }
+ }
  if(!('wave' in data||'level' in data))throw Error('Нет прогресса');
  if(data.team!==undefined&&(!Array.isArray(data.team)||data.team.some(id=>typeof id!=='string')))throw Error('Ошибка команды');
  const seen=new Set();
@@ -1453,10 +1465,10 @@ function modePage(key){notifyRewards();
  if(started&&!paused)togglePause();
  el('modeBody').innerHTML=key?'<button onclick="modePage()">‹ Режимы</button><h2>'+modes[key].name+'</h2>'+modes[key].menu():
  Object.entries(modes).map(([k,m])=>'<button class="mode-tile" onclick="modePage(&quot;'+k+'&quot;)">'+m.name+notices(k)+'</button>').join('');
- if(!dialog.open)dialog.showModal();
+ dialog.scrollTop=0;if(!dialog.open)dialog.showModal();
 }
 function enterMode(key,n){
- if(!modes[key]||modes[key].allowed&&!modes[key].allowed(n))return;
+ if(!['wave','campaign','tower','arena','world','dungeon','lab','clan'].includes(key)||!Number.isSafeInteger(n)||n<1||modes[key].allowed&&!modes[key].allowed(n))return;
  el('modes').close();
  window.trainingSlow=key==='lab';
  if(!window.trainingSlow&&BattleTempo.speed===.5)BattleTempo.setSpeed(1);
@@ -1475,7 +1487,7 @@ function showResult(won,key,n){
 function finishMode(won){
  const {key,n}=match;
  started=false;paused=false;
- const reward=modes[key].finish?.(won,n)||'';render();lastReport='<p>'+reward+'</p>'+lastReport;
+ const reward=modes[key].finish?.(won,n)||'';el('pauseButton').textContent='Режимы';render();lastReport='<p>'+reward+'</p>'+lastReport;
  save();
  showResult(won,key,n);
 }
@@ -2670,7 +2682,10 @@ function startPairDemo(){
 }
 function startGame(){el('turnLine').innerHTML='';releaseProfile();for(const key of BattleTempo.pending())BattleTempo.cancel(key);BattleTempo.setPaused(false);BattleTempo.cancel('action');roundInProgress=false;battleRoundNumber=0;started=true;paused=false;el('startOverlay').style.display='none';el('pauseButton').textContent='⏸ Пауза';try{initTeams();music(battleTheme());log('⚔️ Бой начался!');schedule()}catch(e){console.error('Battle startup:',e);log('Ошибка боя: '+e.message)}}
 function togglePause(){
-if(!started){startGame();return}
+if(!started){
+ if(match.key!=='wave'){modePage(match.key);return}
+ startGame();return
+}
 paused=!paused;
 BattleTempo.setPaused(paused);
 if(!paused&&!roundInProgress&&!BattleTempo.pending().includes('round'))schedule();
