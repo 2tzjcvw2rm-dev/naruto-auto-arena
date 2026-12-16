@@ -1046,6 +1046,10 @@ function impactMark(v,heavy){
  if(!window.Element||s.skipScenes||!started||typeof document.getElementById('weather')?.animate!=='function'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
  const own=allies.includes(v),target=el((own?'allyTeam':'foeTeam')+(own?allies:foes).indexOf(v)),host=el('weather');
  if(!target||host.childElementCount>100)return;
+ if(heavy&&host.pulse?.playState!=='running'){
+  host.pulse=el('battle3d').animate([{transform:'scale(1)'},{transform:'scale(1.025) translateY(2px)'},{transform:'scale(1)'}],240);
+  host.animate([{opacity:.25},{opacity:1}],320)
+ }
  const rect=target.getBoundingClientRect(),base=host.getBoundingClientRect();
  for(let i=0;i<(heavy?10:4);i++){
   const mark=document.createElement('span'),a=i*2.4;
