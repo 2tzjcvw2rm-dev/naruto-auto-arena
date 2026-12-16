@@ -923,6 +923,7 @@ function grant(u,key,turns=1,source){
  if(!statuses[key]||u.curHp<=0)return false;
  if(u.controlImmune&&['stun','sealTurns','root','taunt','illusion'].includes(key))return false;
  if(key==='taunt')u.provoker=source;
+ if(source&&['burn','bleed','poison','regen'].includes(key))(u.sources??={})[key]=source;
  u[key]=Math.max(u[key]||0,turns);
  (u.appliedAt??={})[key]=battleRoundNumber;
  return true;
@@ -1105,6 +1106,11 @@ function impactMark(v,heavy){
   anim.onfinish=()=>retireMark(mark)
  }
 }
+function indirect(source,v,amount){
+ const damage=receive(v,amount);
+ if(source&&damage){tally(source).damage+=damage;if(v.curHp<=0)tally(source).kills++}
+ return damage
+}
 function receive(v,amount,cast){
  if(v.curHp<=0||amount<=0||v.invincible)return 0;
  if(cast){
@@ -1130,9 +1136,9 @@ function receive(v,amount,cast){
    const debuff={kakashi:'slow',naruto:'exposed',pain:'weak',sasuke:'healLock'}[cast.unit.id];
    if(debuff)grant(v,debuff);
   }
-  if(cast.action===0&&['itachi','sasuke'].includes(cast.unit.id))grant(v,'burn',2);
-  if(cast.unit.id==='konan'&&cast.action===0)grant(v,'bleed',2);
-  if(cast.unit.id==='itachi'&&cast.action===1)grant(v,'poison',2);
+  if(cast.action===0&&['itachi','sasuke'].includes(cast.unit.id))grant(v,'burn',2,cast.unit);
+  if(cast.unit.id==='konan'&&cast.action===0)grant(v,'bleed',2,cast.unit);
+  if(cast.unit.id==='itachi'&&cast.action===1)grant(v,'poison',2,cast.unit);
   if(cast.unit.id==='pain'&&cast.action===2&&Math.random()<.25&&grant(v,'stun'))tally(cast.unit).control++;
   if(cast.unit.id==='konan'&&cast.action===1&&grant(v,'root'))tally(cast.unit).control++;
   if(cast.unit.id==='obito'&&cast.action===0&&grant(v,'taunt',1,cast.unit))tally(cast.unit).control++;
@@ -1171,13 +1177,13 @@ function receive(v,amount,cast){
  }
  if(cast&&dealt>0&&cast.unit.curHp>0){
   if(cast.unit.leech)restore(cast.unit,cast.unit,Math.round(dealt*.2));
-  if(v.counter&&v.curHp>0&&!cast.retaliated){cast.retaliated=true;receive(cast.unit,Math.round(dealt*.3))}
+  if(v.counter&&v.curHp>0&&!cast.retaliated){cast.retaliated=true;indirect(v,cast.unit,Math.round(dealt*.3))}
  }
  return dealt;
 }
 function periodic(u){
- for(const [key,rate] of [['burn',.04],['poison',.03],['bleed',.05]])if(u[key]&&u.curHp>0)receive(u,Math.ceil(u.maxHp*rate));
- if(u.regen&&u.curHp>0)restore(u,u,Math.ceil(u.maxHp*.05));
+ for(const [key,rate] of [['burn',.04],['poison',.03],['bleed',.05]])if(u[key]&&u.curHp>0)indirect(u.sources?.[key],u,Math.ceil(u.maxHp*rate));
+ if(u.regen&&u.curHp>0)restore(u.sources?.regen||u,u,Math.ceil(u.maxHp*.05));
 }
 function startTraits(){
  for(const u of [...allies,...foes])if(u.curHp>0&&!u.kamuiUntilRound){periodic(u);if(u.meditate&&u.curHp>0)gain(u,10);if(u.curHp>0)traits[u.id]?.round?.(u)}
@@ -1828,6 +1834,7 @@ function launchDuet({d,pair},team,enemy,alive){
   for(const v of alive){
    if(v.curHp<=0||v.kamuiUntilRound)continue;
    const dealt=receive(v,damage,cast);
+   const share=Math.floor(dealt/2);tally(pair[0]).damage-=share;tally(pair[1]).damage+=share;
    if(dealt&&v.curHp>0)d.after(v,pair);
   }
   log(d.icon+' '+d.name+' · совместный удар');renderTeams();
@@ -1920,7 +1927,7 @@ else if(secondary){
 }else gain(unit,25);
 if(unit.id==='sakura'&&action===2){
 const hurt=own.filter(x=>x.curHp>0&&!x.kamuiUntilRound).sort((a,b)=>a.curHp/a.maxHp-b.curHp/b.maxHp)[0];
-if(hurt){grant(hurt,'regen',2);healed=restore(unit,hurt,Math.round(hurt.maxHp*.52*rankRate(unit,2)));playJutsu(unit,own===allies?'allyTeam':'foeTeam',own.indexOf(unit),own===allies?'allyTeam':'foeTeam',own.indexOf(hurt),action,el((own===allies?'allyTeam':'foeTeam')+own.indexOf(hurt)));log('💚 Сакура лечит '+hurt.name+' на '+healed+' HP')}
+if(hurt){grant(hurt,'regen',2,unit);healed=restore(unit,hurt,Math.round(hurt.maxHp*.52*rankRate(unit,2)));playJutsu(unit,own===allies?'allyTeam':'foeTeam',own.indexOf(unit),own===allies?'allyTeam':'foeTeam',own.indexOf(hurt),action,el((own===allies?'allyTeam':'foeTeam')+own.indexOf(hurt)));log('💚 Сакура лечит '+hurt.name+' на '+healed+' HP')}
 }else if(unit.id==='sakura'&&action===1){
 own.filter(x=>x.curHp>0&&!x.kamuiUntilRound).forEach(x=>grant(x,'buff',2));
 playJutsu(unit,own===allies?'allyTeam':'foeTeam',own.indexOf(unit),own===allies?'allyTeam':'foeTeam',own.indexOf(unit),action,el((own===allies?'allyTeam':'foeTeam')+own.indexOf(unit)));
@@ -1976,7 +1983,7 @@ if(unit.id==='kakashi'){
  const impact=()=>{if(unit.curHp<=0||unit.kamuiUntilRound||(own!==allies&&own!==foes)||!own.includes(unit))return;
  if(action===2){
  if(!opponents.includes(target)||target.curHp<=0||target.kamuiUntilRound)return;
- tally(unit).control++;target.kamuiUntilRound=battleRoundNumber+2;
+ tally(unit).control++;target.kamuiSource=unit;target.kamuiUntilRound=battleRoundNumber+2;
  log('Какаши · Камуи → '+target.name+': отсутствует 2 полных раунда');renderTeams();return;
  }
  for(const victim of victims){if(opponents.includes(victim)&&victim.curHp>0&&!victim.kamuiUntilRound)receive(victim,amount,cast);}
@@ -2068,7 +2075,7 @@ function finishKamuiRound(){
  for(const [side,units] of [['allyTeam',allies],['foeTeam',foes]])units.forEach((u,i)=>{
   if(!u.kamuiUntilRound||battleRoundNumber<u.kamuiUntilRound)return;
   u.kamuiUntilRound=0;
-  const amount=Math.round(u.maxHp*.40);receive(u,amount);
+  const amount=indirect(u.kamuiSource,u,Math.round(u.maxHp*.40));delete u.kamuiSource;
   if(arena3d?.returnKamui)arena3d.returnKamui(side,i);
   const point=arena3d?.point?.(side,i),host=document.querySelector('.arena');
   if(host){const pop=document.createElement('div');pop.className='damage-pop';pop.textContent='−'+amount;
