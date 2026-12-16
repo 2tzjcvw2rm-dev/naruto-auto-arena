@@ -783,6 +783,7 @@ function readProgress(raw){
  for(const k of ['xp','crystals','stones','awakening','scrolls','visits','visitDay','floor','record','rating','musicVolume','effectsVolume','voiceVolume','masterVolume','uiVolume']){
   if(k in data&&!number(data[k]))throw Error('Неверное значение '+k)
  }
+ if(data.voiceFallback!==undefined&&typeof data.voiceFallback!=='boolean')throw Error('Неверный режим голоса');
  if(data.audioMuted!==undefined&&typeof data.audioMuted!=='boolean')throw Error('Неверная настройка звука');
  for(const k of ['musicVolume','effectsVolume','voiceVolume','masterVolume','uiVolume'])if(k in data)data[k]=Math.min(100,data[k]);
  if(data.locationId!=null&&(!number(data.locationId)||data.locationId>5))throw Error('Неизвестная локация');
@@ -1069,11 +1070,11 @@ function masterOutput(){
 }
 function applyAudioSettings(){
  if(masterBus)masterBus.gain.setTargetAtTime(s.audioMuted?0:audioLevel('masterVolume')/100,audioCtx.currentTime,.025);
- if(s.audioMuted||!audioLevel('voiceVolume')||!audioLevel('masterVolume'))stopVoice()
+ if(s.audioMuted||!audioLevel('voiceVolume')||!audioLevel('masterVolume'))stopVoice();else if(typeof activeVoice!=='undefined'&&activeVoice?.gain)activeVoice.gain.gain.setTargetAtTime(audioLevel('voiceVolume')/100,audioCtx.currentTime,.025)
 }
 function setAudioLevel(key,value){if(!Object.hasOwn(audioDefaults,key))return;s[key]=Math.max(0,Math.min(100,Math.round(Number(value)||0)));applyAudioSettings();save()}
 function setAudioMuted(value){s.audioMuted=!!value;applyAudioSettings();save()}
-function previewVoice(){stopVoice();const ok=speakBattle('naruto',1);const e=el('voiceStatus');if(e)e.textContent=ok?'Озвучка: Расенган!':'Японский системный голос недоступен или звук выключен.'}
+async function previewVoice(){unlockAudio();await initializeVoiceClips();stopVoice();const ok=speakBattle('naruto',1);voiceStatus(ok?'Озвучка: Расенган!':'Нет записи naruto-1.mp3 или звук выключен. Добавьте файл либо включите синтетический резерв.')}
 const themes={
  menu:{ms:480,root:146.83,notes:[0,7,12,10,7,3,5,7,0,3,7,10,12,10,7,null],drum:0},
  village:{ms:420,root:164.81,notes:[0,3,7,12,10,7,3,5,7,12,15,12,10,7,3,null],drum:1},
@@ -1092,7 +1093,7 @@ function music(name,force=false){
  clearTimeout(musicTimer);musicTimer=null;
  const t=audioCtx.currentTime,old=musicBus;
  if(old){old.gain.cancelScheduledValues(t);old.gain.setTargetAtTime(.0001,t,.12);setTimeout(()=>{try{old.disconnect()}catch{}},900)}
- const bus=audioCtx.createGain();musicBus=bus;bus.gain.setValueAtTime(.0001,t);bus.gain.setTargetAtTime(1,t,.16);bus.connect(masterOutput());
+ const bus=audioCtx.createGain();musicBus=bus;bus.gain.setValueAtTime(.0001,t);bus.gain.setTargetAtTime(activeVoice?.28:1,t,.16);bus.connect(masterOutput());
  const theme=themes[name];let i=0;
  function beat(){
   if(document.hidden||musicBus!==bus){musicTimer=null;return}
@@ -1118,7 +1119,7 @@ function battleTheme(){
 function unlockAudio(){
  const Audio=window.AudioContext||window.webkitAudioContext;
  if(!Audio)return;
- try{audioCtx??=new Audio();masterOutput();if(audioCtx.state==='suspended')audioCtx.resume().then(()=>{if(!musicTimer&&!document.hidden)music(themeName||(started?battleTheme():'village'),true)}).catch(()=>{});else if(!musicTimer)music(themeName||(started?battleTheme():'village'),true)}catch{}
+ try{audioCtx??=new Audio();masterOutput();if(!voiceReady||!voiceBuffers.size)initializeVoiceClips().catch(()=>{});if(audioCtx.state==='suspended')audioCtx.resume().then(()=>{if(!musicTimer&&!document.hidden)music(themeName||(started?battleTheme():'village'),true)}).catch(()=>{});else if(!musicTimer)music(themeName||(started?battleTheme():'village'),true)}catch{}
 }
 document.addEventListener('click',e=>{unlockAudio();if(e.target.closest?.('button'))sound('ui')},true);
 function tone(from,to,duration,type,volume,delay=0,bus){
@@ -1226,21 +1227,101 @@ const battleVoices={
  konan:[1.02,.94,'紙の槍！','紙の罠！','神の紙者の術！'],
  obito:[.84,1.08,'行くぞ！','神威！','イザナギ！']
 };
-let activeVoice=null;
-function stopVoice(){if(activeVoice){activeVoice=null;try{window.speechSynthesis?.cancel()}catch{}}}
+// Bundled recordings must have documented redistribution permission.
+// Map a key to a same-origin audio path when an approved recording is added.
+const bundledVoiceClips={};
+const voiceClips=new Map(),voiceBuffers=new Map(),voiceLoads=new Map();
+let activeVoice=null,voiceDbPromise,voiceReady=false,voiceInitPromise;
+const voiceEvents={'行くぞ！':'intro','くっ！':'hurt','勝った！':'win','くっ、負けた…':'loss'};
+function voiceKey(id,line){
+ if(!Object.hasOwn(battleVoices,id))return null;
+ const event=typeof line==='number'&&Number.isInteger(line)&&line>=0&&line<=2?String(line):voiceEvents[line];
+ return event!==undefined?id+'-'+event:null
+}
+function voiceFileKey(name){
+ const match=/^([a-z]+)-(0|1|2|intro|hurt|win|loss)\.(mp3|m4a|wav|ogg|aac|opus)$/i.exec(name);
+ return match&&voiceKey(match[1].toLowerCase(),/^[012]$/.test(match[2])?Number(match[2]):Object.keys(voiceEvents).find(k=>voiceEvents[k]===match[2].toLowerCase()))||null
+}
+function voiceDb(){
+ if(!window.indexedDB)return Promise.resolve(null);
+ if(!voiceDbPromise)voiceDbPromise=new Promise(resolve=>{
+  try{const request=window.indexedDB.open('naruto-voice-clips-v1',1);
+   request.onupgradeneeded=()=>request.result.createObjectStore('clips',{keyPath:'key'});
+   request.onsuccess=()=>resolve(request.result);request.onerror=request.onblocked=()=>resolve(null)
+  }catch{resolve(null)}
+ });
+ return voiceDbPromise
+}
+async function storeVoiceClip(key,file){
+ const db=await voiceDb();if(!db)return false;
+ return new Promise(resolve=>{try{const tx=db.transaction('clips','readwrite');tx.objectStore('clips').put({key,file});tx.oncomplete=()=>resolve(true);tx.onabort=tx.onerror=()=>resolve(false)}catch{resolve(false)}})
+}
+async function decodeVoiceClip(key){
+ if(voiceBuffers.has(key))return voiceBuffers.get(key);
+ if(voiceLoads.has(key))return voiceLoads.get(key);
+ if(!audioCtx?.decodeAudioData||(!voiceClips.has(key)&&!Object.hasOwn(bundledVoiceClips,key)))return null;
+ const load=(async()=>{try{
+  const data=voiceClips.has(key)?await voiceClips.get(key).arrayBuffer():await fetch(bundledVoiceClips[key]).then(r=>{if(!r.ok)throw Error('voice file');return r.arrayBuffer()});
+  const buffer=await audioCtx.decodeAudioData(data);
+  if(!buffer.duration||buffer.duration>15)return null;
+  voiceBuffers.set(key,buffer);return buffer
+ }catch{return null}})();
+ voiceLoads.set(key,load);try{return await load}finally{voiceLoads.delete(key)}
+}
+async function initializeVoiceClips(){
+ if(!voiceInitPromise)voiceInitPromise=(async()=>{
+  const db=await voiceDb();
+  if(db){const rows=await new Promise(resolve=>{try{const request=db.transaction('clips','readonly').objectStore('clips').getAll();request.onsuccess=()=>resolve(request.result);request.onerror=()=>resolve([])}catch{resolve([])}});
+   for(const row of rows)if(!voiceClips.has(row.key)&&row.file)voiceClips.set(row.key,row.file)
+  }
+  voiceReady=true
+ })();
+ await voiceInitPromise;
+ await Promise.all([...new Set([...Object.keys(bundledVoiceClips),...voiceClips.keys()])].map(decodeVoiceClip));
+}
+function voiceStatus(message){const node=el('voiceStatus');if(node)node.textContent=message}
+async function importVoiceClips(files){
+ unlockAudio();await initializeVoiceClips();let added=0,persisted=0,failed=0;
+ for(const file of Array.from(files||[]).slice(0,105)){
+  const key=voiceFileKey(file.name);if(!key||file.size>5*1024*1024){failed++;continue}
+  const previous=voiceClips.get(key);voiceClips.set(key,file);voiceBuffers.delete(key);
+  if(await decodeVoiceClip(key)){added++;if(await storeVoiceClip(key,file))persisted++}
+  else{failed++;if(previous)voiceClips.set(key,previous);else voiceClips.delete(key);await decodeVoiceClip(key)}
+ }
+ voiceStatus('Загружено: '+added+' · сохранено на устройстве: '+persisted+' · пропущено: '+failed)
+}
+function duckVoice(on){
+ if(musicBus&&audioCtx){const t=audioCtx.currentTime;musicBus.gain.cancelScheduledValues(t);musicBus.gain.setTargetAtTime(on?.28:1,t,on?.035:.18)}
+}
+function stopVoice(){
+ const voice=activeVoice;if(!voice)return;
+ activeVoice=null;
+ try{if(voice.source){voice.source.onended=null;voice.source.stop();voice.source.disconnect();voice.gain.disconnect()}else window.speechSynthesis?.cancel()}catch{}
+ duckVoice(false)
+}
+function setVoiceFallback(value){s.voiceFallback=!!value;stopVoice();save()}
 function speakBattle(id,line){
- const synth=window.speechSynthesis,Voice=window.SpeechSynthesisUtterance,profile=battleVoices[id];
+ const key=voiceKey(id,line),profile=battleVoices[id];
  const volume=audioLevel('voiceVolume')/100*audioLevel('masterVolume')/100;
- if(!profile||!synth||!Voice||!volume||s.audioMuted||document.hidden||activeVoice||synth.speaking||synth.pending)return false;
+ if(!key||!profile||!volume||s.audioMuted||document.hidden||activeVoice)return false;
+ const buffer=voiceBuffers.get(key);
+ if(buffer&&audioCtx?.state==='running'){
+  try{const source=audioCtx.createBufferSource(),gain=audioCtx.createGain();source.buffer=buffer;
+   gain.gain.value=audioLevel('voiceVolume')/100;source.connect(gain);gain.connect(masterOutput());
+   const voice={source,gain};activeVoice=voice;
+   source.onended=()=>{if(activeVoice===voice){activeVoice=null;duckVoice(false)}source.disconnect();gain.disconnect()};
+   duckVoice(true);source.start();return true
+  }catch{stopVoice();return false}
+ }
+ if(!s.voiceFallback)return false;
+ const synth=window.speechSynthesis,Voice=window.SpeechSynthesisUtterance;
+ if(!synth||!Voice||synth.speaking||synth.pending)return false;
  const text=typeof line==='number'?profile[line+2]:line;
- if(!text)return false;
- try{
-  const voices=synth.getVoices().filter(v=>/^ja(?:[-_]|$)/i.test(v.lang));
-  if(!voices.length)return false;
+ try{const voices=synth.getVoices().filter(v=>/^ja(?:[-_]|$)/i.test(v.lang));if(!voices.length)return false;
   const utterance=new Voice(text);utterance.lang='ja-JP';utterance.voice=voices[Object.keys(battleVoices).indexOf(id)%voices.length];utterance.pitch=profile[0];utterance.rate=Math.min(1.5,profile[1]*(BattleTempo.speed>1?1.15:1));utterance.volume=volume;
-  activeVoice=utterance;const done=()=>{if(activeVoice===utterance)activeVoice=null};
-  utterance.onend=utterance.onerror=done;synth.speak(utterance);return true
- }catch{activeVoice=null;return false}
+  const voice={utterance};activeVoice=voice;const done=()=>{if(activeVoice===voice){activeVoice=null;duckVoice(false)}};
+  utterance.onend=utterance.onerror=done;duckVoice(true);synth.speak(utterance);return true
+ }catch{stopVoice();return false}
 }
 const particlePool=[];
 function retireMark(mark){mark.remove();if(particlePool.length<60)particlePool.push(mark)}
@@ -1510,7 +1591,7 @@ function goalMenu(){
 const modes={
 report:{name:'Итоги боя',menu:()=>lastReport||'Заверши первый бой'},
 quality:{name:'Графика',menu:()=>['Авто','Низкая','Средняя','Высокая','Ультра'].map((label,i)=>'<button onclick="chooseQuality('+(i-1)+')">'+((s.detail??-1)===i-1?'✓ ':'')+label+'</button>').join('')+'<p>Меняется разрешение, частота кадров, освещение, тени и количество частиц.</p>'},
-audio:{name:'Звук',menu:()=>'<p><label><input type="checkbox" '+(s.audioMuted?'checked':'')+' onchange="setAudioMuted(this.checked)"> Выключить весь звук</label></p>'+[['masterVolume','Общая громкость'],['musicVolume','Музыка'],['voiceVolume','Голоса'],['effectsVolume','Боевые эффекты'],['uiVolume','Интерфейс']].map(([key,label])=>'<p><label>'+label+' <output>'+audioLevel(key)+'%</output><input aria-label="'+label+'" style="display:block;width:95%;height:44px" type="range" min="0" max="100" value="'+audioLevel(key)+'" oninput="this.previousElementSibling.value=this.value+&quot;%&quot;;setAudioLevel(&quot;'+key+'&quot;,this.value)" onchange="sound(&quot;ui&quot;)"></label></p>').join('')+'<button onclick="previewVoice()">Проверить голос · Расенган</button><p id="voiceStatus" role="status">Голоса синтезируются на японском, если устройство поддерживает японский TTS.</p>'},
+audio:{name:'Звук',menu:()=>'<p><label><input type="checkbox" '+(s.audioMuted?'checked':'')+' onchange="setAudioMuted(this.checked)"> Выключить весь звук</label></p>'+[['masterVolume','Общая громкость'],['musicVolume','Музыка'],['voiceVolume','Голоса'],['effectsVolume','Боевые эффекты'],['uiVolume','Интерфейс']].map(([key,label])=>'<p><label>'+label+' <output>'+audioLevel(key)+'%</output><input aria-label="'+label+'" style="display:block;width:95%;height:44px" type="range" min="0" max="100" value="'+audioLevel(key)+'" oninput="this.previousElementSibling.value=this.value+&quot;%&quot;;setAudioLevel(&quot;'+key+'&quot;,this.value)" onchange="sound(&quot;ui&quot;)"></label></p>').join('')+'<hr><p><b>Записи персонажей</b> · '+(voiceClips.size+Object.keys(bundledVoiceClips).filter(k=>!voiceClips.has(k)).length)+'<br>Добавьте разрешённые аудиофайлы (например naruto-1.mp3, madara-2.m4a). 0 — атака, 1 — второй навык, 2 — ульта; intro/hurt/win/loss — реплики.</p><input aria-label="Загрузить голоса" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.opus" multiple onchange="importVoiceClips(this.files);this.value=&quot;&quot;"><p><label><input type="checkbox" '+(s.voiceFallback?'checked':'')+' onchange="setVoiceFallback(this.checked)"> Синтетический голос при отсутствии записи</label></p><button onclick="previewVoice()">Проверить голос · Расенган</button><p id="voiceStatus" role="status">Без записи техника звучит только эффектами. Личные файлы хранятся на этом устройстве.</p>'},
 terrain:{name:'Локации',menu:()=>['По этапам',...landscapes].map((name,i)=>'<button onclick="s.locationId='+(i?i-1:'null')+';save();atmosphere(match.key===&quot;wave&quot;?s.wave:match.n);modePage(&quot;terrain&quot;)">'+((s.locationId??-1)===i-1?'✓ ':'')+name+'</button>').join('')},
 market:{name:'Обмен',menu:marketMenu},
 calendar:{name:'Календарь',menu:calendarMenu},
