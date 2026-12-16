@@ -772,6 +772,7 @@ function readProgress(raw){
   seen.add(item.id);
  }
  if(data.heroProgress!==undefined&&!record(data.heroProgress))throw Error('Ошибка профилей');
+ if(Object.keys(data.heroProgress||{}).some(k=>!(/^[a-z0-9_-]+$/i.test(k))))throw Error('Неверный ID героя');
  for(const p of Object.values(data.heroProgress||{})){
   if(!record(p)||!number(p.level??1)||!record(p.gear??{}))throw Error('Ошибка героя');
   p.level??=1;
@@ -851,6 +852,18 @@ while(s.formationSlots.length<5)s.formationSlots.push(null);
 for(const id of s.team){if(!used.has(id)){let i=s.formationSlots.indexOf(null);if(i>=0){s.formationSlots[i]=id;used.add(id)}}}
 s.formation={};
 s.formationSlots.forEach((id,i)=>{if(id)s.formation[id]=formationRowForSlot(i)});
+}
+function lineupSlot(i,write){
+ if(!Array.isArray(s.lineups))s.lineups=[];
+ if(write){
+  if(s.lineups[i]&&!confirm('Обновить состав '+(i+1)+'?'))return;
+  s.lineups[i]={ids:s.team.slice(),slots:s.formationSlots.slice(),preset:s.formationPreset,tactics:s.tactics||'balanced'};
+ }else{
+  const p=s.lineups[i];if(!p||!Array.isArray(p.ids)||!Array.isArray(p.slots)||!p.ids.length||p.ids.length>5||new Set(p.ids).size!==p.ids.length||!p.ids.every(id=>roster.some(v=>v.id===id))||!Number.isInteger(p.preset)||!formationPresets[p.preset])return;
+  s.team=p.ids.slice();s.formationSlots=p.slots.slice();s.formationPreset=p.preset;s.tactics=p.tactics;
+  el('tactics').value=s.tactics;ensureFormation();initTeams();
+ }
+ save();renderTeamCards();
 }
 function selectPreset(index){s.formationPreset=index;ensureFormation();save();initTeams();renderTeamCards()}
 function putInSlot(slot,id){
@@ -1164,7 +1177,7 @@ function bondPanel(id){
 }
 function renderTeamCards(){
   renderFormationPreview();
-  el('formationPreview').insertAdjacentHTML('beforeend',bondPanel());
+  el('formationPreview').insertAdjacentHTML('beforeend',bondPanel()+'<div>'+[0,1,2].map(i=>'<button style="min-height:44px" onclick="lineupSlot('+i+',true)">💾 '+(i+1)+'</button><button style="min-height:44px" onclick="lineupSlot('+i+',false)" '+(s.lineups?.[i]?'':'disabled')+'>Состав '+(i+1)+'</button>').join('')+'</div>');
   el('teamCards').innerHTML=roster.map(c=>{
     const chosen=s.team.includes(c.id),slot=s.formationSlots.indexOf(c.id),p=heroData(c.id);
     return '<div class="team-card '+(chosen?'chosen':'')+'"><div class="team-card-header">'+heroAvatarHTML(c)+'<div class="team-avatar-name"><strong>'+c.name+'</strong><small>'+elementsOf(c)+'</small><small>⭐ Уровень '+p.level+' · '+c.role+(chosen?' · Место '+(slot+1):'')+'</small><span class="hero-power">⚡ '+prettyPower(characterPower(c))+'</span></div></div><div class="team-card-actions"><button onclick="toggleMember(\''+c.id+'\')">'+(chosen?'✓ На поле':'➕ Взять')+'</button><button class="profile-open" onclick="openCharacter(\''+c.id+'\')">🎒 Слоты</button></div></div>';
