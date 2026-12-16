@@ -422,7 +422,7 @@ button:active{transform:translateY(2px)}
 </style><link rel="stylesheet" href="./test-3d/battle-scene.css?v=20261105-calm-tempo1"><link rel="stylesheet" href="./test-3d/battle-cinematics.css?v=20261105-cinematic1">
 <script src="./test-3d/battle-environment.js?v=20261105-konoha2" defer></script>
 <script src="./test-3d/naruto-combat.js?v=20261213-motion1-gale3-spiral5" defer></script>
-<script src="./test-3d/arena-cuts.js?v=1" defer></script><script src="./test-3d/pain-combat.js?v=gravity3-repel5" defer></script><script src="./test-3d/konan-combat.js?v=fold3-bind5" defer></script><script src="./test-3d/madara-susanoo.js?v=20261112-perfect4" defer></script><script src="./test-3d/madara-real-glb.js?v=20261213-titan1" defer></script><script src="./test-3d/madara-combat.js?v=20261213-titan1-meteor1" defer></script><script src="./test-3d/dragon-effects.js?v=1-tide4" defer></script><script src="./test-3d/kakashi-combat.js?v=20261112-kamui1-motion2-dragons1-warp2-tide4" defer></script><script src="./test-3d/sasuke-combat.js?v=20261213-motion1-dragons1-spark5" defer></script><script src="./test-3d/battle-pose.js?v=20261213-motion1-warp2-tide4-spark5-flock5-palms5-bloom5-spiral6" defer></script><script src="./test-3d/battle-cinematics.js?v=20261111-naruto-ember2-gale3" defer></script><script src="./test-3d/battle-visual-upgrade.js?v=20261213-motion2-flock5-palms5-bloom5-spiral6" defer></script><script src="./test-3d/battle-ultimate-fx.js?v=20261111-itachi-final1" defer></script><script src="./test-3d/itachi-susanoo.js?v=20261111-itachi-final1-totsuka3" defer></script><script src="./test-3d/battle-motion.js?v=20261213-motion1-dragons1-warp2-ember2-tide4-spark5-flock5-palms5" defer></script><script src="./test-3d/battle-scene.js?v=rows3-camera2-seal3-meteor1-cuts3-warp2-ember2-gale3-palms5-bloom5" defer></script><script src="./test-3d/battle-speed.js?v=20261216-speed5" defer></script><script src="./test-3d/battle-backdrop.js?v=20261105-calm1" defer></script><script src="./test-3d/madara-profile.js?v=20261112-armor1" defer></script>
+<script src="./test-3d/arena-cuts.js?v=1" defer></script><script src="./test-3d/pain-combat.js?v=gravity3-repel5" defer></script><script src="./test-3d/konan-combat.js?v=fold3-bind5" defer></script><script src="./test-3d/madara-susanoo.js?v=20261112-perfect4" defer></script><script src="./test-3d/madara-real-glb.js?v=20261213-titan1" defer></script><script src="./test-3d/madara-combat.js?v=20261213-titan1-meteor1" defer></script><script src="./test-3d/dragon-effects.js?v=1-tide4" defer></script><script src="./test-3d/kakashi-combat.js?v=20261112-kamui1-motion2-dragons1-warp2-tide4" defer></script><script src="./test-3d/sasuke-combat.js?v=20261213-motion1-dragons1-spark5" defer></script><script src="./test-3d/battle-pose.js?v=20261213-motion1-warp2-tide4-spark5-flock5-palms5-bloom5-spiral6" defer></script><script src="./test-3d/battle-cinematics.js?v=20261111-naruto-ember2-gale3" defer></script><script src="./test-3d/battle-visual-upgrade.js?v=20261213-motion2-flock5-palms5-bloom5-spiral6" defer></script><script src="./test-3d/battle-ultimate-fx.js?v=20261111-itachi-final1" defer></script><script src="./test-3d/itachi-susanoo.js?v=20261111-itachi-final1-totsuka3" defer></script><script src="./test-3d/battle-motion.js?v=20261213-motion1-dragons1-warp2-ember2-tide4-spark5-flock5-palms5" defer></script><script src="./test-3d/battle-scene.js?v=quality4-rows3-camera2-seal3-meteor1-cuts3-warp2-ember2-gale3-palms5-bloom5" defer></script><script src="./test-3d/battle-speed.js?v=20261216-speed5" defer></script><script src="./test-3d/battle-backdrop.js?v=20261105-calm1" defer></script><script src="./test-3d/madara-profile.js?v=20261112-armor1" defer></script>
 <style>
 .mini-unit .seal-status{display:block;position:relative;left:50%;transform:translateX(-50%);width:max-content;padding:2px 4px;border-radius:5px;background:#801607;color:#ffec9e;border:1px solid #ff9230;font:bold 10px/1.1 sans-serif;white-space:nowrap}
 .mini-unit:has(.seal-status) .unit-power{display:none!important}
@@ -1329,6 +1329,7 @@ function goalMenu(){
 }
 const modes={
 report:{name:'Итоги боя',menu:()=>lastReport||'Заверши первый бой'},
+quality:{name:'Графика',menu:()=>['Авто','Низкая','Средняя','Высокая','Ультра'].map((label,i)=>'<button onclick="chooseQuality('+(i-1)+')">'+((s.detail??-1)===i-1?'✓ ':'')+label+'</button>').join('')+'<p>Меняется разрешение, частота кадров, освещение, тени и количество частиц.</p>'},
 audio:{name:'Звук',menu:()=>[['musicVolume','Музыка',22],['effectsVolume','Эффекты',45]].map(([key,label,value])=>'<p><label>'+label+' <output>'+(s[key]??value)+'%</output><input style="display:block;width:95%;height:44px" type="range" min="0" max="100" value="'+(s[key]??value)+'" oninput="this.previousElementSibling.value=this.value+&quot;%&quot;;s.'+key+'=Number(this.value)" onchange="save();sound(&quot;ui&quot;)"></label></p>').join('')},
 terrain:{name:'Локации',menu:()=>['По этапам',...landscapes].map((name,i)=>'<button onclick="s.locationId='+(i?i-1:'null')+';save();atmosphere(match.key===&quot;wave&quot;?s.wave:match.n);modePage(&quot;terrain&quot;)">'+((s.locationId??-1)===i-1?'✓ ':'')+name+'</button>').join('')},
 market:{name:'Обмен',menu:marketMenu},
@@ -1493,12 +1494,16 @@ function setLandscape(n){
  if(k)host.style.setProperty('--terrain','url("data:image/svg+xml,'+encodeURIComponent(landscape(k))+'")');
  return k
 }
+window.arenaQuality=()=>[0,1,2,3].includes(s.detail)?s.detail:((window.navigator?.deviceMemory||6)<=3?0:(window.navigator?.hardwareConcurrency||6)<=4?1:2);
+function chooseQuality(n){
+ s.detail=n;save();arena3d?.configure?.(window.arenaQuality());atmosphere(match.key==='wave'?s.wave:match.n);modePage('quality')
+}
 function atmosphere(n){
  setLandscape(n);
  const host=el('weather'),rain=n%3===0;
  host.className=rain?'rain':'';
  host.style.background=['#081f523b','#ffb25614','#9cd4e211','#ff83281c'][Math.floor(new Date().getHours()/6)];
- host.innerHTML=Array.from({length:rain?46:12},(_,i)=>'<i style="left:'+((i*37)%115)+'%;animation-duration:'+((rain?.62:6)*(1+i%5*.11))+'s;animation-delay:-'+(i*.83)+'s"></i>').join('');
+ host.innerHTML=Array.from({length:[0,1,2,3].map(level=>(rain?12:3)*(level+1))[window.arenaQuality()]},(_,i)=>'<i style="left:'+((i*37)%115)+'%;animation-duration:'+((rain?.62:6)*(1+i%5*.11))+'s;animation-delay:-'+(i*.83)+'s"></i>').join('');
  return rain
 }
 function initTeams(){
