@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - main
+      - visual-4.0
       - feature/madara-susanoo-20261105
       - feature/madara-profile-susanoo-20261105
       - feature/calm-waterfall-manual-battle-speed-20261105
