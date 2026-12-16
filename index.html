@@ -944,7 +944,7 @@ function bondBonus(team,u){
 function linkTeam(team){
  for(const u of team){
   const b=bondBonus(team,u);
-  u.row=team===allies?s.formation[u.id]:u.row||(team.indexOf(u)<2?'front':team.indexOf(u)<4?'middle':'back');
+  u.row=team===allies?(u.row||s.formation[u.id]||'front'):u.row||(team.indexOf(u)<2?'front':team.indexOf(u)<4?'middle':'back');
   if(u.row==='front')b.def+=.20;
   if(u.row==='middle')b.atk+=.10;
   if(u.row==='back'){u.healBonus=.15;b.charge+=.15}
@@ -1020,6 +1020,7 @@ function receive(v,amount,cast){
  v.shield=(v.shield||0)-absorbed;
  const dealt=Math.min(v.curHp,amount-absorbed);
  v.curHp-=dealt;
+ if(match.key==='lab'&&lab.hp&&!lab.testing)v.curHp=v.maxHp;
  if(foes.includes(v))match.damage+=dealt;
  if(cast&&dealt>0&&!cast.charged.has(v)){cast.charged.add(v);gain(v,10)}
  if(cast&&dealt>0&&v.curHp>0){
@@ -1086,8 +1087,24 @@ function promote(team,w){
  u.atk*=u.boss?1.3:1.15;
  u.maxHp=u.curHp=Math.round(u.maxHp*(u.boss?2.3:1.45));
 }
+let lab={};
+function runLab(){
+ lab={hero:el('labHero').value,mate:el('labMate').value,enemy:el('labEnemy').value,count:Number(el('labCount').value),hp:el('labHp').checked,ch:el('labCh').checked};
+ enterMode('lab',1);
+}
 let match={key:'wave',n:0};
 const modes={
+lab:{
+ name:'Тренировочный полигон',
+ menu(){const list=roster.map(u=>'<option value="'+u.id+'">'+u.name+'</option>').join('');
+ return '<p>Герой <select id="labHero">'+list+'</select></p><p>Союзник <select id="labMate"><option value="">Без союзника</option>'+list+'</select></p><p>Враг <select id="labEnemy">'+list+'</select> × <select id="labCount">'+[1,2,3,4,5].map(i=>'<option>'+i+'</option>').join('')+'</select></p><p><label><input type="checkbox" checked id="labHp"> Бесконечное здоровье</label> <label><input type="checkbox" checked id="labCh"> Чакра</label></p><button onclick="runLab()">На полигон</button>'},
+ setup(){
+  const actor=id=>({...roster.find(c=>c.id===id),maxHp:roster.find(c=>c.id===id).hp,row:'front',rage:lab.ch?100:20,buff:0});
+  allies=[actor(lab.hero)];if(lab.mate&&lab.hero!==lab.mate)allies.push(actor(lab.mate));
+  foes=Array.from({length:lab.count},(_,i)=>({...actor(lab.enemy),row:formationRows[Math.floor(i/2)]}));
+ }
+},
+
 clan:{
  name:'Испытания кланов',
  allowed(n){const ids=n===1?['sasuke','itachi','madara','obito']:akatsuki;return s.team.length>=3&&s.team.every(id=>ids.includes(id))},
@@ -2297,7 +2314,7 @@ if(type==='critChance')s.critChance=Math.min(75,s.critChance+2);
 if(type==='critDamage')s.critDamage+=15;
 save();render();log('Улучшение куплено!');
 }
-function schedule(){BattleTempo.cancel('round');if(!started||paused||roundInProgress)return;timer=BattleTempo.after('round',2200,()=>battleRound())}
+function schedule(){if(match.key==='lab')return;BattleTempo.cancel('round');if(!started||paused||roundInProgress)return;timer=BattleTempo.after('round',2200,()=>battleRound())}
 function startPairDemo(){
   if(!testBuild){startGame();return}
   s.team=['naruto','sasuke','sakura','kakashi','hinata'];
