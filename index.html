@@ -1351,14 +1351,34 @@ function launchDuet({d,pair},team,enemy,alive){
  BattleTempo.after('pair-contact',time+120,impact);
  return time+1450;
 }
+function targetGroup(list,kind,anchor=list[0]){
+ const sorted=(f)=>list.slice().sort((a,b)=>f(b)-f(a));
+ const ranks=formationRows.filter(k=>list.some(v=>v.row===k));
+ const row=k=>list.filter(v=>v.row===k);
+ const lane=v=>row(v.row).indexOf(v)-(row(v.row).length-1)/2;
+ switch(kind){
+  case 'front':return row(ranks[0]);
+  case 'back':return row(ranks.at(-1));
+  case 'line':return ranks.map(k=>row(k).sort((a,b)=>Math.abs(lane(a)-lane(anchor))-Math.abs(lane(b)-lane(anchor)))[0]);
+  case 'row':return row(anchor.row);
+  case 'weak':return sorted(v=>-v.curHp-(v.shield||0)).slice(0,1);
+  case 'strong':return sorted(v=>v.atk).slice(0,1);
+  case 'charge':return sorted(v=>v.rage).slice(0,1);
+  case 'neighbors':return list.filter(v=>v!==anchor).sort((a,b)=>Math.abs(list.indexOf(a)-list.indexOf(anchor))-Math.abs(list.indexOf(b)-list.indexOf(anchor))).slice(0,2);
+  default:return list.slice();
+ }
+}
 function chooseTarget(unit,own,pool,alive,action){
  if(unit.taunt&&alive.includes(unit.provoker))return unit.provoker;
  if(unit.id==='kakashi'&&action===2)pool=alive.filter(v=>!v.sealTurns).length?alive.filter(v=>!v.sealTurns):alive;
  if(unit.id==='hinata'&&action!==2){
-  const threat=alive.filter(v=>!v.sealTurns&&v.rage>=75).sort((a,b)=>b.rage-a.rage)[0];
+  const threat=targetGroup(alive.filter(v=>!v.sealTurns&&v.rage>=75),'charge')[0];
   if(threat)return threat;
  }
  const wounded=own.some(v=>v.curHp>0&&v.curHp<v.maxHp*.45);
+ if(unit.id==='obito'&&action===1&&targetGroup(alive,'back').length)pool=targetGroup(alive,'back');
+ if(unit.id==='sasuke'&&action===1&&targetGroup(pool,'weak')[0]?.curHp<=unit.atk*1.55)return targetGroup(pool,'weak')[0];
+ if(unit.id==='naruto'&&action===2)return targetGroup(pool,'strong')[0];
  const style=own===allies?s.tactics:null;
  const danger=unit.curHp/unit.maxHp<.4||wounded;
  function score(v){
@@ -1379,9 +1399,8 @@ const alive=opponents.filter(x=>x.curHp>0&&!x.kamuiUntilRound);
 if(unit.duetRound===battleRoundNumber)return;
 const joint=findDuet(unit,own);
 if(joint)return launchDuet(joint,own,opponents,alive);
-const front=alive.filter(x=>own===allies?foes.indexOf(x)<2:s.formation[x.id]==='front');
-const middle=alive.filter(x=>s.formation[x.id]==='middle');
-const pool=front.length?front:own===foes&&middle.length?middle:alive;
+const front=targetGroup(alive,'front');
+const pool=front.length?front:alive;
 
 const threshold=own!==allies?.85:s.tactics==='guard'?.97:s.tactics==='attack'?.58:.85;
 const rescue=own.some(v=>v.curHp>0&&!v.kamuiUntilRound&&v.curHp<v.maxHp*threshold);
@@ -1449,10 +1468,10 @@ if(unit.id==='madara'&&action>0){
 }
 if(unit.id==='madara'&&action===0){
  const side=own===allies?'allyTeam':'foeTeam';
- const neighbors=alive.filter(v=>v!==target).sort((a,b)=>Math.abs(opponents.indexOf(a)-opponents.indexOf(target))-Math.abs(opponents.indexOf(b)-opponents.indexOf(target))).slice(0,2);
+ const neighbors=targetGroup(alive,'neighbors',target);
  const applied=new Set();
  const impact=(hit=3)=>{if(!Number.isInteger(hit)||hit<0||hit>3||applied.has(hit)||unit.curHp<=0||unit.kamuiUntilRound||(own!==allies&&own!==foes)||!own.includes(unit))return;applied.add(hit);
- const victims=hit===3?alive:[target];
+ const victims=hit===3?targetGroup(alive,'all'):[target];
  for(const victim of victims){if(!opponents.includes(victim)||victim.curHp<=0||victim.kamuiUntilRound)continue;
  const amount=Math.max(1,Math.round(dmg*(victim===target?(hit===3?.40:.20):.35)));
  receive(victim,amount,cast);if(own===allies)showDamage(amount,crit);
@@ -1543,6 +1562,9 @@ if(unit.id==='itachi'){
  return;
 }
 receive(target,dmg,cast);
+if(action===1&&unit.id==='hinata'||action===2&&unit.id==='obito'){
+ for(const v of targetGroup(alive,unit.id==='hinata'?'line':'row',target))if(v!==target)receive(v,Math.round(dmg*.35),cast);
+}
 
 const side=own===allies?'allyTeam':'foeTeam';
 
