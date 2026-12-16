@@ -1970,7 +1970,7 @@ el('teamStatus').textContent='⚡ Команда: '+prettyPower(teamStrength(all
 let v4SelectedSlot=-1,v4TeamScene=null;
 function teamSlotPoints(sizes){
  let offset=0;const result=[];
- sizes.forEach((count,row)=>{for(let i=0;i<count;i++)result.push({slot:offset++,x:[75,50,25][row],y:count===1?59:count===2?[39,76][i]:[30,55,82][i]})});
+ sizes.forEach((count,row)=>{for(let i=0;i<count;i++)result.push({slot:offset++,x:[75,50,25][row],y:count===1?64:count===2?[42,80][i]:[35,60,85][i],size:count===3?.46:.64})});
  return result
 }
 function teamSlotEdit(slots,team,slot,id){
@@ -1982,16 +1982,20 @@ function teamSlotEdit(slots,team,slot,id){
  else return null;
  return {slots:next,team:members}
 }
+function highlightTeamSlotV4(){
+ for(let i=0;i<5;i++)el('v4Slot'+i)?.setAttribute('aria-pressed',String(i===v4SelectedSlot));
+ el('v4TeamInfo').textContent=v4SelectedSlot>=0?'Выбрана позиция '+(v4SelectedSlot+1)+' · нажми героя или другую занятую позицию':'Выбери позицию слева или героя справа';
+}
 function selectTeamSlotV4(slot){
- if(!Number.isInteger(slot)||slot<0||slot>=5)return;
- if(v4SelectedSlot===slot){v4SelectedSlot=-1;renderTeamCards();return}
+ if(!Number.isInteger(slot)||slot<0||slot>=5||saveLocked)return;
+ if(v4SelectedSlot===slot){v4SelectedSlot=-1;highlightTeamSlotV4();return}
  if(v4SelectedSlot>=0&&s.formationSlots[v4SelectedSlot]&&s.formationSlots[slot]){const id=s.formationSlots[v4SelectedSlot];v4SelectedSlot=-1;putInSlot(slot,id);return}
- v4SelectedSlot=slot;renderTeamCards()
+ v4SelectedSlot=slot;highlightTeamSlotV4()
 }
 function chooseTeamHeroV4(id){
  if(!roster.some(c=>c.id===id)||saveLocked)return;
  if(v4SelectedSlot>=0){const edit=teamSlotEdit(s.formationSlots,s.team,v4SelectedSlot,id);if(!edit)return;s.team=edit.team;s.formationSlots=edit.slots;v4SelectedSlot=-1;ensureFormation();save();initTeams();renderTeamCards();return}
- if(s.team.includes(id)){v4SelectedSlot=s.formationSlots.indexOf(id);renderTeamCards();return}
+ if(s.team.includes(id)){v4SelectedSlot=s.formationSlots.indexOf(id);highlightTeamSlotV4();return}
  const empty=s.formationSlots.indexOf(null);
  if(empty>=0){v4SelectedSlot=empty;chooseTeamHeroV4(id);return}
  el('v4TeamInfo').textContent='Выбери занятую позицию слева, чтобы заменить ниндзя.'
@@ -2007,7 +2011,7 @@ function removeTeamSlotV4(){
 function disposeTeamSceneV4(){
  const old=v4TeamScene;v4TeamScene=null;if(!old)return;
  if(old.frame)cancelAnimationFrame(old.frame);
- old.observer?.disconnect();old.renderer?.dispose();old.renderer?.forceContextLoss();
+ old.observer?.disconnect();for(const item of old.items||[])item.motion?.dispose?.();old.renderer?.dispose();old.renderer?.forceContextLoss();
 }
 function mountTeamSceneV4(points){
  disposeTeamSceneV4();
@@ -2023,7 +2027,7 @@ function mountTeamSceneV4(points){
    if(v4TeamScene!==state)return;
    const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
    const aspect=w/h;camera.left=-aspect;camera.right=aspect;camera.updateProjectionMatrix();renderer.setSize(w,h,false);
-   state.items.forEach(({group,point})=>{group.position.set((point.x/50-1)*aspect,1-point.y/50+.35,0);group.scale.setScalar(.66)});
+   state.items.forEach(({group,point})=>{group.position.set((point.x/50-1)*aspect,1-point.y/50+point.size/2+.025,0);group.scale.setScalar(point.size)});
    renderer.render(scene,camera)
   }
   fit();
@@ -2046,9 +2050,9 @@ function mountTeamSceneV4(points){
 function renderFormationPreview(){
  ensureFormation();const points=teamSlotPoints(formationSizes());
  const host=el('formationPreview');disposeTeamSceneV4();
- host.innerHTML='<div class="v4-preset-row">'+formationPresets.map((p,i)=>'<button class="'+(s.formationPreset===i?'active':'')+'" onclick="selectPreset('+i+')">'+p.join('–')+'</button>').join('')+'</div><div class="v4-formation-field"><div class="v4-field-guide">Тыл · Центр · Фронт</div><div id="v4FormationCanvas"></div>'+points.map(({slot,x,y})=>{
+ host.innerHTML='<div class="v4-preset-row">'+formationPresets.map((p,i)=>'<button class="'+(s.formationPreset===i?'active':'')+'" onclick="selectPreset('+i+')">'+p.join('–')+'</button>').join('')+'</div><div class="v4-formation-field"><div class="v4-field-guide">Тыл · Центр · Фронт</div><div id="v4FormationCanvas"></div>'+points.map(({slot,x,y,size})=>{
  const id=s.formationSlots[slot],c=roster.find(v=>v.id===id);
- return '<button id="v4Slot'+slot+'" class="v4-slot-target" style="left:'+x+'%;top:'+y+'%" onclick="selectTeamSlotV4('+slot+')" aria-pressed="'+(slot===v4SelectedSlot)+'" aria-label="Позиция '+(slot+1)+(c?' · '+c.name:' · свободно')+'">'+(c?heroAvatarHTML(c):'')+'<span class="v4-slot-ring">'+(c?'':'+')+'</span><span class="v4-slot-label">'+(c?c.name:'Место '+(slot+1))+'</span></button>'
+ return '<button id="v4Slot'+slot+'" class="v4-slot-target" style="left:'+x+'%;top:'+y+'%;height:'+Math.round(size*50+8)+'%" onclick="selectTeamSlotV4('+slot+')" aria-pressed="'+(slot===v4SelectedSlot)+'" aria-label="Позиция '+(slot+1)+(c?' · '+c.name:' · свободно')+'">'+(c?heroAvatarHTML(c):'')+'<span class="v4-slot-ring">'+(c?'':'+')+'</span><span class="v4-slot-label">'+(c?c.name:'Место '+(slot+1))+'</span></button>'
  }).join('')+'</div><div class="v4-team-bonds">'+bondPanel()+'</div><div class="v4-team-foot">'+[0,1,2].map(i=>'<button onclick="lineupSlot('+i+',true)">Сохранить '+(i+1)+'</button><button onclick="lineupSlot('+i+',false)" '+(s.lineups?.[i]?'':'disabled')+'>Состав '+(i+1)+'</button>').join('')+'</div>';
  applyExternalPortraits(host);if(el('teamModal').classList.contains('open'))mountTeamSceneV4(points)
 }
