@@ -432,7 +432,7 @@ button:active{transform:translateY(2px)}
 .arena-cinematic[data-ninja="madara"] .arena-cinematic-veil{opacity:.18!important}
 .arena-cinematic[data-ninja="madara"] .arena-cinematic-flash{opacity:0!important}
 </style>
-<style>.arena .mini-unit .trait-note:not([hidden]){display:block!important;position:absolute;top:100%;left:50%;transform:translateX(-50%);background:#111d34ed;border:1px solid #dca34c;color:#ffe3a2;font:bold 10px/15px Arial;border-radius:6px;padding:1px 4px;white-space:nowrap;pointer-events:none}</style><style>.arena .mini-unit .rage-bar{overflow:visible!important;height:10px!important}.arena .rage-bar:after{content:attr(data-value);position:absolute;inset:0;color:white;text-align:center;font:bold 10px/10px Arial;text-shadow:0 1px 2px #000,1px 0 1px #000}.arena .rage-bar.charged{box-shadow:0 0 9px 2px #29f6ff}.arena .rage-bar.charged i{background:#009ccb!important}</style></head>
+<style>.arena .mini-unit .trait-note:not([hidden]){display:block!important;position:absolute;top:100%;left:50%;transform:translateX(-50%);background:#111d34ed;border:1px solid #dca34c;color:#ffe3a2;font:bold 10px/15px Arial;border-radius:6px;padding:1px 4px;white-space:normal;pointer-events:auto;width:max-content;max-width:100px}</style><style>.arena .mini-unit .rage-bar{overflow:visible!important;height:10px!important}.arena .rage-bar:after{content:attr(data-value);position:absolute;inset:0;color:white;text-align:center;font:bold 10px/10px Arial;text-shadow:0 1px 2px #000,1px 0 1px #000}.arena .rage-bar.charged{box-shadow:0 0 9px 2px #29f6ff}.arena .rage-bar.charged i{background:#009ccb!important}</style></head>
 <body>
 <header>
 <h1>🍥 Naruto Auto Arena</h1>
@@ -926,6 +926,7 @@ function steal(u,v,amount){
  const removed=-gain(v,-amount);gain(u,removed);return removed;
 }
 function restore(caster,u,n){
+ if(u.healLock||u.curHp<=0)return 0;
  const hp=Math.min(n,u.maxHp-u.curHp);
  u.curHp+=hp;
  traits[caster.id]?.overflow?.(caster,u,n-hp);
@@ -940,12 +941,17 @@ function receive(v,amount,cast){
   }
   if(cast.missed.has(v))return 0;
  }
+ amount=Math.round(amount*(v.exposed?1.2:1)*(v.armor?.8:1));
  const absorbed=Math.min(v.shield||0,amount);
  v.shield=(v.shield||0)-absorbed;
  const dealt=Math.min(v.curHp,amount-absorbed);
  v.curHp-=dealt;
  if(cast&&dealt>0&&!cast.charged.has(v)){cast.charged.add(v);gain(v,10)}
  if(cast&&dealt>0&&v.curHp>0){
+  if(cast.action===1){
+   const debuff={kakashi:'slow',naruto:'exposed',pain:'weak',sasuke:'healLock'}[cast.unit.id];
+   if(debuff)grant(v,debuff);
+  }
   if(cast.action===0&&['itachi','sasuke'].includes(cast.unit.id))grant(v,'burn',2);
   if(cast.unit.id==='konan'&&cast.action===0)grant(v,'bleed',2);
   if(cast.unit.id==='itachi'&&cast.action===1)grant(v,'poison',2);
@@ -1294,7 +1300,7 @@ const power=(traits[unit.id]?.power?.(unit,target)??1)*(unit.illusion?.75:1);
 unit.illusion=0;
 const multiplier=action===2?3.1:action===1?1.55:1;
 const base=unit.atk+(own===allies?s.damage*.25:0);
-dmg=Math.max(1,Math.round(base*power*multiplier*(unit.buff>0?1.25:1)*(crit?criticalMultiplier:1)));
+dmg=Math.max(1,Math.round(base*power*(unit.weak?.8:1)*multiplier*(unit.buff>0?1.25:1)*(crit?criticalMultiplier:1)));
 if(unit.id==='naruto'){
  const side=own===allies?'allyTeam':'foeTeam';let fraction=0,applied=0;
  const impact=(part=1)=>{if(unit.curHp<=0||unit.kamuiUntilRound||(own!==allies&&own!==foes)||!own.includes(unit)||!opponents.includes(target)||target.kamuiUntilRound)return;
@@ -1469,7 +1475,7 @@ log(allies.some(u=>u.curHp>0)?'⌛ Лимит 12 раундов исчерпан
 battleRoundNumber=0;initTeams();schedule();if(el('roundIndicator'))el('roundIndicator').textContent='Раунд 1 / 12';
 }
 let roundInProgress=false,actionTimer=null;
-function initiative(u,own){return u.spd+(own===allies?Math.max(0,s.speed-10):0)}
+function initiative(u,own){return (u.spd+(own===allies?Math.max(0,s.speed-10):0))*(u.slow?.75:1)*(u.haste?1.2:1)}
 function battleRound(){
 if(roundInProgress)return;
 if(window.PainCombat?.busy||arena3d?.isItachiBusy?.()){BattleTempo.after('round',100,battleRound);return;}
