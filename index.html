@@ -816,7 +816,7 @@ const fullEnemies=[
 // Temporarily unavailable pending better licensed 3D models. Their
 // data and existing GLBs are preserved for a later return.
 const unavailableFighters=new Set(['shikamaru','gaara','kisame','deidara']);
-const roster=fullRoster.filter(hero=>!unavailableFighters.has(hero.id));
+const roster=fullRoster.filter(hero=>!unavailableFighters.has(hero.id)).concat({...fullEnemies.find(u=>u.id==='konan'),role:'Контроль'});
 const enemies=[
   ...fullEnemies.filter(hero=>!unavailableFighters.has(hero.id)),
   // Available GLBs take the two vacant enemy slots. These distinct objects
@@ -891,6 +891,7 @@ function effectInfo(u){
 }
 const akatsuki=['pain','konan','itachi','obito','madara','kisame','deidara'];
 const bonds=[
+ {ids:['pain','konan'],name:'Дождь · восстановление чакры +20%',charge:.2},
  {ids:['itachi','sasuke'],name:'Братья · критический урон +20 п.п.',crit:.2},
  {ids:['naruto','sasuke','sakura','kakashi'],name:'Команда 7 · основные характеристики +12%',atk:.12,hp:.12,spd:.12,def:.12},
  {ids:['naruto','sasuke'],name:'Соперники · атака +15%',atk:.15},
