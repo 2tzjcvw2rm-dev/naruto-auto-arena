@@ -460,7 +460,7 @@ button:active{transform:translateY(2px)}
 </div>
 <div class="stats">🪙 Монеты: <b id="coins">0</b> · ⚡ Скорость: <b id="speed">10</b></div>
 <div id="labControls" hidden><button onclick="labAction(0)">Удар</button><button onclick="labAction(1)">Навык II</button><button onclick="labAction(2)">Ульта</button><button onclick="labAction(3)">Пара</button><button onclick="labAction(4)">Пассивка</button><button onclick="labAction(lab.last??0)">Повтор</button><button onclick="BattleTempo.setSpeed(BattleTempo.speed===.5?1:.5)">½×</button><label>Камера<input aria-label="Масштаб" type="range" min="1" max="1.6" step=".05" value="1" oninput="el('battle3d').style.scale=this.value"></label><button onclick="document.body.classList.add('cinema')">Скрыть интерфейс</button><button onclick="enterMode('lab',1)">Сначала</button></div><button id="restoreUi" onclick="document.body.classList.remove('cinema')">Показать</button><div id="criticalStats">🎯 Крит. шанс: <b id="critChance">5%</b> · 💥 Крит. урон: <b id="critDamage">150%</b></div><div class="controls"><button id="teamBtn" onclick="openTeam()">👥 Команда</button><button id="heroProfileBtn" onclick="openProfile()">🥷 Персонажи</button><button id="pauseButton" onclick="togglePause()">⏸ Пауза</button></div><div class="battle-tempo" id="battleSpeedControls" aria-label="Ручная скорость автобоя"><span>⏩ Скорость автобоя</span><div class="battle-tempo-options" role="group" aria-label="Ускорение боя"><button type="button" data-battle-speed="1" aria-pressed="true" onclick="BattleTempo.setSpeed(1)">×1</button><button type="button" data-battle-speed="2" aria-pressed="false" onclick="BattleTempo.setSpeed(2)">×2</button><button type="button" data-battle-speed="3" aria-pressed="false" onclick="BattleTempo.setSpeed(3)">×3</button><button data-battle-speed="5" onclick="BattleTempo.setSpeed(5)">×5</button></div></div>
-<div class="switches"><label><input id="autoWave" type="checkbox" onchange="s.manualWaves=!this.checked;save()"> Автоволна</label><label><input id="showScenes" type="checkbox" onchange="s.skipScenes=!this.checked;save()"> Сцены</label></div><div class="upgrades">
+<div class="switches"><button onclick="modePage('report')">Итоги</button><label><input id="autoWave" type="checkbox" onchange="s.manualWaves=!this.checked;save()"> Автоволна</label><label><input id="showScenes" type="checkbox" onchange="s.skipScenes=!this.checked;save()"> Сцены</label></div><div class="upgrades">
 <button onclick="upgrade('damage')">⚔️ Урон<br>20 🪙</button>
 <button onclick="upgrade('speed')">⚡ Скорость<br>25 🪙</button>
 <button onclick="upgrade('hp')">❤️ HP<br>20 🪙</button><button onclick="upgrade('critChance')">🎯 Крит. шанс +2%<br>40 🪙</button><button onclick="upgrade('critDamage')">💥 Крит. урон +15%<br>40 🪙</button>
@@ -1001,6 +1001,16 @@ function steal(u,v,amount){
 }
 function sealChance(u){return [0,30,30,32,32,35,35,38,38,38,40][u.ranks?.[2]||1]/100}
 function rankRate(u,i){return 1+((u.ranks?.[i]||1)-1)*.05}
+function tally(u){
+ return u.stats??={damage:0,taken:0,healed:0,shield:0,absorbed:0,kills:0,crits:0,ults:0,control:0}
+}
+let lastReport='';
+function report(won){
+ return '<h2>'+(won?'Победа':allies.some(u=>u.curHp>0)?'Лимит раундов':'Поражение')+'</h2>'+[allies,foes].map((team,i)=>'<h3>'+(i?'Противники':'Отряд')+'</h3>'+team.map(u=>{
+  const t=tally(u);
+  return '<div class="goal"><b>'+u.name+'</b><br>Урон '+t.damage+' · Получено '+t.taken+' · Лечение '+t.healed+'<br>Щиты '+t.shield+' · Поглощено '+t.absorbed+'</div>'
+ }).join('')).join('')
+}
 function restore(caster,u,n){
  if(caster.cleanse){
   const key=['healLock','stun','root','burn','bleed','poison','weak','slow','exposed','chakraLock','illusion','taunt'].find(k=>u[k]);
@@ -1009,8 +1019,9 @@ function restore(caster,u,n){
  if(u.healLock||u.curHp<=0)return 0;
  n=Math.round(n*(1+(caster.healBonus||0)));
  const hp=Math.min(n,u.maxHp-u.curHp);
- u.curHp+=hp;
- traits[caster.id]?.overflow?.(caster,u,n-hp);
+ u.curHp+=hp;tally(caster).healed+=hp;
+ const before=u.shield||0;traits[caster.id]?.overflow?.(caster,u,n-hp);
+ tally(caster).shield+=Math.max(0,(u.shield||0)-before);
  return hp;
 }
 function receive(v,amount,cast){
@@ -1027,6 +1038,8 @@ function receive(v,amount,cast){
  v.shield=(v.shield||0)-absorbed;
  const dealt=Math.min(v.curHp,amount-absorbed);
  v.curHp-=dealt;
+ tally(v).taken+=dealt;tally(v).absorbed+=absorbed;
+ if(cast)tally(cast.unit).damage+=dealt;
  if(match.key==='lab'&&lab.hp&&!lab.testing)v.curHp=v.maxHp;
  if(foes.includes(v))match.damage+=dealt;
  if(cast&&dealt>0&&!cast.charged.has(v)){cast.charged.add(v);gain(v,10)}
@@ -1235,6 +1248,7 @@ function goalMenu(){
  '<div class="goal"><b>'+r.title+'</b><br>'+Math.min(r.value,r.target)+' / '+r.target+' · '+prizeText(r.prize)+' <button '+(r.ready?'':'disabled')+' onclick="takeGoal('+i+')">'+(r.done?'Получено':'Забрать')+'</button></div>').join('')
 }
 const modes={
+report:{name:'Итоги боя',menu:()=>lastReport||'Заверши первый бой'},
 market:{name:'Обмен',menu:marketMenu},
 calendar:{name:'Календарь',menu:calendarMenu},
 goals:{name:'Задания',menu:goalMenu},
@@ -1351,7 +1365,7 @@ function finishMode(won){
  started=false;paused=false;
  const reward=modes[key].finish?.(won,n)||'';render();
  save();
- const dialog=el('modes');el('modeBody').innerHTML='<h2>'+(won?'Победа':'Бой завершён')+'</h2><p>'+reward+'</p>'+modeButton(key,n,'Повторить')+'<button onclick="modePage()">Режимы</button>';
+ const dialog=el('modes');el('modeBody').innerHTML=lastReport+'<p>'+reward+'</p>'+modeButton(key,n,'Повторить')+'<button onclick="modePage()">Режимы</button>';
  if(!dialog.open)dialog.showModal();
 }
 function waveParty(w){
@@ -1380,7 +1394,7 @@ const stage=match.key==='wave'?s.wave:match.n;
 foes=waveParty(stage);promote(foes,stage);
 modes[match.key].setup?.(stage);
 linkTeam(allies);linkTeam(foes);allies.forEach(equipSets);
-for(const u of [...allies,...foes])traits[u.id]?.start?.(u);
+for(const u of [...allies,...foes]){traits[u.id]?.start?.(u);tally(u).shield=u.shield||0}
 renderTeams();
 }
 let renderedLayout='';
@@ -1955,7 +1969,7 @@ function syncKamuiUI(){
  });
 }
 
-function finishBattle(won){trackBattle(won);save();BattleTempo.cancel('action');roundInProgress=false;
+function finishBattle(won){lastReport=report(won);trackBattle(won);save();BattleTempo.cancel('action');roundInProgress=false;
 if(match.key!=='wave'){finishMode(won);return}
 if(won){winWave();battleRoundNumber=0;if(s.manualWaves){started=false;el('pauseButton').textContent='Дальше';return}schedule();return}
 if(s.manualWaves){started=false;el('pauseButton').textContent='Повторить';log('Поражение · раунд '+battleRoundNumber);return}
