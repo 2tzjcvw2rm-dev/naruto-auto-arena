@@ -1186,6 +1186,18 @@ fx.style.setProperty('--dx',(tx-sx)+'px');fx.style.setProperty('--dy',(ty-sy)+'p
 fx.dataset.icon=icon;layer.appendChild(fx);
 setTimeout(()=>fx.remove(),1350/BattleTempo.speed);
 }
+function chooseTarget(unit,own,pool,alive,action){
+ const wounded=own.some(v=>v.curHp>0&&v.curHp<v.maxHp*.45);
+ const danger=unit.curHp/unit.maxHp<.4||wounded;
+ function score(v){
+  const effective=v.curHp+(v.shield||0);
+  const threat=v.atk*(v.buff?1.25:1)*(v.illusion?.75:1)*(v.sealTurns?.2:1);
+  const lethal=effective<=unit.atk*[1,1.55,3.1][action];
+  return (lethal?110:0)+threat*(danger?2:1)+(v.rage||0)*(v.sealTurns?.1:.6)
+    +(v.cooldown?0:6)-effective/v.maxHp*36;
+ }
+ return pool.slice().sort((a,b)=>score(b)-score(a))[0];
+}
 function battleAction(unit,own,opponents){
 if(unit.curHp<=0||unit.kamuiUntilRound||!opponents.some(x=>x.curHp>0&&!x.kamuiUntilRound))return;
 if(unit.sealTurns>0){unit.sealSkipped=battleRoundNumber;return}
@@ -1194,11 +1206,12 @@ const alive=opponents.filter(x=>x.curHp>0&&!x.kamuiUntilRound);
 const front=alive.filter(x=>own===allies?foes.indexOf(x)<2:s.formation[x.id]==='front');
 const middle=alive.filter(x=>s.formation[x.id]==='middle');
 const pool=front.length?front:own===foes&&middle.length?middle:alive;
-const target=pool[Math.floor(Math.random()*pool.length)];
+
 const ult=unit.rage>=100;
 // Hold near-full meters and save for an ultimate after each secondary.
 const secondary=!ult&&unit.rage>=40&&unit.rage<75&&!unit.reserve&&!(unit.cooldown>0);
 const action=ult?2:secondary?1:0,skill=(skills[unit.id]||['Удар','Техника','Ульта'])[action];
+const target=chooseTarget(unit,own,pool,alive,action);
 let dmg=0,healed=0,crit=false;
 document.querySelectorAll('.mini-unit').forEach(n=>n.classList.remove('acting-now'));const acting=el((own===allies?'allyTeam':'foeTeam')+own.indexOf(unit));if(acting)acting.classList.add('acting-now');
 const feed=el('battleFeed');if(feed){feed.textContent=(ult?'🔥 УЛЬТА · ':action===1?'✨ ТЕХНИКА · ':'⚔️ АТАКА · ')+unit.name+' · '+skill;feed.classList.toggle('ult-label',ult)}
