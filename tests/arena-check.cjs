@@ -7,7 +7,7 @@ ctx.window=ctx
 // The full AI cycle runs below and in ultimate-cycle.cjs.
 exports.installRules=(run,source)=>{
  if(!source.includes("const duets="))return;
- run(source.slice(source.indexOf('const cycle='),source.indexOf('let audioCtx'))+source.slice(source.indexOf('function receive('),source.indexOf('function promote('))+
+ run(source.slice(source.indexOf('const cycle='),source.indexOf('let audioCtx'))+source.slice(source.indexOf('function indirect('),source.indexOf('function promote('))+
  source.slice(source.indexOf('const duets='),source.indexOf('function battleAction('))+
  `let battleRoundNumber=1;const formationRows=['front','middle','back'],match={key:'wave',damage:0};
  function impactMark(){};Math.random=()=>.91;
