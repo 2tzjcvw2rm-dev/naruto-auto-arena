@@ -716,6 +716,44 @@ body.battle-v4.v4BattleDetails>.panel{display:block!important;position:fixed;z-i
 body.battle-v4.v4BattleDetails>.main-nav{display:flex!important;position:fixed;z-index:1101;bottom:0;left:0;right:0;background:#172c39}
 @media(orientation:portrait){body.battle-v4 #turnLine{max-width:45vw;bottom:56px}.v4-battle-side{width:25vw}.v4-battle-controls{gap:2px}#v4BattleHud button{min-width:37px;padding:4px;font-size:10px}}
 @media(prefers-reduced-motion:reduce){.v4-contact-pop{animation:none}}
+</style><style id="results-v4">
+#modes.v4-result-dialog{width:min(100%,1050px)!important;max-width:100%!important;height:100%;max-height:100%!important;margin:auto;padding:0;border:1px solid #b19765;border-radius:0;background:radial-gradient(ellipse at 25% 25%,#536a55,#1b333c 50%,#10222d);color:#fae9c6;overflow:hidden}
+#modes.v4-result-dialog::backdrop{background:#0b1928d9}
+#modes.v4-result-dialog>h2,#modes.v4-result-dialog>button{display:none}
+#modes.v4-result-dialog #modeBody{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.v4-result-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 16px;border-bottom:1px solid #ad955b;background:#132b35c9}
+.v4-result-head b{font:900 19px Georgia;color:#f5dca0}
+#modes.v4-result-dialog button{min-height:44px;border:1px solid #bf9f68;border-radius:7px;background:#25414a;color:#fff0c8;box-shadow:none;padding:5px 10px;font-size:12px}
+#modes.v4-result-dialog button:disabled{opacity:.45}
+.v4-result-main{flex:1;min-height:0;display:grid;grid-template-columns:38% 62%;overflow:hidden}
+.v4-result-hero{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:0;padding:9px;background:radial-gradient(ellipse at 50% 45%,#c7a65b50,transparent 65%);border-right:1px solid #ad955b;overflow:hidden}
+.v4-result-hero.loss{background:radial-gradient(ellipse at 50% 45%,#a94e5245,transparent 65%)}
+.v4-result-title{font:900 clamp(27px,5vw,52px)/1 Georgia;color:#ffe5a4;text-shadow:0 3px 0 #80552a,0 0 18px #d6a15480;letter-spacing:.05em;animation:v4resultin .45s ease-out both;text-align:center}
+.v4-result-hero.loss .v4-result-title{color:#e9c0ac;text-shadow:0 3px 0 #733f42}
+@keyframes v4resultin{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+.v4-result-hero>small{color:#e6d0a6;font-size:11px;text-align:center}
+.v4-result-mvp{position:relative;display:flex;align-items:center;gap:8px;max-width:100%;padding:7px 12px;background:#1a333cd9;border:1px solid #d6b66c;border-radius:9px;box-shadow:0 0 12px #d3a65533}
+.v4-result-mvp .team-avatar{width:64px!important;height:64px!important;border-radius:8px!important;flex:none}
+.v4-result-mvp span:last-child{font-size:11px;color:#e8d5a7}
+.v4-result-mvp strong{display:block;font-size:16px;color:#ffe1a0}
+.v4-result-prize{max-width:100%;text-align:center;font-size:12px;line-height:1.4;color:#ffe7ad;background:#132b35a6;border:1px solid #9c875a;border-radius:7px;padding:7px}
+.v4-result-table{min-width:0;overflow:auto;padding:8px 12px;overscroll-behavior:contain}
+.v4-result-tabs{display:flex;gap:5px;margin-bottom:8px}
+#modes.v4-result-dialog .v4-result-tabs button{flex:1}
+#modes.v4-result-dialog button.active,.v4-result-actions>div>button:first-child{background:linear-gradient(#ffe0a1,#be873b);color:#3c2816;font-weight:900}
+.v4-result-row{display:grid;grid-template-columns:35px minmax(68px,1fr) repeat(3,minmax(42px,.7fr));align-items:center;gap:6px;border-bottom:1px solid #82958e45;padding:5px 0;font-size:11px}
+.v4-result-row .team-avatar{width:35px!important;height:35px!important;border-radius:5px!important}
+.v4-result-row strong{font-size:12px;color:#f5e0b2}
+.v4-result-row small{display:block;color:#c8d6c9;font-size:9px}
+.v4-result-row .v4-contribution{height:4px;background:#0d222c;border-radius:3px;overflow:hidden;margin-top:3px}
+.v4-result-row .v4-contribution i{display:block;height:100%;background:linear-gradient(90deg,#ac793b,#f6cf7f)}
+.v4-result-colhead{color:#bbcbc4;font-size:10px;text-align:center}
+.v4-result-row .v4-result-num{text-align:center;font-variant-numeric:tabular-nums}
+.v4-result-actions{flex:none;background:#102831e8;padding:6px 10px;border-top:1px solid #ad955b}
+.v4-result-actions>div{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.v4-result-actions>div>button{flex:1 0 auto}
+@media(orientation:portrait){.v4-result-main{grid-template-columns:1fr;grid-template-rows:36% 64%}.v4-result-hero{border-right:0;border-bottom:1px solid #ad955b}.v4-result-mvp .team-avatar{width:42px!important;height:42px!important}.v4-result-title{font-size:30px}}
+@media(prefers-reduced-motion:reduce){.v4-result-title{animation:none}}
 </style></head>
 <body class="village-home">
 <header>
@@ -1314,7 +1352,7 @@ function rankRate(u,i){return 1+((u.ranks?.[i]||1)-1)*.05}
 function tally(u){
  return u.stats??={damage:0,taken:0,healed:0,shield:0,absorbed:0,kills:0,crits:0,ults:0,control:0}
 }
-let lastReport='';
+let lastReport='',lastResultV4=null,lastPrizeV4='';
 function contribution(u){
  const t=tally(u),support=/леч|поддерж|медик/i.test(u.role),tank=/защит|танк/i.test(u.role);
  return Math.round(t.damage+(t.healed+t.shield*.4)*(support?1.45:1)+(t.absorbed+t.taken*.15)*(tank?1.5:1)+t.kills*40+t.control*35)
@@ -1326,6 +1364,7 @@ function lootDiff(before){
  return Object.entries(lootState()).filter(([k,n])=>n>before[k]).map(([k,n])=>(n-before[k])+' '+(rewardNames[k]||({items:'предметов',fragments:'фрагментов'})[k])).join(' · ')
 }
 function report(won){
+ lastResultV4=captureResultV4(won,allies,foes,battleRoundNumber);lastPrizeV4='';
  return '<h2>'+(won?'Победа':allies.some(u=>u.curHp>0)?'Лимит раундов':'Поражение')+'</h2>Раундов · '+battleRoundNumber+[allies,foes].map((team,i)=>'<h3>'+(i?'Противники':'Отряд')+'</h3>'+team.map(u=>{
   const t=tally(u),best=team.slice().sort((a,b)=>contribution(b)-contribution(a))[0];
   return '<div class="goal"><b>'+(best===u&&contribution(u)?'★ MVP · ':'')+u.name+'</b> <progress style="accent-color:#ffbd54" value="'+contribution(u)+'" max="'+Math.max(1,contribution(best))+'"></progress><br>Урон '+t.damage+' · Получено '+t.taken+' · Лечение '+t.healed+'<br>Щиты '+t.shield+' · Поглощено '+t.absorbed+'<br>Убийства '+t.kills+' · Криты '+t.crits+' · Ульты '+t.ults+' · Контроль '+t.control+'</div>'
@@ -1975,7 +2014,7 @@ function notifyRewards(){
  el('readyCount').textContent=n?' '+n+' ':''
 }
 function modePage(key){if(key==='campaign'){openCampaignV4();return}notifyRewards();
- const dialog=el('modes');
+ const dialog=el('modes');dialog.classList.remove('v4-result-dialog');
  if(started&&!paused)togglePause();
  el('modeBody').innerHTML=key?'<button onclick="modePage()">‹ Режимы</button><h2>'+modes[key].name+'</h2>'+modes[key].menu():
  Object.entries(modes).map(([k,m])=>'<button class="mode-tile" onclick="modePage(&quot;'+k+'&quot;)">'+m.name+notices(k)+'</button>').join('');
@@ -2042,7 +2081,7 @@ function villageMainAction(){
 }
 function enterMode(key,n){
  if(!['wave','campaign','tower','arena','world','dungeon','lab','clan'].includes(key)||!Number.isSafeInteger(n)||n<1||modes[key].allowed&&!modes[key].allowed(n))return;
- el('modes').close();closeCampaignV4();
+ el('modes').close();el('modes').classList.remove('v4-result-dialog');closeCampaignV4();
  window.trainingSlow=key==='lab';
  if(!window.trainingSlow&&BattleTempo.speed===.5)BattleTempo.setSpeed(1);
  document.body.classList.remove('cinema');el('battle3d').style.scale='';
@@ -2053,14 +2092,34 @@ function resultActions(won,key,n){
  const next=won&&['campaign','tower'].includes(key)&&n<100;
  return '<div>'+((key==='tower'&&won)?'':modeButton(key,key==='wave'?s.wave:n,key==='wave'&&won?'Следующая волна':'Повторить'))+(next?modeButton(key,n+1,'Дальше'):'')+(key==='campaign'?'<button onclick="openCampaignV4()">К карте главы</button>':'')+'<button onclick="el(&quot;modes&quot;).close();openTeam()">Сменить отряд</button><button onclick="modePage()">Режимы</button></div>'
 }
+function captureResultV4(won,own,enemy,rounds){
+ const snapshot=team=>team.map(u=>({id:u.id,name:u.name,alive:u.curHp>0,score:contribution(u),stats:{...tally(u)}}));
+ const teams=[snapshot(own),snapshot(enemy)];
+ const best=teams[0].reduce((a,b)=>!a||b.score>a.score?b:a,null);
+ return {won,rounds,timeout:!won&&own.some(u=>u.curHp>0),teams,mvp:best?.score>0?best:null}
+}
+function resultRowsV4(index){
+ const data=lastResultV4;if(!data||![0,1].includes(index))return;
+ const team=data.teams[index],max=Math.max(1,...team.map(u=>u.score));
+ const host=el('v4ResultRows');if(!host)return;
+ const title='<div class="v4-result-row v4-result-colhead"><span></span><span>Ниндзя</span><span>Урон</span><span>Лечение</span><span>Защита</span></div>';
+ host.innerHTML=title+team.map(u=>'<div class="v4-result-row">'+heroAvatarHTML(u)+'<div><strong>'+u.name+'</strong><small>'+(u.alive?'В строю':'Выбыл')+' · '+u.stats.kills+' KO</small><div class="v4-contribution"><i style="width:'+Math.max(0,Math.min(100,100*u.score/max))+'%"></i></div></div><span class="v4-result-num">'+prettyPower(u.stats.damage)+'</span><span class="v4-result-num">'+prettyPower(u.stats.healed)+'</span><span class="v4-result-num">'+prettyPower(u.stats.absorbed+u.stats.shield)+'</span></div>').join('');
+ applyExternalPortraits(host);
+ el('v4ResultTab0').classList.toggle('active',index===0);el('v4ResultTab1').classList.toggle('active',index===1);
+}
 function showResult(won,key,n){
- const dialog=el('modes');el('modeBody').innerHTML=resultActions(won,key,n)+lastReport;el('modeBody').parentElement.scrollTop=0;
- if(!dialog.open)dialog.showModal()
+ const dialog=el('modes');
+ if(!window.Element||!lastResultV4){el('modeBody').innerHTML=resultActions(won,key,n)+lastReport;el('modeBody').parentElement.scrollTop=0;if(!dialog.open)dialog.showModal();return}
+ const result=lastResultV4,mvp=result.mvp;
+ dialog.classList.add('v4-result-dialog');
+ el('modeBody').innerHTML='<header class="v4-result-head"><b>'+modes[key].name+' · '+(key==='wave'&&won?Math.max(1,n-1):n)+'</b><button onclick="showVillage()">Коноха</button></header><div class="v4-result-main"><section class="v4-result-hero '+(won?'':'loss')+'"><div class="v4-result-title">'+(won?'ПОБЕДА':result.timeout?'ЛИМИТ РАУНДОВ':'ПОРАЖЕНИЕ')+'</div><small>'+result.rounds+' раундов · '+result.teams[0].filter(u=>u.alive).length+'/'+result.teams[0].length+' в строю</small>'+(mvp?'<div class="v4-result-mvp">'+heroAvatarHTML(mvp)+'<span>MVP отряда<strong>'+mvp.name+'</strong>Вклад '+prettyPower(mvp.score)+'</span></div>':'')+(lastPrizeV4?'<div class="v4-result-prize">'+lastPrizeV4+'</div>':'')+'</section><section class="v4-result-table"><div class="v4-result-tabs"><button id="v4ResultTab0" onclick="resultRowsV4(0)">Мой отряд</button><button id="v4ResultTab1" onclick="resultRowsV4(1)">Противники</button></div><div id="v4ResultRows"></div><details><summary>Полная статистика боя</summary>'+lastReport+'</details></section></div><div class="v4-result-actions">'+resultActions(won,key,n)+'</div>';
+ applyExternalPortraits(el('modeBody'));resultRowsV4(0);
+ if(!dialog.open)dialog.showModal();
 }
 function finishMode(won){
  const {key,n}=match;
  started=false;paused=false;
- const reward=modes[key].finish?.(won,n)||'';el('pauseButton').textContent='Режимы';render();lastReport='<p>'+reward+'</p>'+lastReport;
+ const reward=modes[key].finish?.(won,n)||'';el('pauseButton').textContent='Режимы';render();lastPrizeV4=reward;lastReport='<p>'+reward+'</p>'+lastReport;
  save();
  showResult(won,key,n);
 }
@@ -2910,7 +2969,7 @@ function syncKamuiUI(){
 
 function finishBattle(won){stopVoice();speakBattle(allies.find(u=>u.curHp>0)?.id||allies[0]?.id,won?'勝った！':'くっ、負けた…');music(won?'win':'loss');lastReport=report(won);trackBattle(won);save();BattleTempo.cancel('action');roundInProgress=false;
 if(match.key!=='wave'){finishMode(won);return}
-if(won){const before=lootState();winWave();lastReport='<p>'+lootDiff(before)+'</p>'+lastReport;battleRoundNumber=0;if(s.manualWaves){started=false;showResult(true,'wave',s.wave);el('pauseButton').textContent='Дальше';return}schedule();return}
+if(won){const before=lootState();winWave();lastPrizeV4=lootDiff(before);lastReport='<p>'+lastPrizeV4+'</p>'+lastReport;battleRoundNumber=0;if(s.manualWaves){started=false;showResult(true,'wave',s.wave);el('pauseButton').textContent='Дальше';return}schedule();return}
 if(s.manualWaves){started=false;showResult(false,'wave',s.wave);el('pauseButton').textContent='Повторить';log('Поражение · раунд '+battleRoundNumber);return}
 log(allies.some(u=>u.curHp>0)?'⌛ Лимит 12 раундов исчерпан. Команда восстанавливается!':'Поражение в раунде '+Math.max(1,battleRoundNumber)+'. Команда восстанавливается!');
 battleRoundNumber=0;initTeams();schedule();if(el('roundIndicator'))el('roundIndicator').textContent='Раунд 1 / 12';
