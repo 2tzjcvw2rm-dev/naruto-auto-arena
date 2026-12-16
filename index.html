@@ -1188,6 +1188,25 @@ function takeGoal(i){
  const row=goals()[i];if(saveLocked||!row?.ready)return false;
  row.period.taken.push(row.id);givePrize(row.prize);save();render();modePage('goals');return true
 }
+function shopDay(){
+ const day=dayNumber();
+ if(!s.market||s.market.day<day)s.market={day,counts:[]};
+ return s.market
+}
+function offers(){
+ return [['coins',120,'scrolls',3],['coins',100,'stones',6],['crystals',12,'awakening',2],['crystals',6,'coins',150],['xp',120,'scrolls',2]].map(([from,cost,to,n],i)=>({
+  from,cost:shopDay().day%5===i?Math.floor(cost*.8):cost,to,n,left:3-(shopDay().counts[i]||0)
+ }))
+}
+function exchange(i,day){
+ const deal=offers()[i];
+ if(saveLocked||!deal||day!==shopDay().day||deal.left<=0||s[deal.from]<deal.cost)return false;
+ s[deal.from]-=deal.cost;s[deal.to]+=deal.n;shopDay().counts[i]=4-deal.left;
+ save();render();modePage('market');return true
+}
+function marketMenu(){
+ return '<p>'+prizeText(Object.fromEntries(Object.keys(rewardNames).map(k=>[k,s[k]])))+'</p><p>Обновление в полночь · скидка 20% на один обмен</p>'+offers().map((d,i)=>'<div class="goal"><b>'+prizeText({[d.to]:d.n})+'</b> · осталось '+d.left+(shopDay().day%5===i?' · −20%':'')+'<br><button onclick="exchange('+i+','+shopDay().day+')" '+(!d.left||s[d.from]<d.cost?'disabled':'')+'>Отдать '+prizeText({[d.from]:d.cost})+'</button></div>').join('')
+}
 function calendarDay(){return (s.visits||0)%30+1}
 function gift(n){
  if(n===30)return {crystals:80,awakening:5};
@@ -1209,6 +1228,7 @@ function goalMenu(){
  '<div class="goal"><b>'+r.title+'</b><br>'+Math.min(r.value,r.target)+' / '+r.target+' · '+prizeText(r.prize)+' <button '+(r.ready?'':'disabled')+' onclick="takeGoal('+i+')">'+(r.done?'Получено':'Забрать')+'</button></div>').join('')
 }
 const modes={
+market:{name:'Обмен',menu:marketMenu},
 calendar:{name:'Календарь',menu:calendarMenu},
 goals:{name:'Задания',menu:goalMenu},
 offline:{
