@@ -462,7 +462,7 @@ body.village-home>.arena{position:relative;width:100%;height:100vh!important;hei
 .v4-rotate{display:none}
 @media(orientation:portrait){#v4VillageScene{inset:55px 0 115px}.v4-rotate{display:block;position:absolute;left:12%;right:12%;top:23%;text-align:center;font-size:12px;padding:8px;background:#122b22d9;border:1px solid #d8b86b;border-radius:8px;z-index:2}.village-bottom{flex-wrap:wrap;justify-content:center}.village-bottom nav{order:2;width:100%;justify-content:center!important}#startOverlay #startButton{width:100%}.village-tools button span,.village-bottom nav button span{display:none}#startOverlay .village-tools button,#startOverlay .village-bottom nav button{min-width:42px;padding:4px}.village-brand h2{font-size:13px!important}}
 @media(prefers-reduced-motion:reduce){.v4-birds,.v4-cloud{animation:none}}
-</style><script defer src="./test-3d/village-v4.js?v=4.0.1"></script><style id="collection-v4">
+</style><script defer src="./test-3d/village-v4.js?v=4.0.2"></script><style id="collection-v4">
 #collectionScreen{position:fixed;inset:0;z-index:2350;display:none;flex-direction:column;overflow:hidden;background:radial-gradient(ellipse at 70% 10%,#436b71,#19313a 53%,#102329);color:#fff2d2;text-align:left;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #collectionScreen.open{display:flex}
 .v4-screen-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 16px;border-bottom:1px solid #b99a59;background:linear-gradient(90deg,#10242de8,#35504cdd)}
@@ -604,7 +604,7 @@ body.village-home>.arena{position:relative;width:100%;height:100vh!important;hei
 #v4SummonReveal{position:absolute;inset:0;z-index:4;display:none;flex-direction:column;overflow:hidden;background:radial-gradient(ellipse at 28% 55%,#99754e,#192b3f 48%,#0d1824);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #v4SummonReveal.open{display:flex}
 .v4-reveal-layout{display:grid;grid-template-columns:43% 57%;flex:1;min-height:0;overflow:hidden}
-.v4-reveal-stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 68%,var(--rank,#d6a75f)55,transparent 65%);border-right:1px solid #c4a66a}
+.v4-reveal-stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 68%,var(--rank-glow,#d6a75f55),transparent 65%);border-right:1px solid #c4a66a}
 #summonModel{position:absolute;inset:0;width:100%;height:100%;background:transparent!important;overflow:hidden}
 #summonModel canvas{width:100%!important;height:100%!important}
 .v4-reveal-name{position:absolute;left:12px;bottom:10px;z-index:2;background:#122231c9;padding:6px 10px;border:1px solid #b99a59;border-radius:6px}
@@ -2224,7 +2224,7 @@ function purchaseSummonV4(key,amount){
  const next=JSON.parse(JSON.stringify(s));next[banner.currency]-=cost;next.summonsV4=rolled.counters;next.heroProgress??={};
  for(const result of rolled.results){const p=next.heroProgress[result.id]??={level:1,gear:{}};const old=Number.isSafeInteger(p.fragments)&&p.fragments>=0?p.fragments:0;if(old>Number.MAX_SAFE_INTEGER-result.fragments)return null;p.fragments=old+result.fragments}
  try{localStorage.setItem(saveKey,JSON.stringify(next))}catch{return null}
- s=next;return rolled.results
+ s[banner.currency]=next[banner.currency];s.summonsV4=next.summonsV4;s.heroProgress=next.heroProgress;return rolled.results
 }
 function openSummonV4(){
  if(started&&!paused)togglePause();disposeTeamSceneV4();releaseProfile();el('summonScreen').classList.add('open');renderSummonV4()
@@ -2239,7 +2239,7 @@ function renderSummonV4(){
  el('v4SummonWallet').textContent='Свитки '+s.scrolls+' · Кристаллы '+s.crystals;
  const banner=el('v4SummonBanner');banner.innerHTML='<div><h3>'+b.title+'</h3><p>Собери фрагменты и усили своих ниндзя</p></div><div class="v4-banner-art">'+b.art.map(id=>{const c=roster.find(v=>v.id===id);return c?'<div class="v4-banner-portrait" style="--rank:'+v4RankColors[heroRank(id)]+'">'+heroAvatarHTML(c)+'<b>'+c.name+'</b></div>':''}).join('')+'</div><p>Все прежние персонажи остаются доступны. Повторные призывы дают фрагменты.</p>';applyExternalPortraits(banner);
  const host=el('v4SummonControls');
- host.innerHTML='<div class="v4-summon-tabs">'+Object.entries(summonBannersV4).map(([k,v])=>'<button class="'+(k===summonBannerV4?'active':'')+'" onclick="chooseSummonBannerV4(&quot;'+k+'&quot;)">'+v.name+'</button>').join('')+'</div><h3>Шансы получения</h3><div class="v4-summon-rates">'+Object.entries(b.rates).map(([rank,n])=>'<span style="--rank:'+v4RankColors[rank]+'">'+rank+' '+n+'%</span>').join('')+'</div><p>SR: 5 · SSR: 10 · UR: 20 фрагментов. R пока нет в пуле.</p>'+(b.featured.length?'<p>При UR: 70% — герой из особой группы, 30% — весь пул UR.</p>':'')+'<h3>Гарантии этого баннера</h3><p>SSR или UR максимум через '+(10-p.ssr)+' призывов</p><div class="v4-pity"><i style="width:'+p.ssr*10+'%"></i></div><p>UR максимум через '+(50-p.ur)+' призывов</p><div class="v4-pity"><i style="width:'+p.ur*2+'%"></i></div><div class="v4-summon-actions">'+[1,10].map(n=>'<button class="v4-summon-action" '+(s[b.currency]<b.cost*n||saveLocked||summonBusyV4?'disabled':'')+' onclick="startSummonV4('+n+')">Призыв ×'+n+'<br>'+b.cost*n+' '+currency+'</button>').join('')+'</div><p id="v4SummonStatus" role="status">Призывы: '+p.total+' · только внутриигровые ресурсы.</p>';
+ host.innerHTML='<div class="v4-summon-tabs">'+Object.entries(summonBannersV4).map(([k,v])=>'<button class="'+(k===summonBannerV4?'active':'')+'" onclick="chooseSummonBannerV4(&quot;'+k+'&quot;)">'+v.name+'</button>').join('')+'</div><h3>Шансы получения</h3><div class="v4-summon-rates">'+Object.entries(b.rates).map(([rank,n])=>'<span style="--rank:'+v4RankColors[rank]+'">'+rank+' '+n+'%</span>').join('')+'</div><p>Базовые шансы до гарантий. SR: 5 · SSR: 10 · UR: 20 фрагментов. R пока нет в пуле.</p>'+(b.featured.length?'<p>При UR: 70% — герой из особой группы, 30% — весь пул UR.</p>':'')+'<h3>Гарантии этого баннера</h3><p>SSR или UR максимум через '+(10-p.ssr)+' призывов</p><div class="v4-pity"><i style="width:'+p.ssr*10+'%"></i></div><p>UR максимум через '+(50-p.ur)+' призывов</p><div class="v4-pity"><i style="width:'+p.ur*2+'%"></i></div><div class="v4-summon-actions">'+[1,10].map(n=>'<button class="v4-summon-action" '+(s[b.currency]<b.cost*n||saveLocked||summonBusyV4?'disabled':'')+' onclick="startSummonV4('+n+')">Призыв ×'+n+'<br>'+b.cost*n+' '+currency+'</button>').join('')+'</div><p id="v4SummonStatus" role="status">Призывы: '+p.total+' · только внутриигровые ресурсы.</p>';
 }
 function startSummonV4(n){
  if(summonBusyV4)return;
@@ -2256,10 +2256,10 @@ function finishSummonAnimationV4(){
 }
 function selectSummonResultV4(index){
  const r=summonResultsV4[index],c=r&&roster.find(v=>v.id===r.id);if(!c)return;
- releaseProfile();const host=el('summonModel');host.dataset.hero=c.id;el('v4RevealStage').style.setProperty('--rank',v4RankColors[r.rank]);el('v4RevealName').innerHTML='<strong>'+c.name+'</strong><br>'+r.rank+' · +'+r.fragments+' фрагментов'+(r.forced?' · гарантия':'');
+ releaseProfile();const host=el('summonModel');host.dataset.hero=c.id;el('v4RevealStage').style.setProperty('--rank',v4RankColors[r.rank]);el('v4RevealStage').style.setProperty('--rank-glow',v4RankColors[r.rank]+'55');el('v4RevealName').innerHTML='<strong>'+c.name+'</strong><br>'+r.rank+' · +'+r.fragments+' фрагментов'+(r.forced?' · гарантия':'');
  mountHero3D(c,host)
 }
-function closeSummonRevealV4(){el('v4SummonReveal').classList.remove('open');releaseProfile();renderSummonV4()}
+function closeSummonRevealV4(){el('v4SummonReveal').classList.remove('open');releaseProfile();el('summonModel').innerHTML='';renderSummonV4()}
 
 function heroFaction(id){return akatsuki.includes(id)?'akatsuki':'konoha'}
 function collectionHeroes(list=roster,filter=v4CollectionFilters){
