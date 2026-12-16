@@ -930,6 +930,10 @@ function bondBonus(team,u){
 function linkTeam(team){
  for(const u of team){
   const b=bondBonus(team,u);
+  u.row=team===allies?s.formation[u.id]:u.row||(team.indexOf(u)<2?'front':team.indexOf(u)<4?'middle':'back');
+  if(u.row==='front')b.def+=.20;
+  if(u.row==='middle')b.atk+=.10;
+  if(u.row==='back'){u.healBonus=.15;b.charge+=.15}
   u.atk*=1+b.atk;u.spd*=1+b.spd;u.maxHp=Math.round(u.maxHp*(1+b.hp));u.curHp=u.maxHp;
   u.bonusCritDamage=(u.bonusCritDamage||0)+Math.round(100*b.crit);
   u.defense=b.def;u.chargeBonus=b.charge;
@@ -974,6 +978,7 @@ function steal(u,v,amount){
 }
 function restore(caster,u,n){
  if(u.healLock||u.curHp<=0)return 0;
+ n=Math.round(n*(1+(caster.healBonus||0)));
  const hp=Math.min(n,u.maxHp-u.curHp);
  u.curHp+=hp;
  traits[caster.id]?.overflow?.(caster,u,n-hp);
@@ -1091,7 +1096,7 @@ return '<select class="formation-slot '+(current?'':'empty')+'" aria-label="По
 offset+=sizes[i];
 return '<div class="formation-col"><h3>'+rowNames[row]+'</h3>'+cells+'</div>';
 }).join('');
-el('formationPreview').innerHTML='<p class="formation-help">Выбери схему, затем назначь любого ниндзя в каждую ячейку. Можно менять их местами.</p><div class="preset-options">'+formationPresets.map((p,i)=>'<button class="'+(s.formationPreset===i?'active':'')+'" onclick="selectPreset('+i+')">'+p.join('–')+'</button>').join('')+'</div><div class="formation-grid">'+columns+'</div>';
+el('formationPreview').innerHTML='<p class="formation-help">Впереди +20% защиты · центр +10% атаки · сзади +15% лечения и чакры.</p><div class="preset-options">'+formationPresets.map((p,i)=>'<button class="'+(s.formationPreset===i?'active':'')+'" onclick="selectPreset('+i+')">'+p.join('–')+'</button>').join('')+'</div><div class="formation-grid">'+columns+'</div>';
 }
 function setFormation(id,row){
 const slot=s.formationSlots.findIndex((x,i)=>formationRowForSlot(i)===row&&x===null);
