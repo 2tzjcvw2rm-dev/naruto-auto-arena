@@ -936,7 +936,7 @@ function grant(u,key,turns=1,source){
  if(u.controlImmune&&['stun','sealTurns','root','taunt','illusion'].includes(key))return false;
  if(key==='taunt')u.provoker=source;
  if(source&&['burn','bleed','poison','regen'].includes(key))(u.sources??={})[key]=source;
- u[key]=Math.max(u[key]||0,turns);
+ u[key]=Math.max(u[key]||0,turns);if(typeof combatAudio==='function')combatAudio('status');
  (u.appliedAt??={})[key]=battleRoundNumber;
  return true;
 }
@@ -1052,7 +1052,7 @@ function restore(caster,u,n){
  if(u.healLock||u.curHp<=0)return 0;
  n=Math.round(n*(1+(caster.healBonus||0)));
  const hp=Math.min(n,u.maxHp-u.curHp);
- u.curHp+=hp;tally(caster).healed+=hp;
+ u.curHp+=hp;tally(caster).healed+=hp;if(hp&&typeof combatAudio==='function')combatAudio('heal');
  const before=u.shield||0;traits[caster.id]?.overflow?.(caster,u,n-hp);
  tally(caster).shield+=Math.max(0,(u.shield||0)-before);
  return hp;
@@ -1112,12 +1112,86 @@ function tone(from,to,duration,type,volume,delay=0,bus){
  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
  o.connect(g);g.connect(bus||audioCtx.destination);o.onended=()=>{o.disconnect();g.disconnect()};o.start(t);o.stop(t+duration+.01)
 }
-const sounds={ui:[640,880,.09],step:[115,60,.1],hit:[195,38,.19],chakra:[180,760,.5],Вода:[520,195,.35],Огонь:[196,68,.31],Молния:[1320,77,.2],break:[95,27,.55]};
-function sound(name){
- const [a,b,d]=sounds[name]||sounds.chakra;
- tone(a,b,d,['Молния','Огонь'].includes(name)?'sawtooth':'triangle',.075*((s.effectsVolume??45)/100));
- if(name==='Вода'||name==='break'||name==='step')tone(a*.8,b,d,'sine',.05*((s.effectsVolume??45)/100),.095)
+// Original procedural sound design. No sampled anime soundtracks or voices.
+const techniqueSounds={
+ naruto:['clones','rasengan','wind'],sasuke:['fire','chidori','kirin'],sakura:['punch','buff','heal'],
+ kakashi:['chidori','waterDragon','kamui'],hinata:['punch','gentleFist','shield'],
+ shikamaru:['punch','shadow','shadow'],gaara:['sand','shield','sandstorm'],
+ itachi:['fire','crows','totsuka'],pain:['gravity','repel','planet'],
+ kisame:['blade','water','waterDragon'],deidara:['clay','paper','explosion'],
+ sasori:['puppet','needles','puppet'],madara:['fan','meteor','susanoo'],
+ konan:['paper','paper','paperStorm'],obito:['chain','kamui','izanagi']
+};
+// Each row: oscillator type, start Hz, end Hz, length, amplitude, offset.
+const soundLayers={
+ ui:[['sine',640,880,.09,.08,0]],step:[['triangle',115,60,.10,.07,0]],
+ hit:[['triangle',195,38,.19,.13,0]],break:[['sine',95,27,.48,.16,0]],
+ chakra:[['sine',180,760,.5,.10,0]],clones:[['triangle',240,72,.16,.10,0],['sine',180,60,.19,.10,.09]],
+ rasengan:[['sine',140,690,.66,.12,0],['triangle',410,950,.49,.065,.06],['sine',230,1200,.27,.08,.26]],
+ wind:[['triangle',280,1480,.55,.085,0],['sine',480,1540,.45,.07,.08]],
+ fire:[['sawtooth',210,65,.31,.055,0],['triangle',95,38,.40,.09,.07]],
+ amaterasu:[['triangle',115,39,.6,.13,0],['sine',570,120,.38,.07,.1]],
+ chidori:[['sawtooth',1350,240,.31,.04,0],['square',780,160,.12,.025,.13],['triangle',1800,460,.22,.065,.21]],
+ kirin:[['sine',58,29,.7,.16,0],['sawtooth',1800,150,.36,.05,.2],['triangle',1100,90,.18,.07,.38]],
+ water:[['sine',520,195,.35,.08,0],['triangle',230,75,.4,.08,.1]],
+ waterDragon:[['sine',440,100,.56,.10,0],['triangle',120,52,.52,.09,.12],['sine',350,75,.29,.07,.24]],
+ kamui:[['sine',620,80,.66,.12,0],['triangle',320,90,.65,.07,.04]],
+ meteor:[['sine',58,25,.95,.16,0],['triangle',115,38,.8,.08,.15]],
+ susanoo:[['sine',55,41,.9,.16,0],['triangle',110,73,.8,.10,.05],['triangle',430,115,.35,.05,.35]],
+ totsuka:[['sine',78,48,.7,.13,0],['triangle',520,90,.5,.08,.15]],
+ gravity:[['sine',160,45,.38,.13,0]],repel:[['sine',75,26,.5,.18,0],['triangle',210,43,.3,.10,.02]],
+ planet:[['sine',65,33,.8,.15,0],['triangle',96,42,.8,.09,.12]],
+ paper:[['triangle',600,180,.11,.04,0],['triangle',850,240,.12,.04,.09]],
+ paperStorm:[['triangle',600,120,.23,.05,0],['sine',72,28,.35,.12,.22],['triangle',95,30,.3,.12,.42]],
+ kurama:[['triangle',89,43,.85,.13,0],['sawtooth',51,30,.75,.04,.03]],
+ punch:[['triangle',200,65,.14,.09,0]],buff:[['sine',330,660,.3,.08,0],['sine',440,880,.3,.06,.1]],
+ heal:[['sine',440,660,.22,.08,0],['sine',660,880,.36,.07,.12]],
+ shield:[['triangle',370,210,.2,.09,0],['sine',750,390,.23,.05,.04]],
+ gentleFist:[['sine',440,100,.13,.08,0],['triangle',610,160,.15,.07,.11]],
+ shadow:[['sine',155,62,.43,.10,0]],sand:[['triangle',160,45,.27,.10,0]],
+ sandstorm:[['triangle',170,60,.6,.09,0]],crows:[['triangle',550,180,.13,.06,0],['triangle',710,250,.14,.05,.13]],
+ blade:[['triangle',980,230,.17,.07,0]],clay:[['triangle',250,90,.18,.07,0]],
+ explosion:[['sine',100,27,.54,.16,0],['triangle',220,39,.25,.09,0]],
+ puppet:[['triangle',350,90,.12,.07,0],['triangle',250,70,.14,.07,.14]],
+ needles:[['sine',1250,340,.13,.05,0]],fan:[['triangle',410,75,.36,.10,0]],
+ chain:[['triangle',790,145,.15,.08,0],['triangle',580,170,.12,.07,.09]],
+ izanagi:[['sine',220,880,.45,.09,0]],miss:[['sine',850,190,.13,.06,0]],
+ block:[['triangle',820,200,.14,.10,0]],critical:[['triangle',440,70,.2,.12,0],['sine',95,32,.28,.12,0]],
+ status:[['sine',520,350,.16,.05,0]],jump:[['sine',180,440,.19,.06,0]]
+};
+const noiseLayers={
+ rasengan:[650,.55,.065],wind:[1400,.5,.08],fire:[420,.4,.08],amaterasu:[270,.5,.08],chidori:[2600,.32,.10],kirin:[1700,.45,.10],
+ water:[850,.4,.07],waterDragon:[550,.65,.08],meteor:[140,.85,.10],susanoo:[200,.65,.06],totsuka:[1100,.35,.05],
+ gravity:[220,.35,.05],repel:[380,.35,.10],planet:[160,.8,.08],paper:[3400,.18,.06],paperStorm:[1700,.62,.09],kurama:[180,.75,.07],
+ sand:[900,.3,.07],sandstorm:[650,.6,.08],crows:[2500,.27,.04],explosion:[280,.55,.12],hit:[850,.12,.05],break:[250,.42,.09],step:[400,.09,.03],blade:[2600,.13,.04],miss:[2200,.12,.04],block:[1800,.12,.04],fan:[1100,.35,.05],jump:[1300,.17,.035]
+};
+let fxNoiseBuffer,fxSeed=1729;
+function noiseFx(hz,duration,volume){
+ if(!audioCtx||audioCtx.state!=='running'||!volume||document.hidden||!audioCtx.createBuffer)return;
+ if(!fxNoiseBuffer){
+  fxNoiseBuffer=audioCtx.createBuffer(1,audioCtx.sampleRate,audioCtx.sampleRate);
+  const data=fxNoiseBuffer.getChannelData(0);
+  for(let i=0;i<data.length;i++){fxSeed=(Math.imul(1664525,fxSeed)+1013904223)>>>0;data[i]=fxSeed/2147483648-1}
+ }
+ const t=audioCtx.currentTime,b=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain();
+ b.buffer=fxNoiseBuffer;f.type='bandpass';f.frequency.value=hz;f.Q.value=.8;
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(volume,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+ b.connect(f);f.connect(g);g.connect(audioCtx.destination);
+ b.onended=()=>{b.disconnect();f.disconnect();g.disconnect()};b.start(t);b.stop(t+duration+.01)
 }
+const fxLast=new Map();
+function sound(name){
+ name=({Вода:'water',Огонь:'fire',Молния:'chidori',Ветер:'wind',Земля:'sand'})[name]||name;
+ if(!audioCtx||audioCtx.state!=='running'||document.hidden||s.audioMuted)return;
+ const volume=Math.min(1,Math.max(0,(s.effectsVolume??45)/100))*Math.min(1,Math.max(0,(s.masterVolume??100)/100));
+ if(!volume)return;
+ const t=audioCtx.currentTime,interval=['hit','break','status','block','miss'].includes(name)?.075:.025;
+ if(t-(fxLast.get(name)??-Infinity)<interval)return;fxLast.set(name,t);
+ for(const [type,a,b,d,v,delay] of soundLayers[name]||soundLayers.chakra)tone(a,b,d,type,v*volume,delay);
+ const n=noiseLayers[name];if(n)noiseFx(n[0],n[1],n[2]*volume)
+}
+function techniqueSound(id,action){sound(techniqueSounds[id]?.[action]||'chakra')}
+function combatAudio(name){sound(name)}
 // Original Japanese text; browser-provided synthetic voices, not actor recordings.
 const battleVoices={
  naruto:[1.22,1.13,'影分身の術！','螺旋丸！','風遁、螺旋手裏剣！'],
@@ -1185,14 +1259,15 @@ function receive(v,amount,cast){
    cast.checked.add(v);
    if((v.dodge&&Math.random()<v.dodge)||traits[v.id]?.avoid?.(v,cast))cast.missed.add(v);
   }
-  if(cast.missed.has(v))return 0;
+  if(cast.missed.has(v)){if(typeof combatAudio==='function')combatAudio('miss');return 0;}
  }
  amount=Math.round(amount*affinityRate(cast,v)/(1+(v.defense||0))*(v.exposed?1.2:1)*(v.armor?.8:1));
  const absorbed=Math.min(v.shield||0,amount);
  v.shield=(v.shield||0)-absorbed;
  const dealt=Math.min(v.curHp,amount-absorbed);
  v.curHp-=dealt;
- if(cast&&dealt)impactMark(v,cast.action>=2);
+ if(cast&&dealt){impactMark(v,cast.action>=2);if(typeof combatAudio==='function'&&cast.crit&&!cast.connected)combatAudio('critical');if(typeof speakBattle==='function'&&dealt>=v.maxHp*.2)speakBattle(v.id,'くっ！')}
+ if(cast&&absorbed&&!dealt&&typeof combatAudio==='function')combatAudio('block');
  tally(v).taken+=dealt;tally(v).absorbed+=absorbed;
  if(cast)tally(cast.unit).damage+=dealt;
  if(match.key==='lab'&&lab.hp&&!lab.testing)v.curHp=v.maxHp;
@@ -1283,7 +1358,7 @@ let backgroundPause=false;
 function suspendArena(){
  stopVoice();
  if(started&&!paused){backgroundPause=true;togglePause()}
- clearTimeout(musicTimer);musicTimer=null;audioCtx?.suspend?.().catch(()=>{});leaveArena()
+ clearTimeout(musicTimer);musicTimer=null;fxLast.clear();audioCtx?.suspend?.().catch(()=>{});leaveArena()
 }
 function returnArena(){
  resumeOffline();
@@ -1832,7 +1907,7 @@ function showChidoriStrike(layer,sx,sy,tx,ty){
 }
 function playJutsu(unit,side,sourceIndex,targetSide,targetIndex,action,supportTarget,onImpact){
 speakBattle(unit.id,action);
-sound(action?nature(unit,action)||'chakra':'step');
+techniqueSound(unit.id,action);
 if(s.skipScenes&&match.key!=='lab'){
  if(onImpact&&unit.id==='madara'&&action===0){for(let i=0;i<4;i++)onImpact(i)}else onImpact?.();
  return
