@@ -951,7 +951,7 @@ function linkTeam(team){
   u.atk*=1+b.atk;u.spd*=1+b.spd;u.maxHp=Math.round(u.maxHp*(1+b.hp));u.curHp=u.maxHp;
   u.bonusCritDamage=(u.bonusCritDamage||0)+Math.round(100*b.crit);
   if(u.stars===7){u.atk*=1.15;u.spd*=1.15}
-  u.defense=b.def;u.chargeBonus=b.charge;
+  u.defense=b.def+(u.baseDefense||0);u.chargeBonus=b.charge;
  }
 }
 const traits={
@@ -1077,8 +1077,9 @@ function waveParty(w){
   const e=pool.splice(idx,1)[0];
   const level=1+Math.floor((w-1)/2),gear=gearCatalog.slice(0,Math.min(6,1+Math.floor(w/10))).map((g,j)=>({slot:g.slot,quality:Math.min(5,Math.floor(w/18)),id:j+1}));
   const stat=k=>gear.reduce((n,item,j)=>n+(gearCatalog[j].bonus===k?itemPower(item):0),0);
-  const hp=Math.round(e.hp+stat('hp')+level*4);
-  return {...e,row,level,gear,atk:e.atk+stat('atk')*.35,spd:e.spd+stat('speed'),bonusCrit:stat('crit'),bonusCritDamage:stat('critDamage'),curHp:hp,maxHp:hp,rage:20,buff:0};
+  const scale=.82+w*.026+Math.max(0,w-100)*.012;
+  const hp=Math.round((e.hp+stat('hp')+level*4)*(.93+w*.012));
+  return {...e,row,level,gear,atk:(e.atk+stat('atk')*.35)*scale,spd:e.spd+stat('speed')+level*.08,baseDefense:w*.004,bonusCrit:stat('crit'),bonusCritDamage:stat('critDamage'),curHp:hp,maxHp:hp,rage:20,buff:0};
  });
 }
 function initTeams(){
