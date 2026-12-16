@@ -672,6 +672,50 @@ body.village-home>.arena{position:relative;width:100%;height:100vh!important;hei
 .v4-book-page p{font-size:12px;margin:5px 0}
 @media(orientation:portrait){.v4-campaign-main{grid-template-columns:1fr;grid-template-rows:47% 53%}.v4-campaign-scene{border-right:0;border-bottom:1px solid #b49b65}.v4-book-pages{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.v4-campaign-water{animation:none}}
+</style><style id="battle-v4">
+body.battle-v4{margin:0!important;padding:0!important;overflow:hidden;background:#112029}
+body.battle-v4>header,body.battle-v4>.main-nav,body.battle-v4>.model-credits,body.battle-v4>.panel{display:none!important}
+body.battle-v4>.arena{width:100%;height:100vh!important;height:100dvh!important;min-height:0!important;max-height:none!important;border:0;border-radius:0;margin:0}
+body.battle-v4 .teamQuick{display:none!important}
+#v4BattleHud{display:none}
+body.battle-v4:not(.village-home) #v4BattleHud{display:block;position:absolute;inset:0;z-index:94;pointer-events:none}
+.v4-battle-top,.v4-battle-bottom{position:absolute;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px max(10px,env(safe-area-inset-right)) 5px max(10px,env(safe-area-inset-left))}
+.v4-battle-top{top:0;padding-top:max(5px,env(safe-area-inset-top));background:linear-gradient(#10212de8,transparent)}
+.v4-battle-bottom{bottom:0;padding-bottom:max(5px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#10212de8)}
+.v4-battle-controls{display:flex;align-items:center;gap:4px;pointer-events:auto}
+#v4BattleHud button{min-height:44px;min-width:44px;padding:5px 8px;background:linear-gradient(#30494d,#162b34);border:1px solid #c8ac71;color:#ffedc6;border-radius:7px;font-size:11px;box-shadow:0 2px 5px #0007;font-weight:700}
+#v4BattleHud button[aria-pressed=true]{background:linear-gradient(#ffe0a2,#b5803d);color:#35271b}
+.v4-battle-side{width:min(27vw,230px);min-width:75px;color:#f8e8c6;font-size:11px;text-shadow:0 1px 3px #111}
+.v4-battle-side b{display:block;font-size:13px;margin-bottom:2px}
+.v4-battle-side.foe{text-align:right}
+.v4-squad-bar{height:7px;border:1px solid #f4d4a399;border-radius:4px;background:#172126;overflow:hidden}
+.v4-squad-bar i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#31865b,#99e99b);transition:width .18s}
+.v4-battle-side.foe i{margin-left:auto;background:linear-gradient(90deg,#f9a07f,#b23c44)}
+#v4BattleMode{color:#ffe4ad;font:bold 12px Georgia;text-align:center;text-shadow:0 1px 4px #000}
+body.battle-v4 #roundIndicator{top:47px!important;right:auto!important;left:50%!important;transform:translateX(-50%);font-size:10px!important;padding:3px 6px!important;border:1px solid #bfaa74;border-radius:5px;background:#152831bd!important;pointer-events:none}
+body.battle-v4 #battleFeed{top:72px!important;min-width:0!important;max-width:58%!important;padding:4px 8px!important;font-size:12px!important;line-height:1.2!important;background:#132631db!important;border:1px solid #b8a477!important;border-radius:6px}
+body.battle-v4 #turnLine{position:fixed;z-index:96;bottom:max(7px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:36vw;max-height:44px;display:flex;overflow:hidden!important;background:#15252cb8!important;border-radius:6px;pointer-events:none}
+body.battle-v4 #turnLine>small{display:none}
+body.battle-v4 #turnLine>div{font-size:8px!important}
+body.battle-v4 #turnLine>div>div{width:19px!important;height:19px!important}
+body.battle-v4 .mini-unit .unit-power{display:none!important}
+body.battle-v4 .mini-unit .unit-name{font-size:10px!important;background:#13252bc7;padding:1px 5px}
+body.battle-v4 .mini-unit .unit-hp{height:5px!important;margin:2px auto}
+body.battle-v4 .mini-unit .rage-bar{height:4px!important;margin:1px auto}
+body.battle-v4 .mini-unit .rage-bar:after{display:none}
+.v4-unit-status{display:none}
+body.battle-v4 .v4-unit-status:not(:empty){display:flex;gap:2px;justify-content:center;max-width:100%;pointer-events:none}
+.v4-unit-status span{font:bold 8px/12px sans-serif;padding:0 3px;border-radius:3px;background:#183b4be8;color:#d3f0ff;border:1px solid #89a8b5}
+.v4-unit-status span.negative{background:#552b39ed;color:#ffb7a8;border-color:#ba7165}
+.v4-contact-pop{position:absolute;z-index:1800;pointer-events:none;white-space:nowrap;font:900 clamp(17px,3.5vw,32px)/1 system-ui,sans-serif;color:#fff4c0;text-shadow:0 2px 2px #3c2d20,1px 0 #3c2d20,-1px 0 #3c2d20;animation:v4contact .85s cubic-bezier(.13,.65,.25,1) both}
+.v4-contact-pop.crit{color:#ff9775;font-size:clamp(23px,4vw,38px);text-shadow:0 2px 3px #5a1424,0 0 10px #ff9965}
+.v4-contact-pop.heal{color:#a5ff9e}.v4-contact-pop.block,.v4-contact-pop.miss{color:#b7e7ff;font-size:14px}
+@keyframes v4contact{0%{transform:translate(-50%,-40%) scale(.65);opacity:0}18%{transform:translate(-50%,-80%) scale(1.15);opacity:1}40%{transform:translate(-50%,-120%) scale(1);opacity:1}100%{transform:translate(-50%,-240%) scale(.92);opacity:0}}
+body.battle-v4 .arena.titan-shot #v4BattleHud,body.battle-v4 .arena.dragon-flight #v4BattleHud{opacity:.35}
+body.battle-v4.v4BattleDetails>.panel{display:block!important;position:fixed;z-index:1100;bottom:55px;right:max(8px,env(safe-area-inset-right));width:min(460px,90vw);max-height:70vh;overflow:auto;border:1px solid #c8ac71;border-radius:10px;background:#172c39;padding:9px}
+body.battle-v4.v4BattleDetails>.main-nav{display:flex!important;position:fixed;z-index:1101;bottom:0;left:0;right:0;background:#172c39}
+@media(orientation:portrait){body.battle-v4 #turnLine{max-width:45vw;bottom:56px}.v4-battle-side{width:25vw}.v4-battle-controls{gap:2px}#v4BattleHud button{min-width:37px;padding:4px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){.v4-contact-pop{animation:none}}
 </style></head>
 <body class="village-home">
 <header>
@@ -697,7 +741,7 @@ body.village-home>.arena{position:relative;width:100%;height:100vh!important;hei
 <div id="homeModel"></div><select id="homeChoice" aria-label="Герой меню" onchange="homeHero(this.value)"></select>
 <div class="village-bottom"><nav aria-label="Главное меню"><button aria-label="Отряд" onclick="openTeam()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20v-4a6 6 0 0 1 12 0v4m1-8a5 5 0 0 1 7 5v3"/></svg><span>Отряд</span></button><button aria-label="Персонажи" onclick="openCollection()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 22v-4a8 8 0 0 1 16 0v4M8 7h8"/></svg><span>Ниндзя</span></button><button aria-label="Кампания" onclick="openCampaignV4()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 3 6-2v16l-6 2-6-3-6 2ZM9 3v16m6-13v16"/></svg><span>Сюжет</span></button><button aria-label="Призыв" onclick="openSummonV4()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h13v16H5a3 3 0 0 1 0-6h11M5 4a3 3 0 0 0 0 6h13M9 11h5"/></svg><span>Призыв</span></button><button aria-label="Сумка" onclick="openBag()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="14" rx="3"/><path d="M8 7V4h8v3M4 12h16m-9 0v3h2v-3"/></svg><span>Сумка</span></button><button aria-label="Задания" onclick="modePage('goals')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 2h6v4H9zm0 9h6m-6 4h6m-6 4h4"/></svg><span>Задания</span></button></nav><button id="startButton" onclick="villageMainAction()">Начать бой</button></div>
 <button id="pairDemo" hidden onclick="startPairDemo()">Тестовый бой 5×5</button>
-<p id="startInfo" hidden></p></div><div id="shockwave" class="shockwave"></div><div id="jutsulabel" class="jutsu-label"></div>
+<p id="startInfo" hidden></p></div><div id="v4BattleHud" aria-label="Управление боем"><div class="v4-battle-top"><div class="v4-battle-side"><b>Мой отряд</b><div class="v4-squad-bar"><i id="v4AllyHP"></i></div><span id="v4AllyCount"></span></div><div id="v4BattleMode">Арена</div><div class="v4-battle-side foe"><b>Противники</b><div class="v4-squad-bar"><i id="v4FoeHP"></i></div><span id="v4FoeCount"></span></div></div><div class="v4-battle-bottom"><div class="v4-battle-controls"><button onclick="showVillage()">Коноха</button><button id="v4Pause" onclick="togglePause()">Пауза</button><button onclick="document.body.classList.toggle('v4BattleDetails')" aria-label="Дополнительные настройки">⋯</button></div><div class="v4-battle-controls"><button id="v4Speed" onclick="cycleBattleSpeedV4()">×1</button><button id="v4Scenes" onclick="toggleBattleScenesV4()" aria-pressed="true">Сцены</button></div></div></div><div id="shockwave" class="shockwave"></div><div id="jutsulabel" class="jutsu-label"></div>
 <div id="effect" class="effect"></div>
 </div>
 <div class="panel">
@@ -1295,7 +1339,7 @@ function restore(caster,u,n){
  if(u.healLock||u.curHp<=0)return 0;
  n=Math.round(n*(1+(caster.healBonus||0)));
  const hp=Math.min(n,u.maxHp-u.curHp);
- u.curHp+=hp;tally(caster).healed+=hp;if(hp&&typeof combatAudio==='function')combatAudio('heal');
+ u.curHp+=hp;if(hp)contactPopV4(u,hp,'heal');tally(caster).healed+=hp;if(hp&&typeof combatAudio==='function')combatAudio('heal');
  const before=u.shield||0;traits[caster.id]?.overflow?.(caster,u,n-hp);
  tally(caster).shield+=Math.max(0,(u.shield||0)-before);
  return hp;
@@ -1597,13 +1641,14 @@ function receive(v,amount,cast){
    cast.checked.add(v);
    if((v.dodge&&Math.random()<v.dodge)||traits[v.id]?.avoid?.(v,cast))cast.missed.add(v);
   }
-  if(cast.missed.has(v)){if(typeof combatAudio==='function')combatAudio('miss');return 0;}
+  if(cast.missed.has(v)){if(typeof combatAudio==='function')combatAudio('miss');contactPopV4(v,0,'miss');return 0;}
  }
  amount=Math.round(amount*affinityRate(cast,v)/(1+(v.defense||0))*(v.exposed?1.2:1)*(v.armor?.8:1));
  const absorbed=Math.min(v.shield||0,amount);
  v.shield=(v.shield||0)-absorbed;
  const dealt=Math.min(v.curHp,amount-absorbed);
  v.curHp-=dealt;
+ if(dealt)contactPopV4(v,dealt,cast?.crit?'crit':'damage');else if(absorbed)contactPopV4(v,0,'block');
  if(cast&&dealt){impactMark(v,cast.action>=2);if(typeof combatAudio==='function'&&cast.crit&&!cast.connected)combatAudio('critical');if(typeof speakBattle==='function'&&dealt>=v.maxHp*.2)speakBattle(v.id,'くっ！')}
  if(cast&&absorbed&&!dealt&&typeof combatAudio==='function')combatAudio('block');
  tally(v).taken+=dealt;tally(v).absorbed+=absorbed;
@@ -1988,11 +2033,11 @@ function renderCampaignBookV4(){
 function showVillage(){
  const dialog=el('modes');if(dialog.open)dialog.close();
  if(started&&!paused)togglePause();
- releaseProfile();document.body.classList.add('village-home');
+ releaseProfile();document.body.classList.remove('battle-v4','v4BattleDetails');document.body.classList.add('village-home');
  el('startOverlay').style.display='block';el('startButton').textContent=started?'Продолжить бой':'Начать бой';render()
 }
 function villageMainAction(){
- if(started){document.body.classList.remove('village-home');el('startOverlay').style.display='none';if(paused)togglePause();return}
+ if(started){document.body.classList.remove('village-home');document.body.classList.toggle('battle-v4',match.key!=='lab');el('startOverlay').style.display='none';if(paused)togglePause();return}
  enterMode('wave',s.wave)
 }
 function enterMode(key,n){
@@ -2083,7 +2128,36 @@ for(const u of [...allies,...foes]){traits[u.id]?.start?.(u);tally(u).shield=u.s
 renderTeams();
 }
 let renderedLayout='';
+function battleHudActiveV4(){return !!window.Element&&document.body.classList.contains('battle-v4')}
+function battleTotalsV4(units){
+ const max=units.reduce((n,u)=>n+Math.max(0,u.maxHp||0),0),hp=units.reduce((n,u)=>n+Math.max(0,u.curHp||0),0);
+ return {percent:max?Math.max(0,Math.min(100,hp/max*100)):0,alive:units.filter(u=>u.curHp>0).length,count:units.length}
+}
+function updateBattleHudV4(){
+ if(!battleHudActiveV4())return;
+ const a=battleTotalsV4(allies),b=battleTotalsV4(foes);
+ el('v4AllyHP').style.width=a.percent+'%';el('v4FoeHP').style.width=b.percent+'%';
+ el('v4AllyCount').textContent=a.alive+'/'+a.count+' · '+Math.round(a.percent)+'% HP';el('v4FoeCount').textContent=b.alive+'/'+b.count+' · '+Math.round(b.percent)+'% HP';
+ el('v4BattleMode').textContent=(modes[match.key]?.name||'Арена')+' · '+(match.key==='wave'?s.wave:match.n);
+ el('v4Pause').textContent=!started?'Дальше':paused?'Продолжить':'Пауза';el('v4Speed').textContent='×'+BattleTempo.speed;el('v4Scenes').setAttribute('aria-pressed',String(!s.skipScenes));
+}
+function cycleBattleSpeedV4(){const speeds=[1,2,3,5];BattleTempo.setSpeed(speeds[(speeds.indexOf(BattleTempo.speed)+1)%speeds.length]);updateBattleHudV4()}
+function toggleBattleScenesV4(){s.skipScenes=!s.skipScenes;save();render()}
+const v4StatusNames={shield:['Щит',false],stun:['Стан',true],root:['Корни',true],burn:['Огонь',true],bleed:['Кровь',true],poison:['Яд',true],weak:['Слаб.',true],slow:['Медл.',true],exposed:['Уязв.',true],healLock:['Блок HP',true],chakraLock:['Блок Ч',true],haste:['Скор.',false],buff:['Усил.',false]};
+function statusHtmlV4(u){return Object.entries(v4StatusNames).filter(([k])=>u[k]>0).slice(0,3).map(([k,[label,negative]])=>'<span class="'+(negative?'negative':'')+'" title="'+label+'">'+label+'</span>').join('')}
+function contactPopV4(unit,value,kind='damage'){
+ if(!battleHudActiveV4()||!started)return;
+ const host=document.querySelector('.arena'),side=allies.includes(unit)?'allyTeam':'foeTeam',index=(side==='allyTeam'?allies:foes).indexOf(unit),target=el(side+index);
+ if(!host||!target||host.querySelectorAll('.v4-contact-pop').length>=28)return;
+ const base=host.getBoundingClientRect(),rect=target.getBoundingClientRect(),point=arena3d?.point?.(side,index);
+ const x=point?point.x:rect.left+rect.width/2-base.left,y=point?point.y:rect.top+rect.height*.3-base.top;
+ if(!Number.isFinite(x)||!Number.isFinite(y))return;
+ const n=document.createElement('span');n.className='v4-contact-pop '+kind;n.textContent=kind==='miss'?'Промах':kind==='block'?'Блок':kind==='heal'?'+'+value:(kind==='crit'?'КРИТ −':'−')+value;
+ n.style.left=Math.max(28,Math.min(base.width-28,x))+'px';n.style.top=Math.max(82,Math.min(base.height-60,y-12))+'px';host.appendChild(n);setTimeout(()=>n.remove(),Math.max(450,850/BattleTempo.speed))
+}
+
 function renderTeams(){
+updateBattleHudV4();
 const layoutKey=JSON.stringify({a:allies.map(u=>u.id),f:foes.map(u=>[u.id,u.row]),formation:s.formation});
 if(renderedLayout===layoutKey&&el('allyTeam0')&&el('foeTeam0')){
 for(const [side,units] of [['allyTeam',allies],['foeTeam',foes]])units.forEach((u,i)=>{
@@ -2091,7 +2165,7 @@ const n=el(side+i);if(!n)return;
 const hpBar=n.querySelector('.unit-hp i'),rageBar=n.querySelector('.rage-bar i');
 if(hpBar)hpBar.style.width=Math.max(0,100*u.curHp/u.maxHp)+'%';
 if(rageBar)rageBar.style.width=Math.max(0,u.rage||0)+'%';
-n.classList.toggle('down',u.curHp<=0);
+n.classList.toggle('down',u.curHp<=0);const status=n.querySelector('.v4-unit-status');if(status)status.innerHTML=statusHtmlV4(u);
 });
 syncKamuiUI();
 el('teamStatus').textContent='⚡ Команда: '+prettyPower(teamStrength(allies))+' · Противники: '+foes.filter(u=>u.curHp>0).length+'/5';
@@ -2106,7 +2180,7 @@ const row=side==='allyTeam'?(s.formation[u.id]||'front'):u.row;
 const idx=counts[row]++,total=units.filter((v,j)=>(side==='allyTeam'?(s.formation[v.id]||'front'):v.row)===row).length;
 const bottom=total===1?24:total===3?51-idx*24:(idx===0?43:8);
 const left=(side==='allyTeam'?allyXs:foeXs)[row];
-return '<div class="mini-unit '+(side==='foeTeam'?'enemy-unit ':'')+(u.curHp<=0?'down':'')+'" style="left:'+left+'%;bottom:'+bottom+'%" id="'+side+i+'">'+ninjaSVG(u)+'<span class="unit-name">'+u.name+'</span><span class="unit-power">⚡'+prettyPower(characterPower(u))+'</span><div class="unit-hp"><i style="width:'+Math.max(0,100*u.curHp/u.maxHp)+'%"></i></div><div class="rage-bar"><i style="width:'+(u.rage||0)+'%"></i></div></div>'
+return '<div class="mini-unit '+(side==='foeTeam'?'enemy-unit ':'')+(u.curHp<=0?'down':'')+'" style="left:'+left+'%;bottom:'+bottom+'%" id="'+side+i+'">'+ninjaSVG(u)+'<span class="unit-name">'+u.name+'</span><span class="unit-power">⚡'+prettyPower(characterPower(u))+'</span><div class="unit-hp"><i style="width:'+Math.max(0,100*u.curHp/u.maxHp)+'%"></i></div><div class="rage-bar"><i style="width:'+(u.rage||0)+'%"></i></div><div class="v4-unit-status">'+statusHtmlV4(u)+'</div></div>'
 }).join('');
 }
 if(arena3d)arena3d.bind();else if(arenaUnavailable)bindBattleImages();
@@ -3363,7 +3437,7 @@ async function importProgress(input){
  }catch(e){alert('Импорт отменён. '+e.message)}
 }
 function save(){if(saveLocked)return;try{localStorage.setItem(saveKey,JSON.stringify(s))}catch(e){console.warn('Save unavailable',e)}}
-function render(){notifyRewards();el('autoWave').checked=!s.manualWaves;el('showScenes').checked=!s.skipScenes;
+function render(){updateBattleHudV4();notifyRewards();el('autoWave').checked=!s.manualWaves;el('showScenes').checked=!s.skipScenes;
 el('homeStats').textContent='Ур. '+s.level+' · Сила '+prettyPower(teamStrength(allies))+' · 🪙 '+s.coins+' · 💎 '+s.crystals;
 el('coins').textContent=s.coins;el('level').textContent=s.level;el('wave').textContent=s.wave;el('speed').textContent=s.speed;
 el('hpbar').style.width=Math.max(0,hp/s.maxHp*100)+'%';el('enemybar').style.width=Math.max(0,enemyHp/maxEnemy*100)+'%';
@@ -3373,6 +3447,7 @@ function log(t){el('log').textContent=t}
 function pulse(id,duration=700){const node=el(id);if(!node)return;node.classList.remove('active');void node.offsetWidth;node.classList.add('active');setTimeout(()=>node.classList.remove('active'),duration)}
 function effect(t){let special=t.includes('Расенган');pulse(special?'rasengan':'clones');pulse('speedlines',450);el('jutsulabel').textContent=special?'螺旋丸 • РАСЕНГАН!':'影分身 • ТЕНЕВЫЕ КЛОНЫ!';pulse('jutsulabel',950)}
 function showDamage(d,critical){
+if(battleHudActiveV4()){pulse('shockwave',350);return}
 const arena=document.querySelector('.arena');
 const n=document.createElement('div');
 n.className='damage-pop'+(critical?' iscrit':'');
@@ -3401,7 +3476,7 @@ function startPairDemo(){
   s.team=['naruto','sasuke','sakura','kakashi','hinata'];
   s.formationSlots=[...s.team];ensureFormation();startGame();
 }
-function startGame(){document.body.classList.remove('village-home');el('turnLine').innerHTML='';releaseProfile();for(const key of BattleTempo.pending())BattleTempo.cancel(key);BattleTempo.setPaused(false);BattleTempo.cancel('action');roundInProgress=false;battleRoundNumber=0;started=true;paused=false;el('startOverlay').style.display='none';el('pauseButton').textContent='⏸ Пауза';try{initTeams();music(battleTheme());log('⚔️ Бой начался!');stopVoice();speakBattle(allies[0]?.id,'行くぞ！');schedule()}catch(e){console.error('Battle startup:',e);log('Ошибка боя: '+e.message)}}
+function startGame(){document.body.classList.remove('village-home','v4BattleDetails');document.body.classList.toggle('battle-v4',match.key!=='lab');el('turnLine').innerHTML='';releaseProfile();for(const key of BattleTempo.pending())BattleTempo.cancel(key);BattleTempo.setPaused(false);BattleTempo.cancel('action');roundInProgress=false;battleRoundNumber=0;el('roundIndicator').textContent='Раунд 1 / '+roundLimit();started=true;paused=false;el('startOverlay').style.display='none';el('pauseButton').textContent='⏸ Пауза';try{initTeams();music(battleTheme());log('⚔️ Бой начался!');stopVoice();speakBattle(allies[0]?.id,'行くぞ！');schedule()}catch(e){console.error('Battle startup:',e);log('Ошибка боя: '+e.message)}}
 function togglePause(){
 if(!started){
  if(match.key!=='wave'){modePage(match.key);return}
@@ -3412,7 +3487,7 @@ if(paused)stopVoice();
 BattleTempo.setPaused(paused);
 if(!paused&&!roundInProgress&&!BattleTempo.pending().includes('round'))schedule();
 el('pauseButton').textContent=paused?'▶️ Продолжить':'⏸ Пауза';
-log(paused?'⏸ Бой на паузе':'⚔️ Бой продолжается');
+log(paused?'⏸ Бой на паузе':'⚔️ Бой продолжается');updateBattleHudV4();
 }
 if(testBuild)el('pairDemo').hidden=false;
 document.addEventListener('DOMContentLoaded',()=>initArena3d());
