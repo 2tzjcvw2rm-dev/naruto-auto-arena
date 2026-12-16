@@ -1284,6 +1284,44 @@ fx.style.setProperty('--dx',(tx-sx)+'px');fx.style.setProperty('--dy',(ty-sy)+'p
 fx.dataset.icon=icon;layer.appendChild(fx);
 setTimeout(()=>fx.remove(),1350/BattleTempo.speed);
 }
+const duets=[
+];
+function duetReady(u){return u&&u.curHp>0&&!u.kamuiUntilRound&&!u.sealTurns&&!u.stun&&!u.root}
+function findDuet(u,team){
+ if(!duetReady(u)||u.rage<100)return;
+ for(const d of duets){
+  if(!d.ids.includes(u.id)||team.usedPairs?.has(d.name))continue;
+  const pair=d.ids.map(id=>team.find(x=>x.id===id));
+  if(pair.every(v=>duetReady(v)&&v.rage>=100))return {d,pair};
+ }
+}
+function launchDuet({d,pair},team,enemy,alive){
+ const side=team===allies?'allyTeam':'foeTeam',other=team===allies?'foeTeam':'allyTeam';
+ (team.usedPairs??=new Set()).add(d.name);
+ for(const u of pair){u.rage-=100;u.reserve=false;u.duetRound=battleRoundNumber;proc(u,d.icon+' Вместе')}
+ const target=alive.slice().sort((a,b)=>b.rage-a.rage)[0];
+ const time=Math.max(...d.times);
+ let spent=false;
+ function impact(){
+  if(spent||!(team===allies||team===foes))return;
+  spent=true;
+  const damage=Math.round((pair[0].atk+pair[1].atk)*d.scale);
+  const cast={unit:pair[0],action:3,charged:new Set(),missed:new Set(),checked:new Set(),direct:false};
+  for(const v of alive){
+   if(v.curHp<=0||v.kamuiUntilRound)continue;
+   const dealt=receive(v,damage,cast);
+   if(dealt&&v.curHp>0)d.after(v,pair);
+  }
+  log(d.icon+' '+d.name+' · совместный удар');renderTeams();
+ }
+ el('battleFeed').textContent=d.icon+' '+d.name;
+ pair.forEach((u,i)=>{
+  const play=()=>{if(team===allies||team===foes)playJutsu(u,side,team.indexOf(u),other,enemy.indexOf(target),2,null,impact)};
+  if(d.times[i]===time)play();else BattleTempo.after('pair-entry',time-d.times[i],play);
+ });
+ BattleTempo.after('pair-contact',time+120,impact);
+ return time+1450;
+}
 function chooseTarget(unit,own,pool,alive,action){
  if(unit.taunt&&alive.includes(unit.provoker))return unit.provoker;
  if(unit.id==='kakashi'&&action===2)pool=alive.filter(v=>!v.sealTurns).length?alive.filter(v=>!v.sealTurns):alive;
@@ -1309,6 +1347,9 @@ if(unit.stun)return;
 if(unit.sealTurns>0){unit.sealSkipped=battleRoundNumber;return}
 const enemy=own===allies?foes:allies;
 const alive=opponents.filter(x=>x.curHp>0&&!x.kamuiUntilRound);
+if(unit.duetRound===battleRoundNumber)return;
+const joint=findDuet(unit,own);
+if(joint)return launchDuet(joint,own,opponents,alive);
 const front=alive.filter(x=>own===allies?foes.indexOf(x)<2:s.formation[x.id]==='front');
 const middle=alive.filter(x=>s.formation[x.id]==='middle');
 const pool=front.length?front:own===foes&&middle.length?middle:alive;
@@ -1318,7 +1359,9 @@ const rescue=own.some(v=>v.curHp>0&&!v.kamuiUntilRound&&v.curHp<v.maxHp*threshol
 const holdHeal=(unit.id==='sakura'||unit.id==='hinata')&&!rescue;
 const sealable=alive.filter(v=>!v.sealTurns&&!v.controlImmune).length;
 const holdSeal=unit.id==='itachi'&&sealable===0;
-const ult=!unit.root&&unit.rage>=100&&!holdHeal&&!holdSeal;
+const waitPair=unit.rage>=100&&unit.waited!==battleRoundNumber-1&&duets.some(d=>d.ids.includes(unit.id)&&!own.usedPairs?.has(d.name)&&own.some(v=>v!==unit&&d.ids.includes(v.id)&&duetReady(v)&&v.rage>=75));
+if(waitPair)unit.waited=battleRoundNumber;
+const ult=!waitPair&&!unit.root&&unit.rage>=100&&!holdHeal&&!holdSeal;
 // Hold near-full meters and save for an ultimate after each secondary.
 const skipArea=alive.length===1&&['madara','pain'].includes(unit.id)&&alive[0].curHp>unit.atk*1.55;
 const secondary=!unit.root&&!skipArea&&!ult&&unit.rage>=40&&unit.rage<75&&!unit.reserve&&!(unit.cooldown>0);
@@ -1550,10 +1593,10 @@ while(i<order.length&&(order[i].u.curHp<=0||order[i].u.kamuiUntilRound))i++;
 if(battleRoundNumber<=12&&i<order.length&&allies.some(u=>u.curHp>0)&&foes.some(u=>u.curHp>0)){
 const a=order[i++];
 const empowered=a.u.buff>0&&a.u.curHp>0&&!a.u.kamuiUntilRound&&!a.u.sealTurns&&a.enemy.some(v=>v.curHp>0&&!v.kamuiUntilRound);
-battleAction(a.u,a.own,a.enemy);
+const duration=battleAction(a.u,a.own,a.enemy);
 if(empowered)a.u.buff--;
 render();
-actionTimer=BattleTempo.after('action',2450,()=>{renderTeams();step()});return;
+actionTimer=BattleTempo.after('action',duration||2450,()=>{renderTeams();step()});return;
 }
 roundInProgress=false;
 finishSealRound();finishKamuiRound();
