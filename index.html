@@ -4,7 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Naruto Auto Arena</title>
-<meta name="theme-color" content="#10192e">
+<meta name="theme-color" content="#132830">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./arena-icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ninja Arena">
+<script defer src="./test-3d/pwa-v4.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#10192e;color:white;font-family:Arial;text-align:center}
@@ -780,6 +786,22 @@ body.battle-v4.v4BattleDetails>.main-nav{display:flex!important;position:fixed;z
 .v4-bag-resources{font-size:11px;color:#f4d99d;line-height:1.6}
 #bagModal #bagHint{margin:0;flex:none;padding:5px 10px;min-height:25px;font-size:11px;background:#102a32;color:#f6dda9}
 @media(orientation:portrait){.v4-bag-layout{grid-template-columns:1fr;grid-template-rows:auto 1fr}.v4-bag-sidebar{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;padding:5px 8px;border-right:0;border-bottom:1px solid #a58c57}.v4-bag-sidebar label{margin:0}.v4-bag-resources{grid-column:1/-1}.v4-bag-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}}
+</style><style id="v4-polish">
+:root{--v4-gold:#d7ba78;--v4-ink:#122830;--v4-paper:#f5e2b6}
+body.village-home,body.battle-v4{overscroll-behavior:none}
+:is(#collectionScreen,#summonScreen,#campaignScreen,#teamModal,#profileModal,#bagModal).open{animation:v4screenIn .18s ease-out both}
+@keyframes v4screenIn{from{opacity:.65}to{opacity:1}}
+:is(#collectionScreen,#summonScreen,#campaignScreen,#teamModal,#profileModal,#bagModal,#v4BattleHud) button:focus-visible{outline:2px solid #ffe2a0;outline-offset:2px}
+:is(#collectionScreen,#summonScreen,#campaignScreen,#teamModal,#profileModal,#bagModal,#v4BattleHud) button{touch-action:manipulation}
+#modes:not(.v4-result-dialog){width:min(90vw,680px);max-height:90dvh;background:linear-gradient(145deg,#2b4248,#152a34);border:1px solid var(--v4-gold);border-radius:10px;color:var(--v4-paper);padding:12px}
+#modes:not(.v4-result-dialog) button{min-height:44px;color:#f9e7bf;background:linear-gradient(#3b5152,#1b333e);border:1px solid #b09864;border-radius:7px;box-shadow:none}
+#modes:not(.v4-result-dialog) h2{font:900 20px Georgia;color:#ffe1a0}
+#modes:not(.v4-result-dialog) .mode-tile{display:inline-flex;align-items:center;justify-content:center;min-width:130px;max-width:100%;margin:3px}
+.gear-picker-dialog{background:linear-gradient(#344b4e,#162d37)!important;border-color:var(--v4-gold)!important}
+.v4-bag-resources,.v4-roster-count{font-variant-numeric:tabular-nums}
+@media(max-width:600px) and (orientation:portrait){#startOverlay .village-bottom nav{flex-wrap:wrap;gap:4px}#startOverlay .village-bottom nav button{flex:1 0 44px;min-width:44px}#startOverlay .village-bottom nav button span{display:none}.v4-result-actions>div>button{font-size:11px}}
+@media(max-height:450px) and (orientation:landscape){.v4-screen-head{min-height:44px;padding:3px 10px}.v4-screen-head h2{font-size:18px}.v4-screen-head small{font-size:10px}}
+@media(prefers-reduced-motion:reduce){:is(#collectionScreen,#summonScreen,#campaignScreen,#teamModal,#profileModal,#bagModal).open{animation:none}}
 </style></head>
 <body class="village-home">
 <header>
@@ -2039,11 +2061,11 @@ function notifyRewards(){
  const n=goals().filter(r=>r.ready).length+Number(canVisit());
  el('readyCount').textContent=n?' '+n+' ':''
 }
-function modePage(key){if(key==='campaign'){openCampaignV4();return}notifyRewards();
+function modePage(key){if(key==='campaign'){openCampaignV4();return}if(key==='install'){showInstallV4();return}notifyRewards();
  const dialog=el('modes');dialog.classList.remove('v4-result-dialog');
  if(started&&!paused)togglePause();
  el('modeBody').innerHTML=key?'<button onclick="modePage()">‹ Режимы</button><h2>'+modes[key].name+'</h2>'+modes[key].menu():
- Object.entries(modes).map(([k,m])=>'<button class="mode-tile" onclick="modePage(&quot;'+k+'&quot;)">'+m.name+notices(k)+'</button>').join('');
+ Object.entries(modes).map(([k,m])=>'<button class="mode-tile" onclick="modePage(&quot;'+k+'&quot;)">'+m.name+notices(k)+'</button>').join('')+'<button class="mode-tile" onclick="modePage(&quot;install&quot;)">Установка игры</button><button class="mode-tile" onclick="exportProgress()">Экспорт сохранения</button><button class="mode-tile" onclick="el(&quot;loadProgress&quot;).click()">Импорт сохранения</button>';
  dialog.scrollTop=0;if(!dialog.open)dialog.showModal();
 }
 const campaignChaptersV4=['У ворот','Погоня в лесу','Пепельный перевал','Мост тумана','Песчаная буря','Ночной дозор','Забытая долина','Крепость дождя','Разлом','Последний рубеж'];
@@ -2095,6 +2117,11 @@ function renderCampaignBookV4(){
  el('v4BookPages').innerHTML='<article class="v4-book-page"><h3>Путь шиноби</h3><p>Пройдено '+progress.cleared+' из 100 этапов.</p><p>Получено '+progress.stars+' из 300 звёзд.</p><p>Первая победа: 10 кристаллов, финал главы: 60.</p></article>'+rows.map(({r,i})=>'<article class="v4-book-page"><h3>'+r.target+' миссий</h3><p>'+Math.min(r.value,r.target)+' / '+r.target+'</p><p>'+prizeText(r.prize)+'</p><button '+(!r.ready||saveLocked?'disabled':'')+' onclick="takeGoal('+i+',&quot;campaign&quot;)">'+(r.done?'Получено':r.ready?'Забрать':'Не открыто')+'</button></article>').join('');
 }
 
+function showInstallV4(){
+ const dialog=el('modes');dialog.classList.remove('v4-result-dialog');
+ if(started&&!paused)togglePause();
+ el('modeBody').innerHTML='<button onclick="modePage()">‹ Режимы</button><h2>На домашний экран</h2><p>На iPhone открой игру в Safari, нажми «Поделиться» и выбери «На экран Домой». Запускай игру с новой иконки и поверни телефон горизонтально.</p><p>Для игры требуется интернет. Экспортируй сохранение перед переносом между Safari и установленным приложением.</p><button onclick="exportProgress()">Экспорт сохранения</button><button onclick="el(&quot;loadProgress&quot;).click()">Импорт сохранения</button>';if(!dialog.open)dialog.showModal()
+}
 function showVillage(){
  const dialog=el('modes');if(dialog.open)dialog.close();
  if(started&&!paused)togglePause();
@@ -2325,7 +2352,7 @@ function mountTeamSceneV4(points,hostId='v4FormationCanvas',screenId='teamModal'
  if(!host||!el(screenId).classList.contains('open')||!window.THREE||!THREE.GLTFLoader||!host.clientWidth||!host.clientHeight)return;
  let renderer;
  try{
-  renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.outputEncoding=THREE.sRGBEncoding;host.appendChild(renderer.domElement);
+  renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,[.75,1,1.5,1.5][window.arenaQuality?.()??2]));renderer.outputEncoding=THREE.sRGBEncoding;host.appendChild(renderer.domElement);
   const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-2,2,1,-1,.1,100);camera.position.set(0,0,8);camera.lookAt(0,0,0);
   scene.add(new THREE.HemisphereLight(0xffffff,0x81949a,1.5));const light=new THREE.DirectionalLight(0xfff2d3,1.15);light.position.set(-3,5,4);scene.add(light);
   const state={renderer,scene,camera,items:[],frame:0};v4TeamScene=state;
@@ -2348,7 +2375,7 @@ function mountTeamSceneV4(points,hostId='v4FormationCanvas',screenId='teamModal'
    deliver.stale=()=>v4TeamScene!==state;fetchHeroModel(CombatProfile.modelKey(id,remoteHeroModels),deliver)
   }
   let last=0;function frame(t){if(v4TeamScene!==state)return;
-   if(!document.hidden&&t-last>48){const dt=last?Math.min(.08,(t-last)/1000):.05;for(const item of state.items)item.motion?.(dt,t,false,-1,0);renderer.render(scene,camera);last=t}
+   if(!document.hidden&&host.clientWidth&&host.clientHeight&&t-last>[100,66,48,33][window.arenaQuality?.()??2]){const dt=last?Math.min(.08,(t-last)/1000):.05;for(const item of state.items)item.motion?.(dt,t,false,-1,0);renderer.render(scene,camera);last=t}
    state.frame=requestAnimationFrame(frame)
   }state.frame=requestAnimationFrame(frame)
  }catch(err){if(v4TeamScene)disposeTeamSceneV4();else{renderer?.dispose();renderer?.forceContextLoss()}console.warn('Formation preview fallback',err)}
@@ -3265,7 +3292,7 @@ try{
 host.innerHTML='';
 const scene=new THREE.Scene();scene.background=null;
 const camera=new THREE.PerspectiveCamera(32,host.clientWidth/host.clientHeight,.1,100);camera.position.set(0,1.9,6.6);camera.lookAt(0,1.35,0);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,(hero.id==='itachi'||hero.id==='kakashi'||hero.id==='hinata')?2:1.5));renderer.outputEncoding=THREE.sRGBEncoding;renderer.setSize(host.clientWidth,host.clientHeight);host.appendChild(renderer.domElement);heroRenderer=renderer;
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,[.75,1,1.5,2][window.arenaQuality?.()??2],(hero.id==='itachi'||hero.id==='kakashi'||hero.id==='hinata')?2:1.5));renderer.outputEncoding=THREE.sRGBEncoding;renderer.setSize(host.clientWidth,host.clientHeight);host.appendChild(renderer.domElement);heroRenderer=renderer;
 scene.add(new THREE.HemisphereLight(0xffffff,0x8592a5,1.25));const lamp=new THREE.DirectionalLight(0xffffff,.85);lamp.position.set(3,6,5);scene.add(lamp);
 const group=new THREE.Group();scene.add(group);
 let drag=false,last=0,angle=hero.id==='itachi'?.38:.10;
@@ -3303,7 +3330,7 @@ fetchHeroModel(CombatProfile.modelKey(hero.id,remoteHeroModels),model=>{
   let prevFrame=0;
   function animateProfile(t){
     if(heroRenderer!==renderer||!host.isConnected)return;
-    if(!document.hidden&&t-prevFrame>=48){
+    if(!document.hidden&&host.clientWidth&&host.clientHeight&&t-prevFrame>=[100,66,48,33][window.arenaQuality?.()??2]){
       const dt=prevFrame?Math.min(.08,(t-prevFrame)/1000):.048;
       motion(dt,t,false,-1,0);
       if(hero.id==='naruto'){
