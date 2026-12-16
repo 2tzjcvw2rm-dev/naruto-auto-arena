@@ -1277,9 +1277,9 @@ function syncKamuiUI(){
 }
 
 function finishBattle(won){BattleTempo.cancel('action');roundInProgress=false;
-if(won){winWave();battleRoundNumber=0;return}
+if(won){winWave();battleRoundNumber=0;schedule();return}
 log(allies.some(u=>u.curHp>0)?'⌛ Лимит 12 раундов исчерпан. Команда восстанавливается!':'Поражение в раунде '+Math.max(1,battleRoundNumber)+'. Команда восстанавливается!');
-battleRoundNumber=0;initTeams();if(el('roundIndicator'))el('roundIndicator').textContent='Раунд 1 / 12';
+battleRoundNumber=0;initTeams();schedule();if(el('roundIndicator'))el('roundIndicator').textContent='Раунд 1 / 12';
 }
 let roundInProgress=false,actionTimer=null;
 function initiative(u,own){return u.spd+(own===allies?Math.max(0,s.speed-10):0)}
@@ -1297,7 +1297,8 @@ let i=0;
 function step(){
 if(!started||paused){roundInProgress=false;return}
 if(window.PainCombat?.busy||arena3d?.isItachiBusy?.()){actionTimer=BattleTempo.after('action',100,step);return;}
-if(i<order.length&&allies.some(u=>u.curHp>0)&&foes.some(u=>u.curHp>0)){
+while(i<order.length&&(order[i].u.curHp<=0||order[i].u.kamuiUntilRound))i++;
+if(battleRoundNumber<=12&&i<order.length&&allies.some(u=>u.curHp>0)&&foes.some(u=>u.curHp>0)){
 const a=order[i++];
 const empowered=a.u.buff>0&&a.u.curHp>0&&!a.u.kamuiUntilRound&&!a.u.sealTurns&&a.enemy.some(v=>v.curHp>0&&!v.kamuiUntilRound);
 battleAction(a.u,a.own,a.enemy);
