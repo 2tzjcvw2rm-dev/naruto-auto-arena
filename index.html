@@ -1042,6 +1042,16 @@ function receive(v,amount,cast){
   if(cast.unit.id==='obito'&&cast.action===1)proc(cast.unit,'Кража +'+steal(cast.unit,v,10));
   if(cast.unit.id==='hinata'&&cast.action===1){grant(v,'chakraLock');proc(cast.unit,'Блок чакры')}
  }
+ if(v.boss&&v.curHp>0){
+  if(!v.phase2&&v.curHp<=v.maxHp*.65){
+   v.phase2=true;v.atk*=1.25;
+   if(v.id==='madara'||v.id==='obito')v.shield=Math.ceil(v.maxHp*.25);
+   else if(['sakura','hinata','konan'].includes(v.id))grant(v,'regen',3);
+   else gain(v,50);
+   proc(v,'Фаза II');
+  }
+  if(!v.phase3&&v.curHp<=v.maxHp*.3){v.phase3=true;grant(v,'controlImmune',2);grant(v,'haste',2);proc(v,'Фаза III')}
+ }
  if(v.stars>=6&&!v.secondWind&&v.curHp>0&&v.curHp<v.maxHp*.3){v.secondWind=true;grant(v,'armor',2);proc(v,'Второе дыхание')}
  if(v.curHp<=0)traits[v.id]?.survive?.(v);
  if(v.curHp<=0){
@@ -1710,7 +1720,8 @@ step();
 }
 function winWave(){
 for(const id of s.team)heroData(id).fragments+=2;
-if(s.wave%5===0)s.awakening+=2;
+if(s.wave%5===0){s.awakening+=2;s.crystals+=5}
+if(s.wave%10===0){newItem(gearCatalog[Math.floor(s.wave/10)%6].slot,Math.min(5,1+Math.floor(s.wave/30)));s.crystals+=15}
 s.stones+=3;s.scrolls+=2;s.coins+=15+s.wave*5;s.level++;s.wave++;save();initTeams();log('🏆 Команда победила! Волна '+s.wave+' · монеты получены');render();
 }
 const gearCatalog=[
