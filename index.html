@@ -1119,7 +1119,7 @@ function battleTheme(){
 function unlockAudio(){
  const Audio=window.AudioContext||window.webkitAudioContext;
  if(!Audio)return;
- try{audioCtx??=new Audio();masterOutput();if(!voiceReady||!voiceBuffers.size)initializeVoiceClips().catch(()=>{});if(audioCtx.state==='suspended')audioCtx.resume().then(()=>{if(!musicTimer&&!document.hidden)music(themeName||(started?battleTheme():'village'),true)}).catch(()=>{});else if(!musicTimer)music(themeName||(started?battleTheme():'village'),true)}catch{}
+ try{audioCtx??=new Audio();masterOutput();if(!voiceReady||[...voiceClips.keys(),...Object.keys(bundledVoiceClips)].some(key=>!voiceBuffers.has(key)&&!voiceLoads.has(key)))initializeVoiceClips().catch(()=>{});if(audioCtx.state==='suspended')audioCtx.resume().then(()=>{if(!musicTimer&&!document.hidden)music(themeName||(started?battleTheme():'village'),true)}).catch(()=>{});else if(!musicTimer)music(themeName||(started?battleTheme():'village'),true)}catch{}
 }
 document.addEventListener('click',e=>{unlockAudio();if(e.target.closest?.('button'))sound('ui')},true);
 function tone(from,to,duration,type,volume,delay=0,bus){
@@ -1281,8 +1281,9 @@ async function initializeVoiceClips(){
 }
 function voiceStatus(message){const node=el('voiceStatus');if(node)node.textContent=message}
 async function importVoiceClips(files){
+ const selected=Array.from(files||[]).slice(0,105);
  unlockAudio();await initializeVoiceClips();let added=0,persisted=0,failed=0;
- for(const file of Array.from(files||[]).slice(0,105)){
+ for(const file of selected){
   const key=voiceFileKey(file.name);if(!key||file.size>5*1024*1024){failed++;continue}
   const previous=voiceClips.get(key);voiceClips.set(key,file);voiceBuffers.delete(key);
   if(await decodeVoiceClip(key)){added++;if(await storeVoiceClip(key,file))persisted++}
