@@ -1272,7 +1272,7 @@ function syncKamuiUI(){
 
 function finishBattle(won){BattleTempo.cancel('action');roundInProgress=false;
 if(won){winWave();battleRoundNumber=0;return}
-log('⌛ 12 раундов закончились. Команда восстанавливается!');
+log(allies.some(u=>u.curHp>0)?'⌛ Лимит 12 раундов исчерпан. Команда восстанавливается!':'Поражение в раунде '+Math.max(1,battleRoundNumber)+'. Команда восстанавливается!');
 battleRoundNumber=0;initTeams();if(el('roundIndicator'))el('roundIndicator').textContent='Раунд 1 / 12';
 }
 let roundInProgress=false,actionTimer=null;
