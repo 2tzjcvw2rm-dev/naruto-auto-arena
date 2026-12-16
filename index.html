@@ -889,6 +889,27 @@ function effectInfo(u){
   short:icon+Math.ceil(u[k]),long:desc+' · '+Math.ceil(u[k])+(k==='shield'?' HP':k==='buff'||k==='illusion'||k==='sealTurns'?' действ.':' раунд.')
  }));
 }
+const akatsuki=['pain','konan','itachi','obito','madara','kisame','deidara'];
+const bonds=[
+ {ids:['naruto','sasuke'],name:'Соперники · атака +15%',atk:.15},
+];
+function bondActive(b,team){
+ const ids=new Set(team.map(u=>u.id));
+ return b.count?akatsuki.filter(id=>ids.has(id)).length>=b.count:b.ids.every(id=>ids.has(id));
+}
+function bondBonus(team,u){
+ const active=bonds.filter(b=>bondActive(b,team)&&(b.count||b.ids.includes(u.id)));
+ const total=k=>Math.min(.35,active.reduce((n,b)=>n+(b[k]||0),0));
+ return {atk:total('atk'),hp:total('hp'),spd:total('spd'),def:total('def'),crit:total('crit'),charge:total('charge')};
+}
+function linkTeam(team){
+ for(const u of team){
+  const b=bondBonus(team,u);
+  u.atk*=1+b.atk;u.spd*=1+b.spd;u.maxHp=Math.round(u.maxHp*(1+b.hp));u.curHp=u.maxHp;
+  u.bonusCritDamage=(u.bonusCritDamage||0)+Math.round(100*b.crit);
+  u.defense=b.def;u.chargeBonus=b.charge;
+ }
+}
 const traits={
  obito:{text:"В каждом третьем раунде избегает одной атаки",round(u){u.phase=battleRoundNumber%3===0;if(u.phase)proc(u,'Фаза')},avoid(u){if(!u.phase)return false;u.phase=false;proc(u,'Уклонение');return true}},
  konan:{text:"Один раз за бой переживает смертельный удар с 25% HP",survive(u){if(!u.saved){u.saved=true;u.curHp=Math.max(1,Math.round(u.maxHp*.25));proc(u,'Возрождение')}}},
@@ -919,6 +940,7 @@ function syncTrait(n,u){
 }
 function gain(u,n){
  if(n>0&&u.chakraLock>0)return 0;
+ if(n>0)n=Math.round(n*(1+(u.chargeBonus||0)));
  const old=u.rage||0;
  u.rage=Math.min(100,Math.max(0,old+n));return u.rage-old;
 }
@@ -941,7 +963,7 @@ function receive(v,amount,cast){
   }
   if(cast.missed.has(v))return 0;
  }
- amount=Math.round(amount*(v.exposed?1.2:1)*(v.armor?.8:1));
+ amount=Math.round(amount/(1+(v.defense||0))*(v.exposed?1.2:1)*(v.armor?.8:1));
  const absorbed=Math.min(v.shield||0,amount);
  v.shield=(v.shield||0)-absorbed;
  const dealt=Math.min(v.curHp,amount-absorbed);
@@ -996,6 +1018,7 @@ window.BattleTempo?.cancel('itachi-impact');
 renderedLayout='';
 allies=s.team.map(id=>{let r=roster.find(x=>x.id===id),b=heroBonuses(id);return {...r,atk:r.atk+b.atk,spd:r.spd+b.speed,bonusCrit:b.crit,bonusCritDamage:b.critDamage,curHp:r.hp+b.hp+s.maxHp*.25,maxHp:r.hp+b.hp+s.maxHp*.25,rage:20,buff:0}});
 foes=enemies.map(e=>({...e,curHp:Math.round(e.hp*(1+s.wave*.08)),maxHp:Math.round(e.hp*(1+s.wave*.08)),rage:20,buff:0}));
+linkTeam(allies);linkTeam(foes);
 for(const u of [...allies,...foes])traits[u.id]?.start?.(u);
 renderTeams();
 }
