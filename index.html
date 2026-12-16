@@ -865,6 +865,7 @@ ensureFormation();save();initTeams();renderTeamCards();
 ensureFormation();
 let allies=[],foes=[];
 const traits={
+ konan:{text:"Один раз за бой переживает смертельный удар с 25% HP",survive(u){if(!u.saved){u.saved=true;u.curHp=Math.max(1,Math.round(u.maxHp*.25));proc(u,'Возрождение')}}},
  pain:{text:"За гибель союзника +25 чакры",loss(u){gain(u,25);proc(u,'Память +25')}},
  hinata:{text:"Попадание отнимает 10 чакры",strike(u,v){gain(v,-10);proc(u,'Чакра −10')}},
  sakura:{text:"60% лишнего лечения становится щитом до 100% HP",overflow(u,v,n){if(n>0){v.shield=Math.min(v.maxHp,(v.shield||0)+Math.round(n*.6));proc(u,'Защита')}}},
