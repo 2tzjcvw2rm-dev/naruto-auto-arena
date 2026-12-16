@@ -1671,6 +1671,8 @@ else schedule();
 step();
 }
 function winWave(){
+for(const id of s.team)heroData(id).fragments+=2;
+if(s.wave%5===0)s.awakening+=2;
 s.coins+=15+s.wave*5;s.level++;s.wave++;save();initTeams();log('🏆 Команда победила! Волна '+s.wave+' · монеты получены');render();
 }
 const gearCatalog=[
@@ -1683,11 +1685,25 @@ const gearCatalog=[
 ];
 
 s.heroProgress=s.heroProgress||{};
+for(const k of ['awakening','scrolls','stones','crystals','xp'])if(!Number.isSafeInteger(s[k]))s[k]=0;
 s.inventory=Array.isArray(s.inventory)?s.inventory:[];
 s.nextItemId=Number(s.nextItemId)||1;
 const qualities=[{name:'Белый',color:'#e8edf5'},{name:'Зелёный',color:'#4ee784'},{name:'Синий',color:'#479cff'},{name:'Фиолетовый',color:'#bc75ff'},{name:'Жёлтый',color:'#ffd34e'},{name:'Красный',color:'#ff4b58'}];
 let selectedProfile='naruto';
-function heroData(id){if(!s.heroProgress[id])s.heroProgress[id]={level:1,gear:{}};const p=s.heroProgress[id];p.gear=p.gear||{};return p}
+function starCost(p){return p.stars*10}
+function rise(id){
+ const p=heroData(id);
+ if(p.stars>=7||p.fragments<starCost(p)||p.stars===6&&s.awakening<10)return false;
+ p.fragments-=starCost(p);if(p.stars===6)s.awakening-=10;
+ p.stars++;save();initTeams();renderProfile();return true;
+}
+function advancement(id){
+ const p=heroData(id),next=p.stars+1;
+ return '<section style="border:1px solid #b78348;background:radial-gradient(ellipse at top,#4a3750,#111b31);padding:14px;border-radius:15px;margin:10px 0"><div style="font-size:22px;color:#ffce6c;letter-spacing:3px;text-shadow:0 1px 8px #b95d26">'+
+ '★'.repeat(p.stars)+'☆'.repeat(7-p.stars)+'</div><p>Фрагменты '+p.fragments+' · Пробуждение '+s.awakening+'</p>'+
+ (next<=7?'<p>Атака и HP +'+((p.stars-1)*8)+'% → +'+(p.stars*8)+'% · '+['','','Рост','Усиление пассивки','Второй навык','Ультимейт','Второе дыхание','Пробуждение'][next]+'</p><button onclick="rise(selectedProfile)" '+(p.fragments<starCost(p)||next===7&&s.awakening<10?'disabled':'')+'>Повысить ★ за '+starCost(p)+' фр.'+(next===7?' + 10 камней':'')+'</button>':'Пробуждение активно')+'</section>';
+}
+function heroData(id){if(!s.heroProgress[id])s.heroProgress[id]={level:1,gear:{}};const p=s.heroProgress[id];p.gear=p.gear||{};p.stars=Number.isInteger(p.stars)&&p.stars>0&&p.stars<=7?p.stars:1;p.fragments=Number.isSafeInteger(p.fragments)?p.fragments:0;return p}
 function itemById(id){return s.inventory.find(x=>x.id===Number(id))}
 function newItem(slot,quality=0){let item={id:s.nextItemId++,slot:slot,quality:quality};s.inventory.push(item);return item}
 function migrateOldGear(){
@@ -1705,6 +1721,8 @@ function gearOwner(itemId){for(const [id,p] of Object.entries(s.heroProgress)){i
 function heroBonuses(id){
 const p=heroData(id),b={atk:(p.level-1)*3,hp:(p.level-1)*12,speed:0,crit:0,critDamage:0};
 for(const g of gearCatalog){const item=itemById(p.gear[g.slot]);if(item)b[g.bonus]+=g.value*(1+item.quality)}
+const base=roster.find(u=>u.id===id);
+if(base){b.atk+=Math.round(base.atk*.08*(p.stars-1));b.hp+=Math.round(base.hp*.08*(p.stars-1))}
 return b;
 }
 /* Combat power is derived from base stats, a character's level, and the
@@ -1921,7 +1939,7 @@ function renderProfile(){
   '<span>⚡ Скорость: '+(c.spd+(isEnemy?0:b.speed+Math.max(0,s.speed-10)))+'</span>'+
   (isEnemy?'':'<span>🎯 Крит: '+Math.min(80,s.critChance+b.crit)+'%</span>'+
   '<span>💥 Крит. урон: '+(s.critDamage+b.critDamage)+'%</span><span>🪙 Монеты: '+s.coins+'</span>')+'</div>';
- el('profileContent').innerHTML=stage+stats+'<p>'+elementsOf(c)+' · первая стихия определяет защиту</p>'+bondPanel(c.id)+(traits[c.id]?'<p class="profile-hint">✦ '+traits[c.id].text+'</p>':'')+(isEnemy?
+ el('profileContent').innerHTML=stage+stats+advancement(c.id)+'<p>'+elementsOf(c)+' · первая стихия определяет защиту</p>'+bondPanel(c.id)+(traits[c.id]?'<p class="profile-hint">✦ '+traits[c.id].text+'</p>':'')+(isEnemy?
   '<div class="profile-hint">Это противник. Его экипировка пока недоступна.</div>':
   '<div class="profile-actions"><button onclick="levelHero()">⬆️ Повысить уровень<br>'+levelCost(p)+' 🪙</button><button onclick="unequipAll()">📤 Снять всё в сумку</button></div>'+
   '<div class="profile-hint" id="profileHint">Нажми слот рядом с героем, чтобы выбрать предмет из сумки. Улучшения сохраняются.</div>');
