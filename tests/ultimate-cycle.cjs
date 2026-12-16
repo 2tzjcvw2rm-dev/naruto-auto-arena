@@ -2,7 +2,27 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
-for(const page of ['index.html','test-3d/index.html']){
+const html=fs.readFileSync('index.html','utf8')
+const stub=new Proxy(function(){return stub},{get(t,k){if(k==='querySelectorAll')return ()=>[];if(k===Symbol.iterator)return [][Symbol.iterator].bind([]);return stub}})
+const ctx={console,performance,URLSearchParams,document:stub,location:{search:'',pathname:'/'},localStorage:{getItem(){},setItem(){}},setTimeout,clearTimeout,requestAnimationFrame(){},addEventListener(){},ok:require('assert').ok}
+ctx.window=ctx
+vm.runInNewContext(fs.readFileSync('test-3d/battle-speed.js','utf8')+';\n'+html.split('<script>')[1].split('</script>')[0]+`
+renderTeams=render=log=showDamage=syncKamuiUI=()=>{};
+let chosen;
+playJutsu=(u,side,i,t,j,action)=>chosen=action;
+for(const id of ['naruto','madara','sakura']){
+ s.team=[id];s.formation[id]='front';initTeams();
+ const unit=allies[0];
+ ok(unit.rage===20&&foes.every(v=>v.rage===20));
+ unit.curHp=1;
+ battleAction(unit,allies,foes);ok(chosen===0&&unit.rage===45,id);
+ battleAction(unit,allies,foes);ok(chosen===1&&unit.rage===5,id);
+ unit.rage=100;unit.curHp=1;
+ battleAction(unit,allies,foes);ok(chosen===2&&unit.rage===0,id);
+ initTeams();ok(allies[0].rage===20);
+}
+`,ctx);
+for(const page of ['test-3d/index.html']){
   const html=fs.readFileSync(path.join(root,page),'utf8');
   const select=html.match(/const ult=unit\.rage>=100,secondary=!ult&&unit\.rage>=50;\s*const action=ult\?2:secondary\?1:0,skill=\(skills\[unit\.id\]\|\|\['Удар','Техника','Ульта'\]\)\[action\];/);
   const charge=html.match(/if\(ult\)unit\.rage=0;else unit\.rage=Math\.min\(100,\(unit\.rage\|\|0\)\+50\);/);
@@ -33,4 +53,4 @@ for(const page of ['index.html','test-3d/index.html']){
   // Existing automated WebKit test manually sets rage=100 to exercise Susanoo.
   assert.equal(act({id:'madara',rage:100},skills).action,2,'Fully charged ultimate still fires');
 }
-console.log('PASS: all active fighters ult every 3rd own action (3,6,9), normal/skill/ult order, rage UI and wave resets in both pages.');
+console.log('PASS: 2.0 chakra costs and wave resets, legacy demo cycle.');
