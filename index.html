@@ -991,6 +991,7 @@ function gain(u,n){
 function steal(u,v,amount){
  const removed=-gain(v,-amount);gain(u,removed);return removed;
 }
+function sealChance(u){return [0,30,30,32,32,35,35,38,38,38,40][u.ranks?.[2]||1]/100}
 function rankRate(u,i){return 1+((u.ranks?.[i]||1)-1)*.05}
 function restore(caster,u,n){
  if(u.healLock||u.curHp<=0)return 0;
@@ -1569,7 +1570,7 @@ if(unit.id==='itachi'){
  for(const victim of victims){
   if(victim.curHp<=0||victim.kamuiUntilRound)continue;
   receive(victim,dmg,cast);
-  if(action===2&&!cast.missed.has(victim)&&victim.curHp>0&&Math.random()<.30){
+  if(action===2&&!cast.missed.has(victim)&&victim.curHp>0&&Math.random()<sealChance(unit)){
    if(grant(victim,'sealTurns',2))delete victim.sealSkipped;
   }
  }
@@ -1701,7 +1702,7 @@ function trainSkill(i){
 }
 function skillBook(id){
  const p=heroData(id);
- return '<details><summary>Свитки · '+s.scrolls+' / Навыки</summary>'+p.ranks.map((r,i)=>'<p>'+skills[id][i]+' · '+r+'/10</p><button onclick="trainSkill('+i+')" '+(r>=10||s.scrolls<r?'disabled':'')+'>'+(r>=10?'Максимум':'Повысить за '+r)+'</button>').join('')+'</details>';
+ return '<details><summary>Свитки · '+s.scrolls+' / Навыки</summary>'+p.ranks.map((r,i)=>'<p>'+skills[id][i]+(id==='itachi'&&i===2?' · Печать '+Math.round(100*sealChance(p))+'% (2 хода)':'')+' · '+r+'/10</p><button onclick="trainSkill('+i+')" '+(r>=10||s.scrolls<r?'disabled':'')+'>'+(r>=10?'Максимум':'Повысить за '+r)+'</button>').join('')+'</details>';
 }
 function starCost(p){return p.stars*10}
 function rise(id){
