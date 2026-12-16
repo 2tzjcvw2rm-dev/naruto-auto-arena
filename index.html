@@ -432,7 +432,7 @@ button:active{transform:translateY(2px)}
 .arena-cinematic[data-ninja="madara"] .arena-cinematic-veil{opacity:.18!important}
 .arena-cinematic[data-ninja="madara"] .arena-cinematic-flash{opacity:0!important}
 </style>
-<style>.arena .mini-unit .trait-note:not([hidden]){display:block!important;position:absolute;top:100%;left:50%;transform:translateX(-50%);background:#111d34ed;border:1px solid #dca34c;color:#ffe3a2;font:bold 10px/15px Arial;border-radius:6px;padding:1px 4px;white-space:nowrap;pointer-events:none}</style></head>
+<style>.arena .mini-unit .trait-note:not([hidden]){display:block!important;position:absolute;top:100%;left:50%;transform:translateX(-50%);background:#111d34ed;border:1px solid #dca34c;color:#ffe3a2;font:bold 10px/15px Arial;border-radius:6px;padding:1px 4px;white-space:nowrap;pointer-events:none}</style><style>.arena .mini-unit .rage-bar{overflow:visible!important;height:10px!important}.arena .rage-bar:after{content:attr(data-value);position:absolute;inset:0;color:white;text-align:center;font:bold 10px/10px Arial;text-shadow:0 1px 2px #000,1px 0 1px #000}.arena .rage-bar.charged{box-shadow:0 0 9px 2px #29f6ff}.arena .rage-bar.charged i{background:#009ccb!important}</style></head>
 <body>
 <header>
 <h1>🍥 Naruto Auto Arena</h1>
@@ -881,6 +881,9 @@ function proc(u,msg){
  log('✦ '+u.name+' · '+msg);
 }
 function syncTrait(n,u){
+ const bar=n.querySelector('.rage-bar');
+ if(bar){bar.dataset.value=String(u.rage||0);bar.classList.toggle('charged',u.rage>=100);bar.title='Чакра '+u.rage+'/100'}
+
  let tag=n.querySelector('.trait-note');
  if(!tag){tag=document.createElement('span');tag.className='trait-note';n.appendChild(tag)}
  const label=[u.shield>0?'🛡 '+Math.ceil(u.shield):'',u.signalRound===battleRoundNumber?u.signal:'',u.illusion?'◉ Иллюзия':''].filter(Boolean).join(' ');
