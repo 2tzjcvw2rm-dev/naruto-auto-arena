@@ -2032,14 +2032,27 @@ const cost=upgradeCost(item);
 if(s.coins<cost){el('bagHint').textContent='Не хватает монет! Нужно '+cost;return}
 s.coins-=cost;item.quality++;save();initTeams();render();renderBag();
 }
+let bagTarget='naruto';
+function autoGear(hero){
+ const p=heroData(hero);
+ for(const g of gearCatalog){
+  const best=s.inventory.filter(i=>i.slot===g.slot&&(!gearOwner(i.id)||gearOwner(i.id)===hero)).sort((a,b)=>itemPower(b)-itemPower(a))[0];
+  if(best)p.gear[g.slot]=best.id;
+ }
+ bagRefresh();
+}
+function comparison(i){
+ const old=itemById(heroData(bagTarget).gear[i.slot]);
+ return old&&old!==i?'<p>Сейчас '+itemText(old)+' → '+itemText(i)+'</p>':'';
+}
 function renderBag(){
 const available=s.inventory.filter(i=>!gearOwner(i.id));
 el('bagContent').innerHTML='<p style="color:#e8d7b7">💎 Камни '+s.stones+' · 🪙 Монеты: '+s.coins+' · Свободно: '+available.length+' · Всего: '+s.inventory.length+'</p>'+
 '<div class="bag-grid">'+(s.inventory.map(item=>{
 const g=gearCatalog.find(x=>x.slot===item.slot),owner=gearOwner(item.id);
-return '<div class="bag-item quality-'+item.quality+'"><button onclick="workshop('+item.id+',&quot;lock&quot;)">'+(item.locked?'🔒':'🔓')+'</button>'+(!owner&&!item.locked?'<button onclick="workshop('+item.id+',&quot;break&quot;)">Разбор</button><button onclick="workshop('+item.id+',&quot;combine&quot;)">Слияние</button>':'')+'<b>'+g.icon+'</b><div>'+g.label+' · '+gearSets[setIndex(item)]+' · '+qualities[item.quality].name+'</div><small>'+itemText(item)+'</small><button onclick="refineGear('+item.id+')">'+(refineLevel(item)===20?'MAX':'Заточить · '+(1+refineLevel(item))+' 💎')+'</button><small>'+(owner?'Надето: '+(roster.find(x=>x.id===owner)?.name||owner):'В сумке')+'</small><div class="bag-actions"><button onclick="bagAction('+item.id+',document.getElementById(\'bagHero\').value)">'+(owner?'Снять / надеть':'Надеть')+'</button><button '+(item.quality===5?'disabled':'')+' onclick="bagUpgrade('+item.id+')">'+(item.quality===5?'MAX':'⬆️ '+upgradeCost(item)+' 🪙')+'</button></div></div>'
+return '<div class="bag-item quality-'+item.quality+'"><button onclick="workshop('+item.id+',&quot;lock&quot;)">'+(item.locked?'🔒':'🔓')+'</button>'+(!owner&&!item.locked?'<button onclick="workshop('+item.id+',&quot;break&quot;)">Разбор</button><button onclick="workshop('+item.id+',&quot;combine&quot;)">Слияние</button>':'')+'<b>'+g.icon+'</b><div>'+g.label+' · '+gearSets[setIndex(item)]+' · '+qualities[item.quality].name+'</div><small>'+itemText(item)+comparison(item)+'</small><button onclick="refineGear('+item.id+')">'+(refineLevel(item)===20?'MAX':'Заточить · '+(1+refineLevel(item))+' 💎')+'</button><small>'+(owner?'Надето: '+(roster.find(x=>x.id===owner)?.name||owner):'В сумке')+'</small><div class="bag-actions"><button onclick="bagAction('+item.id+',document.getElementById(\'bagHero\').value)">'+(owner?'Снять / надеть':'Надеть')+'</button><button '+(item.quality===5?'disabled':'')+' onclick="bagUpgrade('+item.id+')">'+(item.quality===5?'MAX':'⬆️ '+upgradeCost(item)+' 🪙')+'</button></div></div>'
 }).join('')||'<p>Сумка пуста. Купи предмет ниже.</p>')+'</div>'+
-'<p style="margin:12px 0 5px;color:#f5dba5">На какого ниндзя надевать:</p><select id="bagHero" style="width:100%;padding:11px;border-radius:8px;background:#34445a;color:white">'+roster.map(x=>'<option value="'+x.id+'">'+x.name+'</option>').join('')+'</select>'+
+'<p style="margin:12px 0 5px;color:#f5dba5">На какого ниндзя надевать:</p><button onclick="autoGear(bagTarget)">Автоэкипировка</button><select id="bagHero" onchange="bagTarget=this.value;renderBag()" style="width:100%;padding:11px;border-radius:8px;background:#34445a;color:white">'+roster.map(x=>'<option '+(x.id===bagTarget?'selected':'')+' value="'+x.id+'">'+x.name+'</option>').join('')+'</select>'+
 '<div class="bag-section"><h3>🛒 Магазин</h3><div class="bag-grid">'+gearCatalog.map(g=>'<button class="bag-item" onclick="bagBuy(\''+g.slot+'\')"><b>'+g.icon+'</b><div>'+g.label+'</div><small>Белый · '+g.cost+' 🪙</small></button>').join('')+'</div></div><p id="bagHint" style="color:#ffcf77;font-size:13px">Предметы остаются в сумке после снятия.</p>';
 }
 function bagBuy(slot){const g=gearCatalog.find(x=>x.slot===slot);if(s.coins<g.cost){el('bagHint').textContent='Не хватает монет!';return}s.coins-=g.cost;newItem(slot);save();render();renderBag()}
