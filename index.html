@@ -1205,9 +1205,22 @@ function claimOffline(){
  Object.assign(s,update);render();modePage('offline');
 }
 function leaveArena(){if(!s.left){s.left=Date.now();save()}}
-window.addEventListener('pagehide',leaveArena);
-window.addEventListener('pageshow',resumeOffline);
-document.addEventListener('visibilitychange',()=>document.hidden?leaveArena():resumeOffline());
+
+let backgroundPause=false;
+function suspendArena(){
+ if(started&&!paused){backgroundPause=true;togglePause()}
+ clearTimeout(musicTimer);audioCtx?.suspend?.().catch(()=>{});leaveArena()
+}
+function returnArena(){
+ resumeOffline();
+ if(backgroundPause&&started&&paused)togglePause();
+ backgroundPause=false;
+ if(audioCtx){audioCtx.resume().catch(()=>{});music(started?battleTheme():'menu')}
+ render()
+}
+document.addEventListener('visibilitychange',()=>document.hidden?suspendArena():returnArena());
+window.addEventListener('pagehide',suspendArena);
+window.addEventListener('pageshow',returnArena);
 let lab={};
 function labAction(action){
  if(match.key!=='lab'||paused||!started||arena3d?.isItachiBusy?.()||BattleTempo.pending().includes('lab-ready'))return;
