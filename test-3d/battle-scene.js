@@ -8,7 +8,12 @@ function initArena3d(){
   let renderer;
   try{renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'})}
   catch(error){arenaUnavailable=true;bindBattleImages();return}
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  let detail=2;
+  function configure(level){
+    detail=level;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,[.75,1,1.5,2][level]));
+    scene.children.filter(o=>o.isDirectionalLight).forEach(o=>{o.intensity=level===0?.52:.76});
+  }
   // The approved waterfall GIF is the battle backdrop; keep WebGL translucent.
   if(renderer.setClearColor)renderer.setClearColor(0x000000,0);
   renderer.outputEncoding=THREE.sRGBEncoding;
@@ -17,6 +22,7 @@ function initArena3d(){
   const camera=new THREE.PerspectiveCamera(32,1,.1,100);
   // Environmental decoration is deliberately independent of camera/formation logic.
   const environment=createKonohaOverlook(scene);
+  configure(window.arenaQuality?.()??2);
   // Retain lighting and diagnostics, but hide the old 3D landscape geometry.
   // This must happen before fighters, shadows and jutsu effects are mounted.
   scene.children.forEach(node=>{if(!node.isLight)node.visible=false});
@@ -61,6 +67,7 @@ function initArena3d(){
   }
   function slotPoint(slot,y){return screenPoint(new THREE.Vector3(slot.actor.position.x,y+visualGroundY,slot.actor.position.z))}
   arena3d={
+    configure,
     trigger(side,index,technique,targetSide,targetIndex,onImpact){
       const active=slots.find(x=>x.side===side&&x.index===index);
       if(!active)return false;
@@ -141,7 +148,7 @@ function initArena3d(){
   };
   function draw(time){
     requestAnimationFrame(draw);
-    if(document.hidden||time-last<24)return;
+    if(document.hidden||time-last<[45,33,24,16][detail])return;
     const wallDt=last?Math.min(1,(time-last)/1000):.04;
     const dt=Math.min(.08,wallDt);last=time;
     const suspended=paused||!!document.querySelector('#profileModal.open,#teamModal.open,#bagModal.open');
@@ -162,7 +169,7 @@ function initArena3d(){
       if(slot.returnEffect&&!slot.returnEffect.update(effectClock-slot.returnAt,visualGroundY))slot.returnEffect=null;
       actor.scale.setScalar(1.65*(slot.kamuiWarp===undefined?1:slot.kamuiWarp));
       actor.visible=!slot.combatant?.kamuiUntilRound&&(!unit.classList.contains('down')||effectClock<(slot.downGraceUntil||0));
-      shadow.visible=actor.visible;
+      shadow.visible=detail>0&&actor.visible;
       const locked=slot.combatant?.sealTurns>0&&slot.combatant.curHp>0;
       if(locked&&!slot.seal)slot.seal=createTotsukaSeal(THREE,scene);
       if(slot.seal&&!slot.seal.update(actor,visualGroundY,effectClock,locked))slot.seal=null;
