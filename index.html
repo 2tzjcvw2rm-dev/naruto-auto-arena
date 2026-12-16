@@ -1329,6 +1329,7 @@ function goalMenu(){
 }
 const modes={
 report:{name:'Итоги боя',menu:()=>lastReport||'Заверши первый бой'},
+audio:{name:'Звук',menu:()=>[['musicVolume','Музыка',22],['effectsVolume','Эффекты',45]].map(([key,label,value])=>'<p><label>'+label+' <output>'+(s[key]??value)+'%</output><input style="display:block;width:95%;height:44px" type="range" min="0" max="100" value="'+(s[key]??value)+'" oninput="this.previousElementSibling.value=this.value+&quot;%&quot;;s.'+key+'=Number(this.value)" onchange="save();sound(&quot;ui&quot;)"></label></p>').join('')},
 terrain:{name:'Локации',menu:()=>['По этапам',...landscapes].map((name,i)=>'<button onclick="s.locationId='+(i?i-1:'null')+';save();atmosphere(match.key===&quot;wave&quot;?s.wave:match.n);modePage(&quot;terrain&quot;)">'+((s.locationId??-1)===i-1?'✓ ':'')+name+'</button>').join('')},
 market:{name:'Обмен',menu:marketMenu},
 calendar:{name:'Календарь',menu:calendarMenu},
