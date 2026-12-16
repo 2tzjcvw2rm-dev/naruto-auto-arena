@@ -886,7 +886,14 @@ function syncTrait(n,u){
  const label=[u.shield>0?'🛡 '+Math.ceil(u.shield):'',u.signalRound===battleRoundNumber?u.signal:'',u.illusion?'◉ Иллюзия':''].filter(Boolean).join(' ');
  tag.textContent=label;tag.hidden=!label||u.curHp<=0;
 }
-function gain(u,n){u.rage=Math.min(100,Math.max(0,(u.rage||0)+n))}
+function gain(u,n){
+ if(n>0&&u.chakraLock>0)return 0;
+ const old=u.rage||0;
+ u.rage=Math.min(100,Math.max(0,old+n));return u.rage-old;
+}
+function steal(u,v,amount){
+ const removed=-gain(v,-amount);gain(u,removed);return removed;
+}
 function restore(caster,u,n){
  const hp=Math.min(n,u.maxHp-u.curHp);
  u.curHp+=hp;
@@ -911,6 +918,8 @@ function receive(v,amount,cast){
   if(cast.crit)gain(cast.unit,10);
   cast.connected=true;
   traits[cast.unit.id]?.strike?.(cast.unit,v,cast);
+  if(cast.unit.id==='obito'&&cast.action===1)proc(cast.unit,'Кража +'+steal(cast.unit,v,10));
+  if(cast.unit.id==='hinata'&&cast.action===1){v.chakraLock=2;proc(cast.unit,'Блок чакры')}
  }
  if(v.curHp<=0)traits[v.id]?.survive?.(v);
  if(v.curHp<=0){
@@ -1355,6 +1364,7 @@ function finishKamuiRound(){
 // Count only rounds in which the fighter actually lost a turn.
 function finishSealRound(){
  for(const u of [...allies,...foes]){
+  if(u.chakraLock>0)u.chakraLock--;
   if(u.sealTurns>0&&u.sealSkipped===battleRoundNumber){
    u.sealTurns--;delete u.sealSkipped;
   }
