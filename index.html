@@ -865,6 +865,7 @@ ensureFormation();save();initTeams();renderTeamCards();
 ensureFormation();
 let allies=[],foes=[];
 const traits={
+ sakura:{text:"60% лишнего лечения становится щитом до 100% HP",overflow(u,v,n){if(n>0){v.shield=Math.min(v.maxHp,(v.shield||0)+Math.round(n*.6));proc(u,'Защита')}}},
  kakashi:{text:"Критический удар даёт ещё 15 чакры один раз за действие",strike(u,v,c){if(c.crit){gain(u,15);proc(u,'Крит +15')}}},
  madara:{text:"Стартовый щит 35% от максимума HP",start(u){u.shield=Math.round(u.maxHp*.35);proc(u,'Доспех')}},
  itachi:{text:"20% уклонения от прямого удара. При уклонении 50% наложить иллюзию (−25% урона следующей атаки)",avoid(u,c){if(!c.direct||Math.random()>=.2)return false;proc(u,'Уклонение');if(Math.random()<.5)c.unit.illusion=1;return true}},
