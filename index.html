@@ -1043,6 +1043,10 @@ function playJutsu(unit,side,sourceIndex,targetSide,targetIndex,action,supportTa
 const visual=(jutsuVisuals[unit.id]||jutsuVisuals.naruto)[action],kind=visual[0],color=visual[1],icon=visual[2];
 const source=el(side+sourceIndex),target=supportTarget||el(targetSide+targetIndex),layer=el('jutsuFxLayer'),arena=layer&&layer.parentElement;
 if(!source||!target||!layer||!arena)return;
+if(onImpact&&unit.id!=='naruto'&&!(unit.id==='madara'&&action===0)){
+ const apply=onImpact;let spent=false;
+ onImpact=(...args)=>{if(spent)return;spent=true;apply(...args)};
+}
 if(arena3d&&arena3d.trigger&&arena3d.trigger(side,sourceIndex,action,targetSide,targetIndex,onImpact))return;
 if(onImpact&&unit.id==='pain'){PainCombat.playFallback(unit,action,source,target,onImpact);return;}
 if(onImpact&&unit.id==='madara'&&action===0){[1008,1332,1692,2700].forEach((ms,i)=>BattleTempo.after('madara-hit-'+i,ms,()=>onImpact(i)));}
@@ -1108,7 +1112,7 @@ dmg=Math.max(1,Math.round(base*multiplier*(unit.buff>0?1.25:1)*(crit?criticalMul
 if(unit.id==='naruto'){
  const side=own===allies?'allyTeam':'foeTeam';let fraction=0,applied=0;
  const impact=(part=1)=>{if(unit.curHp<=0||unit.kamuiUntilRound||(own!==allies&&own!==foes)||!own.includes(unit)||!opponents.includes(target)||target.kamuiUntilRound)return;
- fraction=Math.min(1,fraction+part);const total=Math.round(dmg*fraction),hit=total-applied;applied=total;
+ if(fraction>=1||target.curHp<=0||!(part>0))return;fraction=Math.min(1,fraction+part);const total=Math.round(dmg*fraction),hit=total-applied;applied=total;
  target.curHp=Math.max(0,target.curHp-hit);if(own===allies&&hit)showDamage(hit,crit);
  log(unit.name+' · '+skill+' → '+target.name+': −'+hit+(crit?' КРИТ':''));renderTeams();};
  playJutsu(unit,side,own.indexOf(unit),own===allies?'foeTeam':'allyTeam',opponents.indexOf(target),action,null,impact);
@@ -1127,7 +1131,7 @@ if(unit.id==='madara'&&action===0){
  const side=own===allies?'allyTeam':'foeTeam';
  const neighbors=alive.filter(v=>v!==target).sort((a,b)=>Math.abs(opponents.indexOf(a)-opponents.indexOf(target))-Math.abs(opponents.indexOf(b)-opponents.indexOf(target))).slice(0,2);
  const applied=new Set();
- const impact=(hit=3)=>{if(applied.has(hit)||unit.curHp<=0||unit.kamuiUntilRound||(own!==allies&&own!==foes)||!own.includes(unit))return;applied.add(hit);
+ const impact=(hit=3)=>{if(!Number.isInteger(hit)||hit<0||hit>3||applied.has(hit)||unit.curHp<=0||unit.kamuiUntilRound||(own!==allies&&own!==foes)||!own.includes(unit))return;applied.add(hit);
  const victims=hit===3?alive:[target];
  for(const victim of victims){if(!opponents.includes(victim)||victim.curHp<=0||victim.kamuiUntilRound)continue;
  const amount=Math.max(1,Math.round(dmg*(victim===target?(hit===3?.40:.20):.35)));
