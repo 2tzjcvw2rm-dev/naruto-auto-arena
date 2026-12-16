@@ -1742,28 +1742,6 @@ if(type==='critChance')s.critChance=Math.min(75,s.critChance+2);
 if(type==='critDamage')s.critDamage+=15;
 save();render();log('Улучшение куплено!');
 }
-function hit(){
-turn++;battleRound();return;let dmg=s.damage;
-let crit=Math.random()*100<s.critChance;
-el('hero').classList.add('attack');el('enemy').classList.add('hurt');
-setTimeout(()=>el('enemy').classList.remove('hurt'),200);
-setTimeout(()=>el('hero').classList.remove('attack'),260);
-let skill='';
-if(turn%7===0){dmg*=4;skill='Расенган';effect('Расенган')}
-else if(turn%3===0){dmg*=2;skill='Теневые клоны';effect('Клоны')}
-if(crit)dmg=Math.round(dmg*(s.critDamage+(attacker.bonusCritDamage||0))/100);
-dmg=Math.round(dmg);enemyHp-=dmg;
-showDamage(dmg,crit);
-log((skill?skill+'! ':'Наруто атакует! ')+(crit?'💥 КРИТ! ':'')+'−'+dmg+' HP');
-if(enemyHp<=0){
-s.coins+=15+s.wave*5;s.level++;s.wave++;maxEnemy=100+s.wave*25;enemyHp=maxEnemy;hp=s.maxHp;
-save();log('🏆 Победа! Волна '+s.wave+' · награда получена!');
-}else{
-hp-=Math.max(2,14-Math.floor(s.speed/5));
-if(hp<=0){hp=s.maxHp;log('Наруто восстановился!')}
-}
-render();
-}
 function schedule(){BattleTempo.cancel('round');if(!started||paused||roundInProgress)return;timer=BattleTempo.after('round',2200,()=>battleRound())}
 function startPairDemo(){
   if(!testBuild){startGame();return}
