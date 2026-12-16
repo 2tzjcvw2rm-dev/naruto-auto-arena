@@ -1020,6 +1020,7 @@ function receive(v,amount,cast){
  v.shield=(v.shield||0)-absorbed;
  const dealt=Math.min(v.curHp,amount-absorbed);
  v.curHp-=dealt;
+ if(foes.includes(v))match.damage+=dealt;
  if(cast&&dealt>0&&!cast.charged.has(v)){cast.charged.add(v);gain(v,10)}
  if(cast&&dealt>0&&v.curHp>0){
   if(cast.action===1){
@@ -1087,6 +1088,15 @@ function promote(team,w){
 }
 let match={key:'wave',n:0};
 const modes={
+world:{
+ name:'Мировой босс',
+ menu:()=>'<p>Личный рекорд '+(s.record||0)+' · 8 раундов · каждые 500 урона дают свиток при новом рекорде.</p>'+modeButton('world',10,'Вызвать босса'),
+ setup(){foes=[{...foes[0],boss:true,maxHp:1000000,curHp:1000000,row:'front'}]},
+ finish(){const old=s.record||0;s.record=Math.max(old,match.damage);const n=Math.floor(s.record/500)-Math.floor(old/500);s.scrolls+=n;
+ s.localScore={mode:'world',score:s.record,at:Date.now(),version:2};
+ return 'Урон '+match.damage+' · Рекорд '+s.record+' · Свитки +'+n}
+},
+
 tower:{
  name:'Башня испытаний',
  allowed:n=>n===(s.floor||0)+1&&n<=100,
@@ -1743,6 +1753,7 @@ battleRoundNumber=0;initTeams();schedule();if(el('roundIndicator'))el('roundIndi
 }
 let roundInProgress=false,actionTimer=null;
 function initiative(u,own){return (u.spd+(own===allies?Math.max(0,s.speed-10):0))*(u.slow?.75:1)*(u.haste?1.2:1)}
+function roundLimit(){return match.key==='world'?8:12}
 function battleRound(){
 if(roundInProgress)return;
 if(window.PainCombat?.busy||arena3d?.isItachiBusy?.()){BattleTempo.after('round',100,battleRound);return;}
@@ -1751,14 +1762,14 @@ if(!foes.some(u=>u.curHp>0)){finishBattle(true);return}
 roundInProgress=true;
 battleRoundNumber++;
 startTraits();syncKamuiUI();
-el('roundIndicator').textContent='Раунд '+battleRoundNumber+' / 12';
+el('roundIndicator').textContent='Раунд '+battleRoundNumber+' / '+roundLimit();
 const order=[...allies.map(u=>({u,own:allies,enemy:foes})),...foes.map(u=>({u,own:foes,enemy:allies}))].sort((a,b)=>initiative(b.u,b.own)-initiative(a.u,a.own));
 let i=0;
 function step(){
 if(!started||paused){roundInProgress=false;return}
 if(window.PainCombat?.busy||arena3d?.isItachiBusy?.()){actionTimer=BattleTempo.after('action',100,step);return;}
 while(i<order.length&&(order[i].u.curHp<=0||order[i].u.kamuiUntilRound))i++;
-if(battleRoundNumber<=12&&i<order.length&&allies.some(u=>u.curHp>0)&&foes.some(u=>u.curHp>0)){
+if(battleRoundNumber<=roundLimit()&&i<order.length&&allies.some(u=>u.curHp>0)&&foes.some(u=>u.curHp>0)){
 const a=order[i++];
 const empowered=a.u.buff>0&&a.u.curHp>0&&!a.u.kamuiUntilRound&&!a.u.sealTurns&&a.enemy.some(v=>v.curHp>0&&!v.kamuiUntilRound);
 const duration=battleAction(a.u,a.own,a.enemy);
@@ -1769,7 +1780,7 @@ actionTimer=BattleTempo.after('action',duration||2450,()=>{renderTeams();step()}
 roundInProgress=false;
 finishSealRound();finishKamuiRound();
 if(!foes.some(u=>u.curHp>0))finishBattle(true);
-else if(!allies.some(u=>u.curHp>0)||(battleRoundNumber>=12&&![...allies,...foes].some(u=>u.kamuiUntilRound)))finishBattle(false);
+else if(!allies.some(u=>u.curHp>0)||(battleRoundNumber>=roundLimit()&&![...allies,...foes].some(u=>u.kamuiUntilRound)))finishBattle(false);
 else schedule();
 }
 step();
