@@ -1087,6 +1087,14 @@ function promote(team,w){
 }
 let match={key:'wave',n:0};
 const modes={
+tower:{
+ name:'Башня испытаний',
+ allowed:n=>n===(s.floor||0)+1&&n<=100,
+ menu(){let n=(s.floor||0)+1;return '<p>Пройдено '+(n-1)+' / 100</p><p>Каждый 3-й этаж без лечения первые два раунда, каждый 10-й — босс.</p>'+(n<=100?modeButton('tower',n,'Этаж '+n):'Башня пройдена')},
+ setup(n){if(n%3===0)allies.forEach(u=>grant(u,'healLock',2));foes.forEach(u=>u.atk*=1.15)},
+ finish(won,n){if(!won||!this.allowed(n))return '';s.floor=n;s.awakening+=1;if(n%10===0)newItem('scroll',5);return '+1 материал пробуждения'+(n%10===0?' · Красный свиток':'')}
+},
+
 campaign:{
  name:'Сюжетная кампания',
  allowed:n=>n>=1&&n<=100&&(n===1||!!s.missions?.[n-1]),
