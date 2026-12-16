@@ -949,6 +949,7 @@ function linkTeam(team){
   if(u.row==='back'){u.healBonus=.15;b.charge+=.15}
   u.atk*=1+b.atk;u.spd*=1+b.spd;u.maxHp=Math.round(u.maxHp*(1+b.hp));u.curHp=u.maxHp;
   u.bonusCritDamage=(u.bonusCritDamage||0)+Math.round(100*b.crit);
+  if(u.stars===7){u.atk*=1.15;u.spd*=1.15}
   u.defense=b.def;u.chargeBonus=b.charge;
  }
 }
@@ -965,6 +966,7 @@ const traits={
  naruto:{text:"Ниже 40% HP — атака +30%, лечение 5% в начале раунда",power:u=>u.curHp<u.maxHp*.4?1.3:1,round(u){if(u.curHp<u.maxHp*.4){const h=restore(u,u,Math.round(u.maxHp*.05));proc(u,'✦ +'+h+' HP')}}},
 };
 function proc(u,msg){
+ if(u.stars>=3&&u.bonusRound!==battleRoundNumber){u.bonusRound=battleRoundNumber;gain(u,5)}
  u.signal=msg;u.signalRound=battleRoundNumber;
  log('✦ '+u.name+' · '+msg);
 }
@@ -1033,6 +1035,7 @@ function receive(v,amount,cast){
   if(cast.unit.id==='obito'&&cast.action===1)proc(cast.unit,'Кража +'+steal(cast.unit,v,10));
   if(cast.unit.id==='hinata'&&cast.action===1){grant(v,'chakraLock');proc(cast.unit,'Блок чакры')}
  }
+ if(v.stars>=6&&!v.secondWind&&v.curHp>0&&v.curHp<v.maxHp*.3){v.secondWind=true;grant(v,'armor',2);proc(v,'Второе дыхание')}
  if(v.curHp<=0)traits[v.id]?.survive?.(v);
  if(v.curHp<=0){
   if(cast)gain(cast.unit,20);
@@ -1059,7 +1062,7 @@ if(typeof started!=='undefined'&&started&&paused){
 window.PainCombat?.cancelFallback();
 window.BattleTempo?.cancel('itachi-impact');
 renderedLayout='';
-allies=s.team.map(id=>{let r=roster.find(x=>x.id===id),b=heroBonuses(id);return {...r,atk:r.atk+b.atk,spd:r.spd+b.speed,bonusCrit:b.crit,bonusCritDamage:b.critDamage,curHp:r.hp+b.hp+s.maxHp*.25,maxHp:r.hp+b.hp+s.maxHp*.25,rage:20,buff:0}});
+allies=s.team.map(id=>{let r=roster.find(x=>x.id===id),b=heroBonuses(id);return {...r,stars:heroData(id).stars,atk:r.atk+b.atk,spd:r.spd+b.speed,bonusCrit:b.crit,bonusCritDamage:b.critDamage,curHp:r.hp+b.hp+s.maxHp*.25,maxHp:r.hp+b.hp+s.maxHp*.25,rage:20,buff:0}});
 foes=enemies.map(e=>({...e,curHp:Math.round(e.hp*(1+s.wave*.08)),maxHp:Math.round(e.hp*(1+s.wave*.08)),rage:20,buff:0}));
 linkTeam(allies);linkTeam(foes);
 for(const u of [...allies,...foes])traits[u.id]?.start?.(u);
@@ -1460,7 +1463,7 @@ const power=(traits[unit.id]?.power?.(unit,target)??1)*(unit.illusion?.75:1);
 unit.illusion=0;
 const multiplier=action===2?3.1:action===1?1.55:1;
 const base=unit.atk+(own===allies?s.damage*.25:0);
-dmg=Math.max(1,Math.round(base*power*(unit.weak?.8:1)*multiplier*(unit.buff>0?1.25:1)*(crit?criticalMultiplier:1)));
+dmg=Math.max(1,Math.round(base*power*(action===1&&unit.stars>=4||action===2&&unit.stars>=5?1.2:1)*(unit.weak?.8:1)*multiplier*(unit.buff>0?1.25:1)*(crit?criticalMultiplier:1)));
 if(unit.id==='naruto'){
  const side=own===allies?'allyTeam':'foeTeam';let fraction=0,applied=0;
  const impact=(part=1)=>{if(unit.curHp<=0||unit.kamuiUntilRound||(own!==allies&&own!==foes)||!own.includes(unit)||!opponents.includes(target)||target.kamuiUntilRound)return;
@@ -1700,7 +1703,7 @@ function rise(id){
 function advancement(id){
  const p=heroData(id),next=p.stars+1;
  return '<section style="border:1px solid #b78348;background:radial-gradient(ellipse at top,#4a3750,#111b31);padding:14px;border-radius:15px;margin:10px 0"><div style="font-size:22px;color:#ffce6c;letter-spacing:3px;text-shadow:0 1px 8px #b95d26">'+
- '★'.repeat(p.stars)+'☆'.repeat(7-p.stars)+'</div><p>Фрагменты '+p.fragments+' · Пробуждение '+s.awakening+'</p>'+
+ '★'.repeat(p.stars)+'☆'.repeat(7-p.stars)+'</div><p>★3 +5 чакры при срабатывании раз в раунд · ★4/5 +20% урона навыков · ★6 защита ниже 30% HP · ★7 +15% атаки и скорости</p><p>Фрагменты '+p.fragments+' · Пробуждение '+s.awakening+'</p>'+
  (next<=7?'<p>Атака и HP +'+((p.stars-1)*8)+'% → +'+(p.stars*8)+'% · '+['','','Рост','Усиление пассивки','Второй навык','Ультимейт','Второе дыхание','Пробуждение'][next]+'</p><button onclick="rise(selectedProfile)" '+(p.fragments<starCost(p)||next===7&&s.awakening<10?'disabled':'')+'>Повысить ★ за '+starCost(p)+' фр.'+(next===7?' + 10 камней':'')+'</button>':'Пробуждение активно')+'</section>';
 }
 function heroData(id){if(!s.heroProgress[id])s.heroProgress[id]={level:1,gear:{}};const p=s.heroProgress[id];p.gear=p.gear||{};p.stars=Number.isInteger(p.stars)&&p.stars>0&&p.stars<=7?p.stars:1;p.fragments=Number.isSafeInteger(p.fragments)?p.fragments:0;return p}
