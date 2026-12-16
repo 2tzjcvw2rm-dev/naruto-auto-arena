@@ -1044,7 +1044,28 @@ function restore(caster,u,n){
  tally(caster).shield+=Math.max(0,(u.shield||0)-before);
  return hp;
 }
+let audioCtx;
+function unlockAudio(){
+ const Audio=window.AudioContext||window.webkitAudioContext;
+ if(!Audio)return;
+ try{audioCtx??=new Audio();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{})}catch{}
+}
+document.addEventListener('click',e=>{unlockAudio();if(e.target.closest?.('button'))sound('ui')},true);
+function tone(from,to,duration,type,volume,delay=0){
+ if(!audioCtx||audioCtx.state!=='running'||!volume||document.hidden)return;
+ const t=audioCtx.currentTime+delay,g=audioCtx.createGain(),o=audioCtx.createOscillator();
+ o.type=type;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+duration);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+ o.connect(g);g.connect(audioCtx.destination);o.onended=()=>{o.disconnect();g.disconnect()};o.start(t);o.stop(t+duration+.01)
+}
+const sounds={ui:[640,880,.09],step:[115,60,.1],hit:[195,38,.19],chakra:[180,760,.5],Вода:[520,195,.35],Огонь:[196,68,.31],Молния:[1320,77,.2],break:[95,27,.55]};
+function sound(name){
+ const [a,b,d]=sounds[name]||sounds.chakra;
+ tone(a,b,d,['Молния','Огонь'].includes(name)?'sawtooth':'triangle',.075*((s.effectsVolume??45)/100));
+ if(name==='Вода'||name==='break'||name==='step')tone(a*.8,b,d,'sine',.05*((s.effectsVolume??45)/100),.095)
+}
 function impactMark(v,heavy){
+ sound(heavy?'break':'hit');
  if(!window.Element||s.skipScenes||!started||typeof document.getElementById('weather')?.animate!=='function'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
  const own=allies.includes(v),target=el((own?'allyTeam':'foeTeam')+(own?allies:foes).indexOf(v)),host=el('weather');
  if(!target||host.childElementCount>100)return;
@@ -1695,6 +1716,7 @@ function showChidoriStrike(layer,sx,sy,tx,ty){
   setTimeout(()=>flash.remove(),700/BattleTempo.speed);
 }
 function playJutsu(unit,side,sourceIndex,targetSide,targetIndex,action,supportTarget,onImpact){
+sound(action?nature(unit,action)||'chakra':'step');
 if(s.skipScenes&&match.key!=='lab'){
  if(onImpact&&unit.id==='madara'&&action===0){for(let i=0;i<4;i++)onImpact(i)}else onImpact?.();
  return
