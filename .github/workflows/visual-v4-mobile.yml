@@ -1,7 +1,7 @@
 name: Visual 4.0 mobile QA
 on:
   push:
-    branches: [visual-4.0]
+    branches: [visual-4.0, main]
     paths:
       - 'index.html'
       - 'test-3d/**'
