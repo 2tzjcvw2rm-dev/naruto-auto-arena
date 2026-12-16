@@ -33,7 +33,7 @@ function initArena3d(){
   let visualGroundY=0;
   const bounds=new THREE.Box3(),projected=new THREE.Vector3();
   function formationPosition(side,units,index){
-    const rowFor=(u,i)=>side==='allyTeam'?(s.formation[u.id]||'front'):(i<2?'front':i<4?'middle':'back');
+    const rowFor=(u,i)=>side==='allyTeam'?(s.formation[u.id]||'front'):(u.row||(i<2?'front':i<4?'middle':'back'));
     const row=rowFor(units[index],index),members=units.map((u,i)=>rowFor(u,i)===row?i:-1).filter(i=>i>=0);
     const lane=members.indexOf(index),z=members.length===1?0:(lane/(members.length-1)-.5)*3.2;
     const direction=side==='allyTeam'?1:-1;
