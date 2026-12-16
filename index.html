@@ -780,7 +780,7 @@ function readProgress(raw){
  for(const k of ['coins','level','wave','damage','speed','maxHp','critChance','critDamage']){
   if(k in data&&!number(data[k]))throw Error('Ошибка параметра '+k);
  }
- for(const k of ['xp','crystals','stones','awakening','scrolls','visits','visitDay','floor','record','rating','musicVolume','effectsVolume']){
+ for(const k of ['xp','crystals','stones','awakening','scrolls','visits','visitDay','floor','record','rating','musicVolume','effectsVolume','voiceVolume']){
   if(k in data&&!number(data[k]))throw Error('Неверное значение '+k)
  }
  if(data.locationId!=null&&(!number(data.locationId)||data.locationId>5))throw Error('Неизвестная локация');
@@ -1118,6 +1118,40 @@ function sound(name){
  tone(a,b,d,['Молния','Огонь'].includes(name)?'sawtooth':'triangle',.075*((s.effectsVolume??45)/100));
  if(name==='Вода'||name==='break'||name==='step')tone(a*.8,b,d,'sine',.05*((s.effectsVolume??45)/100),.095)
 }
+// Original Japanese text; browser-provided synthetic voices, not actor recordings.
+const battleVoices={
+ naruto:[1.22,1.13,'影分身の術！','螺旋丸！','風遁、螺旋手裏剣！'],
+ sasuke:[.89,1.02,'火遁、豪火球の術！','千鳥！','麒麟！'],
+ sakura:[1.18,1.04,'しゃあんなろー！','みんな、行くよ！','治療する！'],
+ kakashi:[.82,.94,'雷切！','水遁、水龍弾の術！','神威！'],
+ hinata:[1.31,.88,'柔拳！','八卦六十四掌！','守る！'],
+ shikamaru:[.87,.88,'そこだ！','影真似の術！','影縛り！'],
+ gaara:[.79,.92,'砂の攻撃！','砂の盾！','砂嵐！'],
+ itachi:[.75,.91,'火遁、豪火球の術！','烏分身の術！','須佐能乎、十拳剣！'],
+ pain:[.68,.86,'万象天引！','神羅天征！','地爆天星！'],
+ kisame:[.71,1.02,'鮫肌！','水遁！','水牢の術！'],
+ deidara:[1.12,1.15,'芸術だ！','爆発だ！','シースリー！'],
+ sasori:[.93,.91,'傀儡！','毒針！','百機の操演！'],
+ madara:[.63,.83,'うちは返し！','天碍震星！','完全体、須佐能乎！'],
+ konan:[1.02,.94,'紙の槍！','紙の罠！','神の紙者の術！'],
+ obito:[.84,1.08,'行くぞ！','神威！','イザナギ！']
+};
+let activeVoice=null;
+function stopVoice(){if(activeVoice){activeVoice=null;try{window.speechSynthesis?.cancel()}catch{}}}
+function speakBattle(id,line){
+ const synth=window.speechSynthesis,Voice=window.SpeechSynthesisUtterance,profile=battleVoices[id];
+ const volume=Math.max(0,Math.min(1,(s.voiceVolume??70)/100))*Math.max(0,Math.min(1,(s.masterVolume??100)/100));
+ if(!profile||!synth||!Voice||!volume||s.audioMuted||document.hidden||activeVoice||synth.speaking||synth.pending)return false;
+ const text=typeof line==='number'?profile[line+2]:line;
+ if(!text)return false;
+ try{
+  const voices=synth.getVoices().filter(v=>/^ja(?:[-_]|$)/i.test(v.lang));
+  if(!voices.length)return false;
+  const utterance=new Voice(text);utterance.lang='ja-JP';utterance.voice=voices[Object.keys(battleVoices).indexOf(id)%voices.length];utterance.pitch=profile[0];utterance.rate=Math.min(1.5,profile[1]*(BattleTempo.speed>1?1.15:1));utterance.volume=volume;
+  activeVoice=utterance;const done=()=>{if(activeVoice===utterance)activeVoice=null};
+  utterance.onend=utterance.onerror=done;synth.speak(utterance);return true
+ }catch{activeVoice=null;return false}
+}
 const particlePool=[];
 function retireMark(mark){mark.remove();if(particlePool.length<60)particlePool.push(mark)}
 function impactMark(v,heavy){
@@ -1247,6 +1281,7 @@ function leaveArena(){if(!s.left){s.left=Date.now();save()}}
 
 let backgroundPause=false;
 function suspendArena(){
+ stopVoice();
  if(started&&!paused){backgroundPause=true;togglePause()}
  clearTimeout(musicTimer);musicTimer=null;audioCtx?.suspend?.().catch(()=>{});leaveArena()
 }
@@ -1384,7 +1419,7 @@ function goalMenu(){
 const modes={
 report:{name:'Итоги боя',menu:()=>lastReport||'Заверши первый бой'},
 quality:{name:'Графика',menu:()=>['Авто','Низкая','Средняя','Высокая','Ультра'].map((label,i)=>'<button onclick="chooseQuality('+(i-1)+')">'+((s.detail??-1)===i-1?'✓ ':'')+label+'</button>').join('')+'<p>Меняется разрешение, частота кадров, освещение, тени и количество частиц.</p>'},
-audio:{name:'Звук',menu:()=>[['musicVolume','Музыка',22],['effectsVolume','Эффекты',45]].map(([key,label,value])=>'<p><label>'+label+' <output>'+(s[key]??value)+'%</output><input style="display:block;width:95%;height:44px" type="range" min="0" max="100" value="'+(s[key]??value)+'" oninput="this.previousElementSibling.value=this.value+&quot;%&quot;;s.'+key+'=Number(this.value)" onchange="save();sound(&quot;ui&quot;)"></label></p>').join('')},
+audio:{name:'Звук',menu:()=>[['musicVolume','Музыка',22],['effectsVolume','Эффекты',45],['voiceVolume','Голоса (японский TTS)',70]].map(([key,label,value])=>'<p><label>'+label+' <output>'+(s[key]??value)+'%</output><input style="display:block;width:95%;height:44px" type="range" min="0" max="100" value="'+(s[key]??value)+'" oninput="this.previousElementSibling.value=this.value+&quot;%&quot;;s.'+key+'=Number(this.value)" onchange="save();sound(&quot;ui&quot;)"></label></p>').join('')},
 terrain:{name:'Локации',menu:()=>['По этапам',...landscapes].map((name,i)=>'<button onclick="s.locationId='+(i?i-1:'null')+';save();atmosphere(match.key===&quot;wave&quot;?s.wave:match.n);modePage(&quot;terrain&quot;)">'+((s.locationId??-1)===i-1?'✓ ':'')+name+'</button>').join('')},
 market:{name:'Обмен',menu:marketMenu},
 calendar:{name:'Календарь',menu:calendarMenu},
@@ -1796,6 +1831,7 @@ function showChidoriStrike(layer,sx,sy,tx,ty){
   setTimeout(()=>flash.remove(),700/BattleTempo.speed);
 }
 function playJutsu(unit,side,sourceIndex,targetSide,targetIndex,action,supportTarget,onImpact){
+speakBattle(unit.id,action);
 sound(action?nature(unit,action)||'chakra':'step');
 if(s.skipScenes&&match.key!=='lab'){
  if(onImpact&&unit.id==='madara'&&action===0){for(let i=0;i<4;i++)onImpact(i)}else onImpact?.();
@@ -2149,7 +2185,7 @@ function syncKamuiUI(){
  });
 }
 
-function finishBattle(won){music(won?'win':'loss');lastReport=report(won);trackBattle(won);save();BattleTempo.cancel('action');roundInProgress=false;
+function finishBattle(won){stopVoice();speakBattle(allies.find(u=>u.curHp>0)?.id||allies[0]?.id,won?'勝った！':'くっ、負けた…');music(won?'win':'loss');lastReport=report(won);trackBattle(won);save();BattleTempo.cancel('action');roundInProgress=false;
 if(match.key!=='wave'){finishMode(won);return}
 if(won){const before=lootState();winWave();lastReport='<p>'+lootDiff(before)+'</p>'+lastReport;battleRoundNumber=0;if(s.manualWaves){started=false;showResult(true,'wave',s.wave);el('pauseButton').textContent='Дальше';return}schedule();return}
 if(s.manualWaves){started=false;showResult(false,'wave',s.wave);el('pauseButton').textContent='Повторить';log('Поражение · раунд '+battleRoundNumber);return}
@@ -2702,7 +2738,7 @@ function startPairDemo(){
   s.team=['naruto','sasuke','sakura','kakashi','hinata'];
   s.formationSlots=[...s.team];ensureFormation();startGame();
 }
-function startGame(){el('turnLine').innerHTML='';releaseProfile();for(const key of BattleTempo.pending())BattleTempo.cancel(key);BattleTempo.setPaused(false);BattleTempo.cancel('action');roundInProgress=false;battleRoundNumber=0;started=true;paused=false;el('startOverlay').style.display='none';el('pauseButton').textContent='⏸ Пауза';try{initTeams();music(battleTheme());log('⚔️ Бой начался!');schedule()}catch(e){console.error('Battle startup:',e);log('Ошибка боя: '+e.message)}}
+function startGame(){el('turnLine').innerHTML='';releaseProfile();for(const key of BattleTempo.pending())BattleTempo.cancel(key);BattleTempo.setPaused(false);BattleTempo.cancel('action');roundInProgress=false;battleRoundNumber=0;started=true;paused=false;el('startOverlay').style.display='none';el('pauseButton').textContent='⏸ Пауза';try{initTeams();music(battleTheme());log('⚔️ Бой начался!');stopVoice();speakBattle(allies[0]?.id,'行くぞ！');schedule()}catch(e){console.error('Battle startup:',e);log('Ошибка боя: '+e.message)}}
 function togglePause(){
 if(!started){
  if(match.key!=='wave'){modePage(match.key);return}
