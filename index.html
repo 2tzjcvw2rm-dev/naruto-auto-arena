@@ -1045,10 +1045,30 @@ function restore(caster,u,n){
  return hp;
 }
 let audioCtx;
+const themes={menu:[293,440,523,659,587,440,392,330],battle:[220,330,440,330,523,440,392,330],boss:[146,220,155,293,146,311,220,155],win:[392,494,587,784],loss:[392,330,294,196]};
+let musicTimer,themeName;
+function music(name){
+ if(!audioCtx||!themes[name]||document.hidden)return;
+ clearTimeout(musicTimer);themeName=name;
+ let i=0;
+ function beat(){
+  if(document.hidden)return;
+  const notes=themes[name],f=notes[i%notes.length],vol=(s.musicVolume??22)/100;
+  tone(f,f,.5,'sine',.1*vol);
+  if(i%2===0)tone(f/2,f/2,.72,'triangle',.09*vol);
+  i++;
+  if(i===notes.length&&['win','loss'].includes(name)){
+   musicTimer=setTimeout(()=>music(started?battleTheme():'menu'),960);return
+  }
+  musicTimer=setTimeout(beat,name==='menu'?470:name==='boss'?210:280)
+ }
+ beat()
+}
+function battleTheme(){return match.key==='world'||foes.some(u=>u.boss)?'boss':'battle'}
 function unlockAudio(){
  const Audio=window.AudioContext||window.webkitAudioContext;
  if(!Audio)return;
- try{audioCtx??=new Audio();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{})}catch{}
+ try{audioCtx??=new Audio();if(!themeName)music('menu');if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{})}catch{}
 }
 document.addEventListener('click',e=>{unlockAudio();if(e.target.closest?.('button'))sound('ui')},true);
 function tone(from,to,duration,type,volume,delay=0){
@@ -2068,7 +2088,7 @@ function syncKamuiUI(){
  });
 }
 
-function finishBattle(won){lastReport=report(won);trackBattle(won);save();BattleTempo.cancel('action');roundInProgress=false;
+function finishBattle(won){music(won?'win':'loss');lastReport=report(won);trackBattle(won);save();BattleTempo.cancel('action');roundInProgress=false;
 if(match.key!=='wave'){finishMode(won);return}
 if(won){const before=lootState();winWave();lastReport='<p>'+lootDiff(before)+'</p>'+lastReport;battleRoundNumber=0;if(s.manualWaves){started=false;showResult(true,'wave',s.wave);el('pauseButton').textContent='Дальше';return}schedule();return}
 if(s.manualWaves){started=false;showResult(false,'wave',s.wave);el('pauseButton').textContent='Повторить';log('Поражение · раунд '+battleRoundNumber);return}
@@ -2617,7 +2637,7 @@ function startPairDemo(){
   s.team=['naruto','sasuke','sakura','kakashi','hinata'];
   s.formationSlots=[...s.team];ensureFormation();startGame();
 }
-function startGame(){el('turnLine').innerHTML='';releaseProfile();for(const key of BattleTempo.pending())BattleTempo.cancel(key);BattleTempo.setPaused(false);BattleTempo.cancel('action');roundInProgress=false;battleRoundNumber=0;started=true;paused=false;el('startOverlay').style.display='none';el('pauseButton').textContent='⏸ Пауза';try{initTeams();log('⚔️ Бой начался!');schedule()}catch(e){console.error('Battle startup:',e);log('Ошибка боя: '+e.message)}}
+function startGame(){el('turnLine').innerHTML='';releaseProfile();for(const key of BattleTempo.pending())BattleTempo.cancel(key);BattleTempo.setPaused(false);BattleTempo.cancel('action');roundInProgress=false;battleRoundNumber=0;started=true;paused=false;el('startOverlay').style.display='none';el('pauseButton').textContent='⏸ Пауза';try{initTeams();music(battleTheme());log('⚔️ Бой начался!');schedule()}catch(e){console.error('Battle startup:',e);log('Ошибка боя: '+e.message)}}
 function togglePause(){
 if(!started){startGame();return}
 paused=!paused;
