@@ -422,7 +422,7 @@ button:active{transform:translateY(2px)}
 </style><link rel="stylesheet" href="./test-3d/battle-scene.css?v=20261105-calm-tempo1"><link rel="stylesheet" href="./test-3d/battle-cinematics.css?v=20261105-cinematic1">
 <script src="./test-3d/battle-environment.js?v=20261105-konoha2" defer></script>
 <script src="./test-3d/naruto-combat.js?v=20261213-motion1-gale3-spiral5" defer></script>
-<script src="./test-3d/arena-cuts.js?v=1" defer></script><script src="./test-3d/pain-combat.js?v=gravity3-repel5" defer></script><script src="./test-3d/konan-combat.js?v=fold3-bind5" defer></script><script src="./test-3d/madara-susanoo.js?v=20261112-perfect4" defer></script><script src="./test-3d/madara-real-glb.js?v=20261213-titan1" defer></script><script src="./test-3d/madara-combat.js?v=20261213-titan1-meteor1" defer></script><script src="./test-3d/dragon-effects.js?v=1-tide4" defer></script><script src="./test-3d/kakashi-combat.js?v=20261112-kamui1-motion2-dragons1-warp2-tide4" defer></script><script src="./test-3d/sasuke-combat.js?v=20261213-motion1-dragons1-spark5" defer></script><script src="./test-3d/battle-pose.js?v=20261213-motion1-warp2-tide4-spark5-flock5-palms5-bloom5-spiral6" defer></script><script src="./test-3d/battle-cinematics.js?v=20261111-naruto-ember2-gale3" defer></script><script src="./test-3d/battle-visual-upgrade.js?v=20261213-motion2-flock5-palms5-bloom5-spiral6" defer></script><script src="./test-3d/battle-ultimate-fx.js?v=20261111-itachi-final1" defer></script><script src="./test-3d/itachi-susanoo.js?v=20261111-itachi-final1-totsuka3" defer></script><script src="./test-3d/battle-motion.js?v=20261213-motion1-dragons1-warp2-ember2-tide4-spark5-flock5-palms5" defer></script><script src="./test-3d/battle-scene.js?v=camera2-seal3-meteor1-cuts3-warp2-ember2-gale3-palms5-bloom5" defer></script><script src="./test-3d/battle-speed.js?v=20261216-resume2" defer></script><script src="./test-3d/battle-backdrop.js?v=20261105-calm1" defer></script><script src="./test-3d/madara-profile.js?v=20261112-armor1" defer></script>
+<script src="./test-3d/arena-cuts.js?v=1" defer></script><script src="./test-3d/pain-combat.js?v=gravity3-repel5" defer></script><script src="./test-3d/konan-combat.js?v=fold3-bind5" defer></script><script src="./test-3d/madara-susanoo.js?v=20261112-perfect4" defer></script><script src="./test-3d/madara-real-glb.js?v=20261213-titan1" defer></script><script src="./test-3d/madara-combat.js?v=20261213-titan1-meteor1" defer></script><script src="./test-3d/dragon-effects.js?v=1-tide4" defer></script><script src="./test-3d/kakashi-combat.js?v=20261112-kamui1-motion2-dragons1-warp2-tide4" defer></script><script src="./test-3d/sasuke-combat.js?v=20261213-motion1-dragons1-spark5" defer></script><script src="./test-3d/battle-pose.js?v=20261213-motion1-warp2-tide4-spark5-flock5-palms5-bloom5-spiral6" defer></script><script src="./test-3d/battle-cinematics.js?v=20261111-naruto-ember2-gale3" defer></script><script src="./test-3d/battle-visual-upgrade.js?v=20261213-motion2-flock5-palms5-bloom5-spiral6" defer></script><script src="./test-3d/battle-ultimate-fx.js?v=20261111-itachi-final1" defer></script><script src="./test-3d/itachi-susanoo.js?v=20261111-itachi-final1-totsuka3" defer></script><script src="./test-3d/battle-motion.js?v=20261213-motion1-dragons1-warp2-ember2-tide4-spark5-flock5-palms5" defer></script><script src="./test-3d/battle-scene.js?v=rows3-camera2-seal3-meteor1-cuts3-warp2-ember2-gale3-palms5-bloom5" defer></script><script src="./test-3d/battle-speed.js?v=20261216-resume2" defer></script><script src="./test-3d/battle-backdrop.js?v=20261105-calm1" defer></script><script src="./test-3d/madara-profile.js?v=20261112-armor1" defer></script>
 <style>
 .mini-unit .seal-status{display:block;position:relative;left:50%;transform:translateX(-50%);width:max-content;padding:2px 4px;border-radius:5px;background:#801607;color:#ffec9e;border:1px solid #ff9230;font:bold 10px/1.1 sans-serif;white-space:nowrap}
 .mini-unit:has(.seal-status) .unit-power{display:none!important}
@@ -1068,6 +1068,19 @@ function periodic(u){
 function startTraits(){
  for(const u of [...allies,...foes])if(u.curHp>0&&!u.kamuiUntilRound){periodic(u);if(u.meditate&&u.curHp>0)gain(u,10);if(u.curHp>0)traits[u.id]?.round?.(u)}
 }
+function waveParty(w){
+ const pool=roster.slice(),shape=formationPresets[(w-1)%formationPresets.length];
+ const rows=shape.flatMap((n,i)=>Array(n).fill(formationRows[i]));
+ let code=(w-1)*7919%30240;
+ return rows.map((row,i)=>{
+  const idx=code%pool.length;code=Math.floor(code/pool.length);
+  const e=pool.splice(idx,1)[0];
+  const level=1+Math.floor((w-1)/2),gear=gearCatalog.slice(0,Math.min(6,1+Math.floor(w/10))).map((g,j)=>({slot:g.slot,quality:Math.min(5,Math.floor(w/18)),id:j+1}));
+  const stat=k=>gear.reduce((n,item,j)=>n+(gearCatalog[j].bonus===k?itemPower(item):0),0);
+  const hp=Math.round(e.hp+stat('hp')+level*4);
+  return {...e,row,level,gear,atk:e.atk+stat('atk')*.35,spd:e.spd+stat('speed'),bonusCrit:stat('crit'),bonusCritDamage:stat('critDamage'),curHp:hp,maxHp:hp,rage:20,buff:0};
+ });
+}
 function initTeams(){
 if(typeof started!=='undefined'&&started&&paused){
  BattleTempo.cancel('action');BattleTempo.cancel('round');roundInProgress=false;battleRoundNumber=0;
@@ -1076,14 +1089,14 @@ window.PainCombat?.cancelFallback();
 window.BattleTempo?.cancel('itachi-impact');
 renderedLayout='';
 allies=s.team.map(id=>{let r=roster.find(x=>x.id===id),b=heroBonuses(id);return {...r,sets:setCounts(id),stars:heroData(id).stars,ranks:heroData(id).ranks.slice(),atk:r.atk+b.atk,spd:r.spd+b.speed,bonusCrit:b.crit,bonusCritDamage:b.critDamage,curHp:r.hp+b.hp+s.maxHp*.25,maxHp:r.hp+b.hp+s.maxHp*.25,rage:20,buff:0}});
-foes=enemies.map(e=>({...e,curHp:Math.round(e.hp*(1+s.wave*.08)),maxHp:Math.round(e.hp*(1+s.wave*.08)),rage:20,buff:0}));
+foes=waveParty(s.wave);
 linkTeam(allies);linkTeam(foes);allies.forEach(equipSets);
 for(const u of [...allies,...foes])traits[u.id]?.start?.(u);
 renderTeams();
 }
 let renderedLayout='';
 function renderTeams(){
-const layoutKey=JSON.stringify({a:allies.map(u=>u.id),f:foes.map(u=>u.id),formation:s.formation});
+const layoutKey=JSON.stringify({a:allies.map(u=>u.id),f:foes.map(u=>[u.id,u.row]),formation:s.formation});
 if(renderedLayout===layoutKey&&el('allyTeam0')&&el('foeTeam0')){
 for(const [side,units] of [['allyTeam',allies],['foeTeam',foes]])units.forEach((u,i)=>{
 const n=el(side+i);if(!n)return;
@@ -1101,8 +1114,8 @@ const allyXs={front:43,middle:28,back:12},foeXs={front:57,middle:72,back:88};
 for(const [side,units] of [['allyTeam',allies],['foeTeam',foes]]){
 const counts={front:0,middle:0,back:0};
 el(side).innerHTML=units.map((u,i)=>{
-const row=side==='allyTeam'?(s.formation[u.id]||'front'):(i<2?'front':i<4?'middle':'back');
-const idx=counts[row]++,total=units.filter((v,j)=>(side==='allyTeam'?(s.formation[v.id]||'front'):(j<2?'front':j<4?'middle':'back'))===row).length;
+const row=side==='allyTeam'?(s.formation[u.id]||'front'):u.row;
+const idx=counts[row]++,total=units.filter((v,j)=>(side==='allyTeam'?(s.formation[v.id]||'front'):v.row)===row).length;
 const bottom=total===1?24:total===3?51-idx*24:(idx===0?43:8);
 const left=(side==='allyTeam'?allyXs:foeXs)[row];
 return '<div class="mini-unit '+(side==='foeTeam'?'enemy-unit ':'')+(u.curHp<=0?'down':'')+'" style="left:'+left+'%;bottom:'+bottom+'%" id="'+side+i+'">'+ninjaSVG(u)+'<span class="unit-name">'+u.name+'</span><span class="unit-power">⚡'+prettyPower(characterPower(u))+'</span><div class="unit-hp"><i style="width:'+Math.max(0,100*u.curHp/u.maxHp)+'%"></i></div><div class="rage-bar"><i style="width:'+(u.rage||0)+'%"></i></div></div>'
