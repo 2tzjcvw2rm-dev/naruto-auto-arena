@@ -1088,6 +1088,13 @@ function promote(team,w){
 }
 let match={key:'wave',n:0};
 const modes={
+dungeon:{
+ name:'Подземелья ресурсов',
+ menu:()=>['Золото','Опыт','Камни','Фрагменты','Свитки','Пробуждение'].map((v,i)=>modeButton('dungeon',i+1,v)).join(''),
+ finish(won,n){if(!won)return '';if(n===4){for(const id of s.team)heroData(id).fragments+=4;return 'По 4 фрагмента каждому'}
+ const k=['coins','xp','stones',null,'scrolls','awakening'][n-1],amount=[160,100,12,0,6,2][n-1];s[k]+=amount;return ['Золото','Опыт','Камни','','Свитки','Пробуждение'][n-1]+' +'+amount}
+},
+
 arena:{
  name:'Арена · тренировка с ИИ',
  menu(){
