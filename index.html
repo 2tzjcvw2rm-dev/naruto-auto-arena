@@ -1465,7 +1465,7 @@ const power=(traits[unit.id]?.power?.(unit,target)??1)*(unit.illusion?.75:1);
 unit.illusion=0;
 const multiplier=action===2?3.1:action===1?1.55:1;
 const base=unit.atk+(own===allies?s.damage*.25:0);
-dmg=Math.max(1,Math.round(base*power*rankRate(unit,action)*(action===1&&unit.stars>=4||action===2&&unit.stars>=5?1.2:1)*(unit.weak?.8:1)*multiplier*(unit.buff>0?1.25:1)*(crit?criticalMultiplier:1)));
+dmg=Math.max(1,Math.round(base*power*(unit.fury?1+.4*(1-unit.curHp/unit.maxHp):1)*rankRate(unit,action)*(action===1&&unit.stars>=4||action===2&&unit.stars>=5?1.2:1)*(unit.weak?.8:1)*multiplier*(unit.buff>0?1.25:1)*(crit?criticalMultiplier:1)));
 if(unit.id==='naruto'){
  const side=own===allies?'allyTeam':'foeTeam';let fraction=0,applied=0;
  const impact=(part=1)=>{if(unit.curHp<=0||unit.kamuiUntilRound||(own!==allies&&own!==foes)||!own.includes(unit)||!opponents.includes(target)||target.kamuiUntilRound)return;
@@ -1730,6 +1730,7 @@ function setCounts(id){
 function setIndex(i){return Number.isInteger(i.set)&&gearSets[i.set]?i.set:i.id%6}
 function equipSets(u){
  const c=u.sets||[];
+ if(c[0]>=2)u.atk*=1.1;if(c[0]>=4)u.fury=true;
 }
 function newItem(slot,quality=0){let item={id:s.nextItemId++,slot:slot,quality:quality,set:Math.floor(Math.random()*6)};s.inventory.push(item);return item}
 function migrateOldGear(){
