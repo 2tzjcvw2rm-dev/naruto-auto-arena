@@ -5,6 +5,8 @@ for(const file of ['index.html','test-3d/index.html']){
  const c={console};c.window=c;vm.createContext(c);const run=s=>vm.runInContext(s,c);
  for(const p of ['test-3d/vendor/three.min.js','test-3d/naruto-combat.js'])run(fs.readFileSync(p,'utf8'));
  const html=fs.readFileSync(file,'utf8');
+ if(!html.includes('const duets='))run('var battleRoundNumber=1;function fixtureAction(...args){return battleAction(...args)}');
+ require('./arena-check.cjs').installRules(run,html);
  run(html.slice(html.indexOf('const skills='),html.indexOf('const jutsuVisuals=')));
  run(html.slice(html.indexOf('function battleAction('),html.indexOf('function finishBattle(')));
  run(`const s={formation:{},critChance:0,damage:0,critDamage:150};const document={querySelectorAll:()=>[]};
@@ -16,21 +18,22 @@ for(const file of ['index.html','test-3d/index.html']){
  function playJutsu(u,side,i,ts,ti,action,support,impact){slot.onImpact=impact;fx=NarutoCombat.create(scene,slot,target,action);}
  `);
  for(const speed of [1,2,3]){
-  run('allies[0].rage=0;battleAction(allies[0],allies,foes)');const before=run('foes[0].curHp');
+  run('allies[0].rage=0;fixtureAction(allies[0],allies,foes)');const before=run('foes[0].curHp');
   run('fx.update(1000,0)');assert.equal(run('foes[0].curHp'),before);
   for(let wall=0;wall<2500/speed;wall+=17){c.ms=wall*speed;run('fx.update(ms,0)');}
   run('fx.update(2500,0)');assert.equal(before-run('foes[0].curHp'),17);assert.equal(run('scene.children.length'),0);
  }
- run('allies[0].rage=0;battleAction(allies[0],allies,foes)');const hp=run('foes[0].curHp');run('fx.update(2500,0)');assert.equal(hp-run('foes[0].curHp'),17,'Skipped frames consume exactly three hits');
- run('allies[0].rage=0;battleAction(allies[0],allies,foes);allies[0].curHp=0');const dead=run('foes[0].curHp');run('fx.update(2500,0)');assert.equal(run('foes[0].curHp'),dead);
+ run('allies[0].rage=0;fixtureAction(allies[0],allies,foes)');const hp=run('foes[0].curHp');run('fx.update(2500,0)');assert.equal(hp-run('foes[0].curHp'),17,'Skipped frames consume exactly three hits');
+ run('allies[0].rage=0;fixtureAction(allies[0],allies,foes);allies[0].curHp=0');const dead=run('foes[0].curHp');run('fx.update(2500,0)');assert.equal(run('foes[0].curHp'),dead);
  for(const speed of [1,2,3]){
- run('allies[0].curHp=1000;allies[0].rage=50;battleAction(allies[0],allies,foes)');const rasHP=run('foes[0].curHp');
+ run('allies[0].curHp=1000;allies[0].rage=50;fixtureAction(allies[0],allies,foes)');const rasHP=run('foes[0].curHp');
  run('fx.update(1400,0)');assert.equal(run('foes[0].curHp'),rasHP);run('fx.update(1430,0)');assert.equal(rasHP-run('foes[0].curHp'),26);run('fx.update(2400,0)');assert.equal(run('scene.children.length'),0);
  }
  for(const speed of [1,2,3]){
   run('allies[0].rage=0;allies[0].curHp=1000;foes[0].curHp=10000');
   for(let turn=0;turn<6;turn++){
-   const before=run('foes[0].curHp');run('battleAction(allies[0],allies,foes)');assert.equal(run('foes[0].curHp'),before);
+   if(html.includes('const duets='))run('allies[0].rage='+turn%3*50);
+   const before=run('foes[0].curHp');run('fixtureAction(allies[0],allies,foes)');assert.equal(run('foes[0].curHp'),before);
    const action=turn%3,duration=[2400,2300,3600][action],damage=[17,26,53][action];
    if(action===2){assert.equal(run('fx.inspect().blades'),4);assert.equal(run('fx.inspect().ultimate'),'rasenshuriken');}
    for(let wall=0;wall<=duration/speed;wall+=19){c.ms=wall*speed;run('fx.update(ms,0);scene.updateMatrixWorld(true);scene.traverse(o=>{if(!o.matrixWorld.elements.every(Number.isFinite))throw Error("Nonfinite transform")})');}
