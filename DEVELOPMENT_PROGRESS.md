@@ -65,7 +65,7 @@
 ## 6. Связи
 
 - 🟡 6.1 Наруто и Саске +15% атаки
-- ⬜ 6.2 Команда 7 +12%
+- 🟡 6.2 Команда 7 +12%
 - ⬜ 6.3 Братья +20% крит. урона
 - ⬜ 6.4 Пейн и Конан +20% чакры
 - ⬜ 6.5 Мадара и Обито +15% атаки и защиты
@@ -267,3 +267,5 @@
 - 16.12.2026 · 5.6 · [a55db68e](https://github.com/2tzjcvw2rm-dev/naruto-auto-arena/commit/a55db68eb9abf0d96c54239e4e1ad2330e337d44) Однократная контратака без рекурсии, лечение от урона, неуязвимость · Node без WebGL, main сверен, Pages пока без подтверждения. 
 
 - 16.12.2026 · 6.1 · [a9a5dd6c](https://github.com/2tzjcvw2rm-dev/naruto-auto-arena/commit/a9a5dd6cc2f23e9cd7eac7fcc37ced396a46d1fa) Пара +15%, третий герой без бонуса · Node без WebGL, main сверен, Pages пока без подтверждения. 
+
+- 16.12.2026 · 6.2 · [ba4d0b4c](https://github.com/2tzjcvw2rm-dev/naruto-auto-arena/commit/ba4d0b4caa46963a704215d52cee2fa2c32439f2) Проверен бонус Команда 7 · основные характеристики +12% · Node без WebGL, main сверен, Pages пока без подтверждения. 
