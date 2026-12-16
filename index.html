@@ -769,6 +769,7 @@ function readProgress(raw){
  if(data.inventory!==undefined&&!Array.isArray(data.inventory))throw Error('Ошибка инвентаря');
  for(const item of data.inventory||[]){
   if(!record(item)||!number(item.id)||!item.id||seen.has(item.id)||!validSlot(item.slot)||!number(item.quality)||item.quality>5)throw Error('Ошибка предмета');
+  if(item.sub!==undefined&&(!number(item.sub)||item.sub>5))throw Error('Ошибка свойства');
   seen.add(item.id);
  }
  if(data.heroProgress!==undefined&&!record(data.heroProgress))throw Error('Ошибка профилей');
@@ -1688,7 +1689,7 @@ step();
 function winWave(){
 for(const id of s.team)heroData(id).fragments+=2;
 if(s.wave%5===0)s.awakening+=2;
-s.scrolls+=2;s.coins+=15+s.wave*5;s.level++;s.wave++;save();initTeams();log('🏆 Команда победила! Волна '+s.wave+' · монеты получены');render();
+s.stones+=3;s.scrolls+=2;s.coins+=15+s.wave*5;s.level++;s.wave++;save();initTeams();log('🏆 Команда победила! Волна '+s.wave+' · монеты получены');render();
 }
 const gearCatalog=[
 {slot:'weapon',label:'Оружие',icon:'⚔️',bonus:'atk',value:8,cost:60},
@@ -1747,7 +1748,19 @@ function equipSets(u){
  if(c[1]>=2)u.curHp=u.maxHp=Math.round(u.maxHp*1.15);if(c[1]>=4)u.shield=Math.round(u.maxHp*.2);
  if(c[0]>=2)u.atk*=1.1;if(c[0]>=4)u.fury=true;
 }
-function newItem(slot,quality=0){let item={id:s.nextItemId++,slot:slot,quality:quality,set:Math.floor(Math.random()*6)};s.inventory.push(item);return item}
+function refineLevel(i){return Number.isInteger(i.refine)&&i.refine>=0&&i.refine<=20?i.refine:0}
+function itemPower(i){return Math.round(gearCatalog.find(g=>g.slot===i.slot).value*(1+i.quality)*(1+refineLevel(i)*.05))}
+function itemText(i){
+ const sub=gearCatalog[i.sub];
+ return '+'+refineLevel(i)+' · '+itemPower(i)+' '+gearCatalog.find(g=>g.slot===i.slot).icon+(sub?' · '+sub.icon+' +'+(i.quality+1):'');
+}
+function bagRefresh(){save();initTeams();render();renderBag()}
+function refineGear(id){
+ const i=itemById(id),cost=i&&refineLevel(i)+1;
+ if(!i||cost>20||s.stones<cost)return;
+ s.stones-=cost;i.refine=cost;bagRefresh();
+}
+function newItem(slot,quality=0){let item={id:s.nextItemId++,slot:slot,quality:quality,sub:Math.floor(Math.random()*6),set:Math.floor(Math.random()*6)};s.inventory.push(item);return item}
 function migrateOldGear(){
 for(const [id,p] of Object.entries(s.heroProgress)){
 p.gear=p.gear||{};
@@ -1762,7 +1775,7 @@ try{migrateOldGear()}catch(e){console.error("Inventory migration:",e)}
 function gearOwner(itemId){for(const [id,p] of Object.entries(s.heroProgress)){if(Object.values(p.gear||{}).some(v=>v===itemId))return id}return null}
 function heroBonuses(id){
 const p=heroData(id),b={atk:(p.level-1)*3,hp:(p.level-1)*12,speed:0,crit:0,critDamage:0};
-for(const g of gearCatalog){const item=itemById(p.gear[g.slot]);if(item)b[g.bonus]+=g.value*(1+item.quality)}
+for(const g of gearCatalog){const item=itemById(p.gear[g.slot]);if(item){b[g.bonus]+=itemPower(item);const extra=gearCatalog[item.sub];if(extra)b[extra.bonus]+=1+item.quality}}
 const base=roster.find(u=>u.id===id);
 if(base){b.atk+=Math.round(base.atk*.08*(p.stars-1));b.hp+=Math.round(base.hp*.08*(p.stars-1))}
 return b;
@@ -2005,10 +2018,10 @@ s.coins-=cost;item.quality++;save();initTeams();render();renderBag();
 }
 function renderBag(){
 const available=s.inventory.filter(i=>!gearOwner(i.id));
-el('bagContent').innerHTML='<p style="color:#e8d7b7">🪙 Монеты: '+s.coins+' · Свободно: '+available.length+' · Всего: '+s.inventory.length+'</p>'+
+el('bagContent').innerHTML='<p style="color:#e8d7b7">💎 Камни '+s.stones+' · 🪙 Монеты: '+s.coins+' · Свободно: '+available.length+' · Всего: '+s.inventory.length+'</p>'+
 '<div class="bag-grid">'+(s.inventory.map(item=>{
 const g=gearCatalog.find(x=>x.slot===item.slot),owner=gearOwner(item.id);
-return '<div class="bag-item quality-'+item.quality+'"><b>'+g.icon+'</b><div>'+g.label+' · '+gearSets[setIndex(item)]+' · '+qualities[item.quality].name+'</div><small>'+(owner?'Надето: '+(roster.find(x=>x.id===owner)?.name||owner):'В сумке')+'</small><div class="bag-actions"><button onclick="bagAction('+item.id+',document.getElementById(\'bagHero\').value)">'+(owner?'Снять / надеть':'Надеть')+'</button><button '+(item.quality===5?'disabled':'')+' onclick="bagUpgrade('+item.id+')">'+(item.quality===5?'MAX':'⬆️ '+upgradeCost(item)+' 🪙')+'</button></div></div>'
+return '<div class="bag-item quality-'+item.quality+'"><b>'+g.icon+'</b><div>'+g.label+' · '+gearSets[setIndex(item)]+' · '+qualities[item.quality].name+'</div><small>'+itemText(item)+'</small><button onclick="refineGear('+item.id+')">'+(refineLevel(item)===20?'MAX':'Заточить · '+(1+refineLevel(item))+' 💎')+'</button><small>'+(owner?'Надето: '+(roster.find(x=>x.id===owner)?.name||owner):'В сумке')+'</small><div class="bag-actions"><button onclick="bagAction('+item.id+',document.getElementById(\'bagHero\').value)">'+(owner?'Снять / надеть':'Надеть')+'</button><button '+(item.quality===5?'disabled':'')+' onclick="bagUpgrade('+item.id+')">'+(item.quality===5?'MAX':'⬆️ '+upgradeCost(item)+' 🪙')+'</button></div></div>'
 }).join('')||'<p>Сумка пуста. Купи предмет ниже.</p>')+'</div>'+
 '<p style="margin:12px 0 5px;color:#f5dba5">На какого ниндзя надевать:</p><select id="bagHero" style="width:100%;padding:11px;border-radius:8px;background:#34445a;color:white">'+roster.map(x=>'<option value="'+x.id+'">'+x.name+'</option>').join('')+'</select>'+
 '<div class="bag-section"><h3>🛒 Магазин</h3><div class="bag-grid">'+gearCatalog.map(g=>'<button class="bag-item" onclick="bagBuy(\''+g.slot+'\')"><b>'+g.icon+'</b><div>'+g.label+'</div><small>Белый · '+g.cost+' 🪙</small></button>').join('')+'</div></div><p id="bagHint" style="color:#ffcf77;font-size:13px">Предметы остаются в сумке после снятия.</p>';
