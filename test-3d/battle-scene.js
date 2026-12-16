@@ -159,7 +159,7 @@ function initArena3d(){
     environment.update(suspended?0:dt*tempo,clock/1000);
     window.BattleCinematics?.update(effectClock);
     const rect=host.getBoundingClientRect();if(!rect.width||!rect.height)return;
-    wideBattle=document.body.classList.contains('battle-v4')&&rect.width>rect.height;
+    wideBattle=!!document.body?.classList?.contains('battle-v4')&&rect.width>rect.height;
     if(width!==rect.width||height!==rect.height||lastCameraMode!==wideBattle){width=rect.width;height=rect.height;lastCameraMode=wideBattle;renderer.setSize(width,height);fit()}
     // Preserve the exact x/z lanes, yaw, scale and camera. Only visually
     // place the existing fighters and their contact shadows on the GIF grass.
