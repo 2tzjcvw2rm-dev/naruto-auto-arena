@@ -1187,6 +1187,10 @@ fx.dataset.icon=icon;layer.appendChild(fx);
 setTimeout(()=>fx.remove(),1350/BattleTempo.speed);
 }
 function chooseTarget(unit,own,pool,alive,action){
+ if(unit.id==='hinata'&&action!==2){
+  const threat=alive.filter(v=>!v.sealTurns&&v.rage>=75).sort((a,b)=>b.rage-a.rage)[0];
+  if(threat)return threat;
+ }
  const wounded=own.some(v=>v.curHp>0&&v.curHp<v.maxHp*.45);
  const danger=unit.curHp/unit.maxHp<.4||wounded;
  function score(v){
@@ -1207,7 +1211,9 @@ const front=alive.filter(x=>own===allies?foes.indexOf(x)<2:s.formation[x.id]==='
 const middle=alive.filter(x=>s.formation[x.id]==='middle');
 const pool=front.length?front:own===foes&&middle.length?middle:alive;
 
-const ult=unit.rage>=100;
+const rescue=own.some(v=>v.curHp>0&&!v.kamuiUntilRound&&v.curHp<v.maxHp*.85);
+const holdHeal=(unit.id==='sakura'||unit.id==='hinata')&&!rescue;
+const ult=unit.rage>=100&&!holdHeal;
 // Hold near-full meters and save for an ultimate after each secondary.
 const secondary=!ult&&unit.rage>=40&&unit.rage<75&&!unit.reserve&&!(unit.cooldown>0);
 const action=ult?2:secondary?1:0,skill=(skills[unit.id]||['Удар','Техника','Ульта'])[action];
