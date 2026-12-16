@@ -991,6 +991,7 @@ function gain(u,n){
 function steal(u,v,amount){
  const removed=-gain(v,-amount);gain(u,removed);return removed;
 }
+function rankRate(u,i){return 1+((u.ranks?.[i]||1)-1)*.05}
 function restore(caster,u,n){
  if(u.healLock||u.curHp<=0)return 0;
  n=Math.round(n*(1+(caster.healBonus||0)));
@@ -1062,7 +1063,7 @@ if(typeof started!=='undefined'&&started&&paused){
 window.PainCombat?.cancelFallback();
 window.BattleTempo?.cancel('itachi-impact');
 renderedLayout='';
-allies=s.team.map(id=>{let r=roster.find(x=>x.id===id),b=heroBonuses(id);return {...r,stars:heroData(id).stars,atk:r.atk+b.atk,spd:r.spd+b.speed,bonusCrit:b.crit,bonusCritDamage:b.critDamage,curHp:r.hp+b.hp+s.maxHp*.25,maxHp:r.hp+b.hp+s.maxHp*.25,rage:20,buff:0}});
+allies=s.team.map(id=>{let r=roster.find(x=>x.id===id),b=heroBonuses(id);return {...r,stars:heroData(id).stars,ranks:heroData(id).ranks.slice(),atk:r.atk+b.atk,spd:r.spd+b.speed,bonusCrit:b.crit,bonusCritDamage:b.critDamage,curHp:r.hp+b.hp+s.maxHp*.25,maxHp:r.hp+b.hp+s.maxHp*.25,rage:20,buff:0}});
 foes=enemies.map(e=>({...e,curHp:Math.round(e.hp*(1+s.wave*.08)),maxHp:Math.round(e.hp*(1+s.wave*.08)),rage:20,buff:0}));
 linkTeam(allies);linkTeam(foes);
 for(const u of [...allies,...foes])traits[u.id]?.start?.(u);
@@ -1446,14 +1447,14 @@ else if(secondary){
 }else gain(unit,25);
 if(unit.id==='sakura'&&action===2){
 const hurt=own.filter(x=>x.curHp>0&&!x.kamuiUntilRound).sort((a,b)=>a.curHp/a.maxHp-b.curHp/b.maxHp)[0];
-if(hurt){grant(hurt,'regen',2);healed=restore(unit,hurt,Math.round(hurt.maxHp*.52));playJutsu(unit,own===allies?'allyTeam':'foeTeam',own.indexOf(unit),own===allies?'allyTeam':'foeTeam',own.indexOf(hurt),action,el((own===allies?'allyTeam':'foeTeam')+own.indexOf(hurt)));log('💚 Сакура лечит '+hurt.name+' на '+healed+' HP')}
+if(hurt){grant(hurt,'regen',2);healed=restore(unit,hurt,Math.round(hurt.maxHp*.52*rankRate(unit,2)));playJutsu(unit,own===allies?'allyTeam':'foeTeam',own.indexOf(unit),own===allies?'allyTeam':'foeTeam',own.indexOf(hurt),action,el((own===allies?'allyTeam':'foeTeam')+own.indexOf(hurt)));log('💚 Сакура лечит '+hurt.name+' на '+healed+' HP')}
 }else if(unit.id==='sakura'&&action===1){
 own.filter(x=>x.curHp>0&&!x.kamuiUntilRound).forEach(x=>grant(x,'buff',2));
 playJutsu(unit,own===allies?'allyTeam':'foeTeam',own.indexOf(unit),own===allies?'allyTeam':'foeTeam',own.indexOf(unit),action,el((own===allies?'allyTeam':'foeTeam')+own.indexOf(unit)));
 log('✨ Сакура усиливает всю команду на 2 действия');
 }else if(unit.id==='hinata'&&action===2){
 const hurt=own.filter(x=>x.curHp>0&&!x.kamuiUntilRound).sort((a,b)=>a.curHp/a.maxHp-b.curHp/b.maxHp)[0];
-if(hurt){grant(hurt,'armor',2);healed=restore(unit,hurt,Math.round(hurt.maxHp*.27));playJutsu(unit,own===allies?'allyTeam':'foeTeam',own.indexOf(unit),own===allies?'allyTeam':'foeTeam',own.indexOf(hurt),action,el((own===allies?'allyTeam':'foeTeam')+own.indexOf(hurt)))}log('🛡️ Хината защищает и восстанавливает союзника');
+if(hurt){grant(hurt,'armor',2);healed=restore(unit,hurt,Math.round(hurt.maxHp*.27*rankRate(unit,2)));playJutsu(unit,own===allies?'allyTeam':'foeTeam',own.indexOf(unit),own===allies?'allyTeam':'foeTeam',own.indexOf(hurt),action,el((own===allies?'allyTeam':'foeTeam')+own.indexOf(hurt)))}log('🛡️ Хината защищает и восстанавливает союзника');
 }else{
 const chance=Math.min(80,Math.max(0,(own===allies?s.critChance:5)+(unit.bonusCrit||0)+(unit.focus?15:0)));
 crit=Math.random()*100<chance;
@@ -1463,7 +1464,7 @@ const power=(traits[unit.id]?.power?.(unit,target)??1)*(unit.illusion?.75:1);
 unit.illusion=0;
 const multiplier=action===2?3.1:action===1?1.55:1;
 const base=unit.atk+(own===allies?s.damage*.25:0);
-dmg=Math.max(1,Math.round(base*power*(action===1&&unit.stars>=4||action===2&&unit.stars>=5?1.2:1)*(unit.weak?.8:1)*multiplier*(unit.buff>0?1.25:1)*(crit?criticalMultiplier:1)));
+dmg=Math.max(1,Math.round(base*power*rankRate(unit,action)*(action===1&&unit.stars>=4||action===2&&unit.stars>=5?1.2:1)*(unit.weak?.8:1)*multiplier*(unit.buff>0?1.25:1)*(crit?criticalMultiplier:1)));
 if(unit.id==='naruto'){
  const side=own===allies?'allyTeam':'foeTeam';let fraction=0,applied=0;
  const impact=(part=1)=>{if(unit.curHp<=0||unit.kamuiUntilRound||(own!==allies&&own!==foes)||!own.includes(unit)||!opponents.includes(target)||target.kamuiUntilRound)return;
@@ -1676,7 +1677,7 @@ step();
 function winWave(){
 for(const id of s.team)heroData(id).fragments+=2;
 if(s.wave%5===0)s.awakening+=2;
-s.coins+=15+s.wave*5;s.level++;s.wave++;save();initTeams();log('🏆 Команда победила! Волна '+s.wave+' · монеты получены');render();
+s.scrolls+=2;s.coins+=15+s.wave*5;s.level++;s.wave++;save();initTeams();log('🏆 Команда победила! Волна '+s.wave+' · монеты получены');render();
 }
 const gearCatalog=[
 {slot:'weapon',label:'Оружие',icon:'⚔️',bonus:'atk',value:8,cost:60},
@@ -1693,6 +1694,15 @@ s.inventory=Array.isArray(s.inventory)?s.inventory:[];
 s.nextItemId=Number(s.nextItemId)||1;
 const qualities=[{name:'Белый',color:'#e8edf5'},{name:'Зелёный',color:'#4ee784'},{name:'Синий',color:'#479cff'},{name:'Фиолетовый',color:'#bc75ff'},{name:'Жёлтый',color:'#ffd34e'},{name:'Красный',color:'#ff4b58'}];
 let selectedProfile='naruto';
+function trainSkill(i){
+ const p=heroData(selectedProfile),level=p.ranks[i];
+ if(!level||level>=10||s.scrolls<level)return false;
+ s.scrolls-=level;p.ranks[i]++;save();initTeams();renderProfile();return true;
+}
+function skillBook(id){
+ const p=heroData(id);
+ return '<details><summary>Свитки · '+s.scrolls+' / Навыки</summary>'+p.ranks.map((r,i)=>'<p>'+skills[id][i]+' · '+r+'/10</p><button onclick="trainSkill('+i+')" '+(r>=10||s.scrolls<r?'disabled':'')+'>'+(r>=10?'Максимум':'Повысить за '+r)+'</button>').join('')+'</details>';
+}
 function starCost(p){return p.stars*10}
 function rise(id){
  const p=heroData(id);
@@ -1706,7 +1716,7 @@ function advancement(id){
  '★'.repeat(p.stars)+'☆'.repeat(7-p.stars)+'</div><p>★3 +5 чакры при срабатывании раз в раунд · ★4/5 +20% урона навыков · ★6 защита ниже 30% HP · ★7 +15% атаки и скорости</p><p>Фрагменты '+p.fragments+' · Пробуждение '+s.awakening+'</p>'+
  (next<=7?'<p>Атака и HP +'+((p.stars-1)*8)+'% → +'+(p.stars*8)+'% · '+['','','Рост','Усиление пассивки','Второй навык','Ультимейт','Второе дыхание','Пробуждение'][next]+'</p><button onclick="rise(selectedProfile)" '+(p.fragments<starCost(p)||next===7&&s.awakening<10?'disabled':'')+'>Повысить ★ за '+starCost(p)+' фр.'+(next===7?' + 10 камней':'')+'</button>':'Пробуждение активно')+'</section>';
 }
-function heroData(id){if(!s.heroProgress[id])s.heroProgress[id]={level:1,gear:{}};const p=s.heroProgress[id];p.gear=p.gear||{};p.stars=Number.isInteger(p.stars)&&p.stars>0&&p.stars<=7?p.stars:1;p.fragments=Number.isSafeInteger(p.fragments)?p.fragments:0;return p}
+function heroData(id){if(!s.heroProgress[id])s.heroProgress[id]={level:1,gear:{}};const p=s.heroProgress[id];p.gear=p.gear||{};if(!Array.isArray(p.ranks)||p.ranks.length!==3||!p.ranks.every(n=>Number.isInteger(n)&&n>=1&&n<=10))p.ranks=[1,1,1];p.stars=Number.isInteger(p.stars)&&p.stars>0&&p.stars<=7?p.stars:1;p.fragments=Number.isSafeInteger(p.fragments)?p.fragments:0;return p}
 function itemById(id){return s.inventory.find(x=>x.id===Number(id))}
 function newItem(slot,quality=0){let item={id:s.nextItemId++,slot:slot,quality:quality};s.inventory.push(item);return item}
 function migrateOldGear(){
@@ -1942,7 +1952,7 @@ function renderProfile(){
   '<span>⚡ Скорость: '+(c.spd+(isEnemy?0:b.speed+Math.max(0,s.speed-10)))+'</span>'+
   (isEnemy?'':'<span>🎯 Крит: '+Math.min(80,s.critChance+b.crit)+'%</span>'+
   '<span>💥 Крит. урон: '+(s.critDamage+b.critDamage)+'%</span><span>🪙 Монеты: '+s.coins+'</span>')+'</div>';
- el('profileContent').innerHTML=stage+stats+advancement(c.id)+'<p>'+elementsOf(c)+' · первая стихия определяет защиту</p>'+bondPanel(c.id)+(traits[c.id]?'<p class="profile-hint">✦ '+traits[c.id].text+'</p>':'')+(isEnemy?
+ el('profileContent').innerHTML=stage+stats+advancement(c.id)+skillBook(c.id)+'<p>'+elementsOf(c)+' · первая стихия определяет защиту</p>'+bondPanel(c.id)+(traits[c.id]?'<p class="profile-hint">✦ '+traits[c.id].text+'</p>':'')+(isEnemy?
   '<div class="profile-hint">Это противник. Его экипировка пока недоступна.</div>':
   '<div class="profile-actions"><button onclick="levelHero()">⬆️ Повысить уровень<br>'+levelCost(p)+' 🪙</button><button onclick="unequipAll()">📤 Снять всё в сумку</button></div>'+
   '<div class="profile-hint" id="profileHint">Нажми слот рядом с героем, чтобы выбрать предмет из сумки. Улучшения сохраняются.</div>');
