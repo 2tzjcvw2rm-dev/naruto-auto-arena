@@ -51,10 +51,15 @@ B.cancel('action');
 advance(3000);assert.equal(executed,2,'Cancelled actions never fire');
 B.setSpeed(1);assert.equal(B.speed,1,'1x button restores default speed');
 assert.equal(stored.get('naruto-auto-arena-tempo-v1'),'1');
+B.setSpeed(5);
+B.after('action',500,()=>executed++);
+advance(99);assert.equal(executed,2);
+advance(2);assert.equal(executed,3);
 for(const p of ['index.html','test-3d/index.html']){
   const html=fs.readFileSync(path.join(root,p),'utf8');
-  for(const n of [1,2,3])assert(html.includes('data-battle-speed="'+n+'"'),p+' is missing '+n+'x control');
-  assert(html.includes("BattleTempo.after('action',2450"),p+' must speed up actions');
+  for(const n of p==='index.html'?[1,2,3,5]:[1,2,3])assert(html.includes('data-battle-speed="'+n+'"'),p+' is missing '+n+'x control');
+  const delay=p==='index.html'?'s.skipScenes?500:(duration||2450)':'2450';
+  assert(html.includes("BattleTempo.after('action',"+delay),p+' must speed up actions');
   assert(html.includes("BattleTempo.after('round',2200"),p+' must speed up rounds');
   assert(html.includes('battle-backdrop.js?v=20261105-calm1'),p+' needs stable scenery');
 }
