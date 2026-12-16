@@ -864,6 +864,12 @@ ensureFormation();save();initTeams();renderTeamCards();
 }
 ensureFormation();
 let allies=[],foes=[];
+const cycle=['Огонь','Ветер','Молния','Земля','Вода'];
+function elementRate(a,b){
+ if(!cycle.includes(a)||!cycle.includes(b))return 1;
+ const delta=(cycle.indexOf(b)-cycle.indexOf(a)+5)%5;
+ return delta===1?1.2:delta===4?.85:1;
+}
 const statuses={
  stun:['💫','Оглушение — пропуск хода'],sealTurns:['封','Печать — пропуск действия'],burn:['🔥','Горение −4% HP'],poison:['☠','Яд −3% HP'],bleed:['🩸','Кровотечение −5% HP'],
  slow:['🐌','Скорость −25%'],exposed:['💔','Получаемый урон +20%'],weak:['↓','Атака −20%'],healLock:['✚','Лечение запрещено'],chakraLock:['⊘','Чакра не восстанавливается'],taunt:['🎯','Атаки направлены на провокатора'],illusion:['◉','Следующая атака −25%'],root:['⛓','Доступна только обычная атака'],
