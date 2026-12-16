@@ -1986,8 +1986,9 @@ return '<div class="bag-item quality-'+item.quality+'"><b>'+g.icon+'</b><div>'+g
 '<div class="bag-section"><h3>🛒 Магазин</h3><div class="bag-grid">'+gearCatalog.map(g=>'<button class="bag-item" onclick="bagBuy(\''+g.slot+'\')"><b>'+g.icon+'</b><div>'+g.label+'</div><small>Белый · '+g.cost+' 🪙</small></button>').join('')+'</div></div><p id="bagHint" style="color:#ffcf77;font-size:13px">Предметы остаются в сумке после снятия.</p>';
 }
 function bagBuy(slot){const g=gearCatalog.find(x=>x.slot===slot);if(s.coins<g.cost){el('bagHint').textContent='Не хватает монет!';return}s.coins-=g.cost;newItem(slot);save();render();renderBag()}
+const heroLevelCap=100;
 function levelCost(p){return 30+p.level*20}
-function levelHero(){let p=heroData(selectedProfile),cost=levelCost(p);if(s.coins<cost){showGearHint('Не хватает монет! Нужно '+cost);return}s.coins-=cost;p.level++;save();initTeams();render();renderProfile()}
+function levelHero(){let p=heroData(selectedProfile),cost=levelCost(p);if(p.level>=heroLevelCap){showGearHint('Максимальный уровень');return}if(s.coins<cost){showGearHint('Не хватает монет! Нужно '+cost);return}s.coins-=cost;p.level++;save();initTeams();render();renderProfile()}
 function buyGear(slot){const g=gearCatalog.find(x=>x.slot===slot);if(!g)return;if(s.coins<g.cost){showGearHint('Не хватает монет! Нужно '+g.cost);return}s.coins-=g.cost;newItem(slot);save();render();renderProfile()}
 function equipItem(id){
 const item=itemById(id);if(!item)return;
