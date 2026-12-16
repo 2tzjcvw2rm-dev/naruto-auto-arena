@@ -750,9 +750,48 @@ function closeModelPreview(){el('modelModal').classList.remove('open');el('model
 
 const testBuild=location.pathname.includes('/test-3d/')||location.hostname==='terminal.local';
 const saveKey=testBuild?'narutoSave-3d-test':'narutoSave';
-let s;
-try{s=JSON.parse(localStorage.getItem(saveKey)||(testBuild&&localStorage.getItem('narutoSave'))||'null')}catch(e){}
-s=Object.assign({coins:0,level:1,wave:1,damage:12,speed:10,maxHp:100,critChance:5,critDamage:150},s||{});
+let s,saveLocked=false;
+const validSlot=k=>['weapon','head','body','feet','ring','scroll'].includes(k);
+function readProgress(raw){
+ const data=JSON.parse(raw,(k,v)=>{
+  if(['__proto__','prototype','constructor'].includes(k))throw Error('Недопустимое поле');
+  return v;
+ });
+ const record=x=>x&&typeof x==='object'&&!Array.isArray(x);
+ const number=x=>Number.isSafeInteger(x)&&x>=0;
+ if(!record(data)||![undefined,1,2].includes(data.arenaVersion))throw Error('Неизвестная версия');
+ for(const k of ['coins','level','wave','damage','speed','maxHp','critChance','critDamage']){
+  if(k in data&&!number(data[k]))throw Error('Ошибка параметра '+k);
+ }
+ if(!('wave' in data||'level' in data))throw Error('Нет прогресса');
+ if(data.team!==undefined&&(!Array.isArray(data.team)||data.team.some(id=>typeof id!=='string')))throw Error('Ошибка команды');
+ const seen=new Set();
+ if(data.inventory!==undefined&&!Array.isArray(data.inventory))throw Error('Ошибка инвентаря');
+ for(const item of data.inventory||[]){
+  if(!record(item)||!number(item.id)||!item.id||seen.has(item.id)||!validSlot(item.slot)||!number(item.quality)||item.quality>5)throw Error('Ошибка предмета');
+  seen.add(item.id);
+ }
+ if(data.heroProgress!==undefined&&!record(data.heroProgress))throw Error('Ошибка профилей');
+ for(const p of Object.values(data.heroProgress||{})){
+  if(!record(p)||!number(p.level??1)||!record(p.gear??{}))throw Error('Ошибка героя');
+  p.level??=1;
+  for(const [name,v] of Object.entries(p.gear||{}))if(!validSlot(name)||!(typeof v==='boolean'||number(v)))throw Error('Ошибка слота');
+ }
+ data.nextItemId=(data.inventory||[]).reduce((n,i)=>Math.max(n,i.id+1),number(data.nextItemId)&&data.nextItemId||1);
+ data.arenaVersion=2;
+ return data;
+}
+try{
+ const raw=localStorage.getItem(saveKey)||(testBuild&&localStorage.getItem('narutoSave'));
+ if(raw){
+  s=readProgress(raw);
+  if(JSON.parse(raw).arenaVersion!==2)localStorage.setItem(saveKey+'.beforeV2',raw);
+ }
+}catch(e){
+ saveLocked=true;
+ document.addEventListener('DOMContentLoaded',()=>alert('Сохранение защищено от перезаписи. '+e.message));
+}
+s=Object.assign({arenaVersion:2,coins:0,level:1,wave:1,damage:12,speed:10,maxHp:100,critChance:5,critDamage:150},s||{});
 s.critChance=Number(s.critChance)||5;s.critDamage=Number(s.critDamage)||150;
 const fullRoster=[
 {id:'naruto',name:'Наруто',role:'Атака',color:'#f19b2c',hair:'#f8d13d',skin:'#f4bd8c',hp:125,atk:16,spd:12},
@@ -1648,7 +1687,7 @@ s.coins-=cost;item.quality++;save();initTeams();render();renderProfile();
 }
 let hp=s.maxHp,enemyHp=100+s.wave*25,maxEnemy=enemyHp,turn=0;
 let started=false,paused=false,timer=null;
-function save(){try{localStorage.setItem(saveKey,JSON.stringify(s))}catch(e){console.warn('Save unavailable',e)}}
+function save(){if(saveLocked)return;try{localStorage.setItem(saveKey,JSON.stringify(s))}catch(e){console.warn('Save unavailable',e)}}
 function render(){
 el('coins').textContent=s.coins;el('level').textContent=s.level;el('wave').textContent=s.wave;el('speed').textContent=s.speed;
 el('hpbar').style.width=Math.max(0,hp/s.maxHp*100)+'%';el('enemybar').style.width=Math.max(0,enemyHp/maxEnemy*100)+'%';
