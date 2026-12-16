@@ -1064,9 +1064,9 @@ if(typeof started!=='undefined'&&started&&paused){
 window.PainCombat?.cancelFallback();
 window.BattleTempo?.cancel('itachi-impact');
 renderedLayout='';
-allies=s.team.map(id=>{let r=roster.find(x=>x.id===id),b=heroBonuses(id);return {...r,stars:heroData(id).stars,ranks:heroData(id).ranks.slice(),atk:r.atk+b.atk,spd:r.spd+b.speed,bonusCrit:b.crit,bonusCritDamage:b.critDamage,curHp:r.hp+b.hp+s.maxHp*.25,maxHp:r.hp+b.hp+s.maxHp*.25,rage:20,buff:0}});
+allies=s.team.map(id=>{let r=roster.find(x=>x.id===id),b=heroBonuses(id);return {...r,sets:setCounts(id),stars:heroData(id).stars,ranks:heroData(id).ranks.slice(),atk:r.atk+b.atk,spd:r.spd+b.speed,bonusCrit:b.crit,bonusCritDamage:b.critDamage,curHp:r.hp+b.hp+s.maxHp*.25,maxHp:r.hp+b.hp+s.maxHp*.25,rage:20,buff:0}});
 foes=enemies.map(e=>({...e,curHp:Math.round(e.hp*(1+s.wave*.08)),maxHp:Math.round(e.hp*(1+s.wave*.08)),rage:20,buff:0}));
-linkTeam(allies);linkTeam(foes);
+linkTeam(allies);linkTeam(foes);allies.forEach(equipSets);
 for(const u of [...allies,...foes])traits[u.id]?.start?.(u);
 renderTeams();
 }
@@ -1719,7 +1719,19 @@ function advancement(id){
 }
 function heroData(id){if(!s.heroProgress[id])s.heroProgress[id]={level:1,gear:{}};const p=s.heroProgress[id];p.gear=p.gear||{};if(!Array.isArray(p.ranks)||p.ranks.length!==3||!p.ranks.every(n=>Number.isInteger(n)&&n>=1&&n<=10))p.ranks=[1,1,1];p.stars=Number.isInteger(p.stars)&&p.stars>0&&p.stars<=7?p.stars:1;p.fragments=Number.isSafeInteger(p.fragments)?p.fragments:0;return p}
 function itemById(id){return s.inventory.find(x=>x.id===Number(id))}
-function newItem(slot,quality=0){let item={id:s.nextItemId++,slot:slot,quality:quality};s.inventory.push(item);return item}
+const gearSets=['Берсерк','Защитник','Убийца','Мудрец','Целитель','Тень'];
+function setCounts(id){
+ const counts=gearSets.map(()=>0);
+ for(const itemId of Object.values(heroData(id).gear)){
+  const i=itemById(itemId);if(i)counts[setIndex(i)]++;
+ }
+ return counts;
+}
+function setIndex(i){return Number.isInteger(i.set)&&gearSets[i.set]?i.set:i.id%6}
+function equipSets(u){
+ const c=u.sets||[];
+}
+function newItem(slot,quality=0){let item={id:s.nextItemId++,slot:slot,quality:quality,set:Math.floor(Math.random()*6)};s.inventory.push(item);return item}
 function migrateOldGear(){
 for(const [id,p] of Object.entries(s.heroProgress)){
 p.gear=p.gear||{};
@@ -1980,7 +1992,7 @@ const available=s.inventory.filter(i=>!gearOwner(i.id));
 el('bagContent').innerHTML='<p style="color:#e8d7b7">🪙 Монеты: '+s.coins+' · Свободно: '+available.length+' · Всего: '+s.inventory.length+'</p>'+
 '<div class="bag-grid">'+(s.inventory.map(item=>{
 const g=gearCatalog.find(x=>x.slot===item.slot),owner=gearOwner(item.id);
-return '<div class="bag-item quality-'+item.quality+'"><b>'+g.icon+'</b><div>'+g.label+' · '+qualities[item.quality].name+'</div><small>'+(owner?'Надето: '+(roster.find(x=>x.id===owner)?.name||owner):'В сумке')+'</small><div class="bag-actions"><button onclick="bagAction('+item.id+',document.getElementById(\'bagHero\').value)">'+(owner?'Снять / надеть':'Надеть')+'</button><button '+(item.quality===5?'disabled':'')+' onclick="bagUpgrade('+item.id+')">'+(item.quality===5?'MAX':'⬆️ '+upgradeCost(item)+' 🪙')+'</button></div></div>'
+return '<div class="bag-item quality-'+item.quality+'"><b>'+g.icon+'</b><div>'+g.label+' · '+gearSets[setIndex(item)]+' · '+qualities[item.quality].name+'</div><small>'+(owner?'Надето: '+(roster.find(x=>x.id===owner)?.name||owner):'В сумке')+'</small><div class="bag-actions"><button onclick="bagAction('+item.id+',document.getElementById(\'bagHero\').value)">'+(owner?'Снять / надеть':'Надеть')+'</button><button '+(item.quality===5?'disabled':'')+' onclick="bagUpgrade('+item.id+')">'+(item.quality===5?'MAX':'⬆️ '+upgradeCost(item)+' 🪙')+'</button></div></div>'
 }).join('')||'<p>Сумка пуста. Купи предмет ниже.</p>')+'</div>'+
 '<p style="margin:12px 0 5px;color:#f5dba5">На какого ниндзя надевать:</p><select id="bagHero" style="width:100%;padding:11px;border-radius:8px;background:#34445a;color:white">'+roster.map(x=>'<option value="'+x.id+'">'+x.name+'</option>').join('')+'</select>'+
 '<div class="bag-section"><h3>🛒 Магазин</h3><div class="bag-grid">'+gearCatalog.map(g=>'<button class="bag-item" onclick="bagBuy(\''+g.slot+'\')"><b>'+g.icon+'</b><div>'+g.label+'</div><small>Белый · '+g.cost+' 🪙</small></button>').join('')+'</div></div><p id="bagHint" style="color:#ffcf77;font-size:13px">Предметы остаются в сумке после снятия.</p>';
