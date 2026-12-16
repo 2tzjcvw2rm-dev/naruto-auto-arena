@@ -15,19 +15,21 @@ const server=http.createServer((req,res)=>{
   async function shot(name){await page.screenshot({path:'artifacts/v4/'+name+'.png'});}
   async function visible(selector){await page.locator(selector).waitFor({state:'visible',timeout:10000});}
   async function fit(selector){await visible(selector);const r=await page.locator(selector).boundingBox(),v=page.viewportSize();assert(r&&r.x>=-2&&r.y>=-2&&r.x+r.width<=v.width+2&&r.y+r.height<=v.height+2,selector+' outside viewport '+JSON.stringify(r));}
+  async function full(selector){await fit(selector);const r=await page.locator(selector).boundingBox(),v=page.viewportSize();assert(r.width>=v.width-2&&r.height>=v.height-2,selector+' does not fill viewport '+JSON.stringify(r));}
   async function act(code){await page.evaluate(code);await page.waitForTimeout(100);}
   await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'load',timeout:60000});
-  await visible('#v4VillageScene svg');assert.equal(await page.locator('#v4VillageScene [data-route]').count(),13);await shot('01-village');
+  await visible('#v4VillageScene svg');await full('.arena');await full('#startOverlay');assert.equal(await page.locator('#v4VillageScene [data-route]').count(),13);await shot('01-village');
   await page.locator('#v4VillageScene [data-route="academy"]').click();await fit('#collectionScreen');assert(await page.locator('#v4RosterGrid .v4-hero-card').count()>0);await shot('02-collection');
-  await page.locator('#v4RosterGrid .v4-hero-card').first().click();await fit('#profileModal');await visible('#hero3d');await page.waitForTimeout(1500);await shot('03-profile');
+  await page.locator('#v4RosterGrid .v4-hero-card').first().click();await fit('#profileModal');await visible('#hero3d');await page.waitForFunction(()=>document.querySelector('#hero3d')?.dataset.modelSource==='local-glb',null,{timeout:30000});assert.equal(await page.locator('#hero3d').getAttribute('data-susanoo'),null,'Madara should show his character by default');await shot('03-profile');
   await page.locator('[data-v4-tab="gear"]').click();assert.equal(await page.locator('.v4-gear-node').count(),6);await shot('04-equipment');
   await act(()=>closeProfile());await act(()=>closeCollection());await act(()=>openTeam());await fit('#teamModal');assert.equal(await page.locator('.v4-slot-target').count(),5);await page.waitForTimeout(1500);await shot('05-formation');await act(()=>closeTeam());
   await act(()=>{openSummonV4()});await fit('#summonScreen');assert.equal(await page.locator('.v4-summon-tabs button').count(),3);await shot('06-recruit');await act(()=>closeSummonV4());
   await act(()=>openCampaignV4());await fit('#campaignScreen');assert.equal(await page.locator('.v4-stage-node').count(),10);await shot('07-campaign');await act(()=>openCampaignBookV4());await fit('#v4CampBook');await shot('08-book');await act(()=>returnCampaignVillageV4());
-  await act(()=>openBag());await fit('#bagModal');await shot('09-inventory');await act(()=>chooseBagTabV4('shop'));assert.equal(await page.locator('.v4-item-card').count(),6);await shot('10-shop');await act(()=>closeBag());
+  await act(()=>{s.coins=500;openBag();bagBuy('weapon')});await fit('#bagModal');assert(await page.locator('.v4-item-card').count()>0);await shot('09-inventory');await act(()=>chooseBagTabV4('shop'));assert.equal(await page.locator('.v4-item-card').count(),6);await shot('10-shop');await act(()=>closeBag());
+  await act(()=>{s.crystals=1000;openSummonV4();chooseSummonBannerV4('elite');startSummonV4(10);finishSummonAnimationV4()});await visible('#v4SummonReveal');assert.equal(await page.locator('.v4-result-card').count(),10);assert.equal(await page.evaluate(()=>s.crystals),0);await shot('13-recruit-result');await act(()=>closeSummonV4());
   await act(()=>modePage('install'));await visible('#modes');assert.match(await page.locator('#modeBody').innerText(),/На экран Домой/);await act(()=>el('modes').close());
   await page.setViewportSize({width:402,height:874});await visible('#startOverlay .v4-rotate');await shot('11-portrait');
-  await page.setViewportSize({width:874,height:402});await page.locator('#startButton').click();await visible('#v4BattleHud');await page.waitForTimeout(1500);await shot('12-battle');
+  await page.setViewportSize({width:874,height:402});await page.locator('#startButton').click();await visible('#v4BattleHud');await full('.arena');await full('#v4BattleHud');await page.waitForTimeout(1500);await shot('12-battle');
   const old=await page.evaluate(()=>BattleTempo.speed);await page.locator('#v4Speed').click();assert.notEqual(await page.evaluate(()=>BattleTempo.speed),old);await page.locator('#v4Pause').click();assert.equal(await page.evaluate(()=>paused),true);await page.locator('#v4BattleHud button').first().click();await visible('#startOverlay');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'horizontal page overflow');
   assert.deepEqual(errors,[],'browser runtime errors');
