@@ -1061,7 +1061,7 @@ function periodic(u){
  if(u.regen&&u.curHp>0)restore(u,u,Math.ceil(u.maxHp*.05));
 }
 function startTraits(){
- for(const u of [...allies,...foes])if(u.curHp>0&&!u.kamuiUntilRound){periodic(u);if(u.curHp>0)traits[u.id]?.round?.(u)}
+ for(const u of [...allies,...foes])if(u.curHp>0&&!u.kamuiUntilRound){periodic(u);if(u.meditate&&u.curHp>0)gain(u,10);if(u.curHp>0)traits[u.id]?.round?.(u)}
 }
 function initTeams(){
 if(typeof started!=='undefined'&&started&&paused){
@@ -1736,6 +1736,7 @@ function setCounts(id){
 function setIndex(i){return Number.isInteger(i.set)&&gearSets[i.set]?i.set:i.id%6}
 function equipSets(u){
  const c=u.sets||[];
+ if(c[3]>=2)u.chargeBonus=(u.chargeBonus||0)+.1;if(c[3]>=4)u.meditate=true;
  if(c[2]>=2)u.bonusCrit=(u.bonusCrit||0)+8;if(c[2]>=4)u.followUp=true;
  if(c[1]>=2)u.curHp=u.maxHp=Math.round(u.maxHp*1.15);if(c[1]>=4)u.shield=Math.round(u.maxHp*.2);
  if(c[0]>=2)u.atk*=1.1;if(c[0]>=4)u.fury=true;
