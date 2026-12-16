@@ -438,7 +438,7 @@ button:active{transform:translateY(2px)}
 <h1>🍥 Naruto Auto Arena</h1>
 <div>Командные сражения • Техники ниндзя</div>
 </header>
-<dialog id="modes"><button style="float:right" onclick="this.closest('dialog').close()">Закрыть</button><h2>Арена · 2.0</h2><div id="modeBody"></div></dialog><nav class="main-nav"><button onclick="modePage()">Режимы</button><button onclick="exportProgress()">Экспорт</button><button onclick="el('loadProgress').click()">Импорт</button><input hidden id="loadProgress" type="file" accept=".json,application/json" onchange="importProgress(this)"><button id="bagBtn" onclick="openBag()">🎒 Сумка <small>Предметы и ресурсы</small></button></nav><div class="arena">
+<style>.goal{padding:12px 0;border-bottom:1px solid #ffffff24}.goal b{color:#ffd180}#modes button:disabled{opacity:.52}</style><dialog id="modes"><button style="float:right" onclick="this.closest('dialog').close()">Закрыть</button><h2>Арена · 2.0</h2><div id="modeBody"></div></dialog><nav class="main-nav"><button onclick="modePage()">Режимы</button><button onclick="exportProgress()">Экспорт</button><button onclick="el('loadProgress').click()">Импорт</button><input hidden id="loadProgress" type="file" accept=".json,application/json" onchange="importProgress(this)"><button id="bagBtn" onclick="openBag()">🎒 Сумка <small>Предметы и ресурсы</small></button></nav><div class="arena">
 <div id="battle3d" aria-hidden="true"></div><div class="sun"></div>
 <div class="mountain"></div><div class="clouds" style="position:absolute;inset:12% 0 auto;height:35px;opacity:.55;pointer-events:none;background:radial-gradient(ellipse at 20% 50%,white 0 12%,transparent 13%),radial-gradient(ellipse at 55% 40%,white 0 9%,transparent 10%),radial-gradient(ellipse at 80% 50%,white 0 11%,transparent 12%)"></div><div class="hokage">顔 顔 顔</div><div class="village"><div class="house"></div><div class="house"></div><div class="house"></div><div class="house"></div></div><div class="ground"></div>
 <div id="clones" class="clones"><svg viewBox="0 0 150 210" xmlns="http://www.w3.org/2000/svg"><path d="M24 208L22 128Q29 109 52 103H99Q125 109 130 130L128 208" fill="#f18c28" stroke="#303443" stroke-width="6"/><path d="M52 134L75 164L99 134" fill="#232b39" stroke="#e0b58b" stroke-width="5"/><path d="M54 172L54 208M97 172L97 208" stroke="#313544" stroke-width="9"/><path d="M46 110L36 142L58 152M105 110L116 142L95 152" fill="#f18c28" stroke="#333b48" stroke-width="5"/><path d="M45 68Q39 36 75 29Q110 36 105 72L101 100Q75 125 49 101Z" fill="#f7c18a" stroke="#54382d" stroke-width="3"/><path d="M40 58L31 38L46 40L43 18L61 29L73 6L82 26L105 13L103 35L120 31L109 57Z" fill="#f7cb31" stroke="#ae7b2d" stroke-width="3"/><path d="M43 59Q75 49 107 59L106 75Q75 68 44 75Z" fill="#28384c"/><rect x="60" y="57" width="32" height="14" rx="4" fill="#c7cdd0"/><path d="M69 65q8 -10 17 0q-9 8 -17 0" fill="none" stroke="#536371" stroke-width="2"/><path d="M51 82l15 1m18 0l15 -1" stroke="#29303a" stroke-width="5"/><path d="M55 86l8 1m26 0l8 -1" stroke="#f7f8ff" stroke-width="4"/><path d="M48 94l-15 -3m15 9l-15 1m68 -7l15 -3m-15 9l15 1" stroke="#a66c52" stroke-width="2.5"/><path d="M66 105Q75 111 85 105" fill="none" stroke="#9d5c48" stroke-width="2"/></svg><svg viewBox="0 0 150 210" xmlns="http://www.w3.org/2000/svg"><path d="M24 208L22 128Q29 109 52 103H99Q125 109 130 130L128 208" fill="#f18c28" stroke="#303443" stroke-width="6"/><path d="M52 134L75 164L99 134" fill="#232b39" stroke="#e0b58b" stroke-width="5"/><path d="M54 172L54 208M97 172L97 208" stroke="#313544" stroke-width="9"/><path d="M46 110L36 142L58 152M105 110L116 142L95 152" fill="#f18c28" stroke="#333b48" stroke-width="5"/><path d="M45 68Q39 36 75 29Q110 36 105 72L101 100Q75 125 49 101Z" fill="#f7c18a" stroke="#54382d" stroke-width="3"/><path d="M40 58L31 38L46 40L43 18L61 29L73 6L82 26L105 13L103 35L120 31L109 57Z" fill="#f7cb31" stroke="#ae7b2d" stroke-width="3"/><path d="M43 59Q75 49 107 59L106 75Q75 68 44 75Z" fill="#28384c"/><rect x="60" y="57" width="32" height="14" rx="4" fill="#c7cdd0"/><path d="M69 65q8 -10 17 0q-9 8 -17 0" fill="none" stroke="#536371" stroke-width="2"/><path d="M51 82l15 1m18 0l15 -1" stroke="#29303a" stroke-width="5"/><path d="M55 86l8 1m26 0l8 -1" stroke="#f7f8ff" stroke-width="4"/><path d="M48 94l-15 -3m15 9l-15 1m68 -7l15 -3m-15 9l15 1" stroke="#a66c52" stroke-width="2.5"/><path d="M66 105Q75 111 85 105" fill="none" stroke="#9d5c48" stroke-width="2"/></svg></div><div id="hero" class="fighter"><svg viewBox="0 0 150 210" xmlns="http://www.w3.org/2000/svg"><path d="M24 208L22 128Q29 109 52 103H99Q125 109 130 130L128 208" fill="#f18c28" stroke="#303443" stroke-width="6"/><path d="M52 134L75 164L99 134" fill="#232b39" stroke="#e0b58b" stroke-width="5"/><path d="M54 172L54 208M97 172L97 208" stroke="#313544" stroke-width="9"/><path d="M46 110L36 142L58 152M105 110L116 142L95 152" fill="#f18c28" stroke="#333b48" stroke-width="5"/><path d="M45 68Q39 36 75 29Q110 36 105 72L101 100Q75 125 49 101Z" fill="#f7c18a" stroke="#54382d" stroke-width="3"/><path d="M40 58L31 38L46 40L43 18L61 29L73 6L82 26L105 13L103 35L120 31L109 57Z" fill="#f7cb31" stroke="#ae7b2d" stroke-width="3"/><path d="M43 59Q75 49 107 59L106 75Q75 68 44 75Z" fill="#28384c"/><rect x="60" y="57" width="32" height="14" rx="4" fill="#c7cdd0"/><path d="M69 65q8 -10 17 0q-9 8 -17 0" fill="none" stroke="#536371" stroke-width="2"/><path d="M51 82l15 1m18 0l15 -1" stroke="#29303a" stroke-width="5"/><path d="M55 86l8 1m26 0l8 -1" stroke="#f7f8ff" stroke-width="4"/><path d="M48 94l-15 -3m15 9l-15 1m68 -7l15 -3m-15 9l15 1" stroke="#a66c52" stroke-width="2.5"/><path d="M66 105Q75 111 85 105" fill="none" stroke="#9d5c48" stroke-width="2"/></svg></div>
@@ -1144,7 +1144,48 @@ function runLab(){
  enterMode('lab',1);
 }
 let match={key:'wave',n:0};
+function dayNumber(d=new Date()){
+ return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000)
+}
+function journal(day=dayNumber()){
+ const j=s.journal??={};
+ for(const [key,period] of Object.entries({daily:day,weekly:Math.floor((day+3)/7),life:0})){
+  if(!j[key]||j[key].period<period)j[key]={period,battles:0,wins:0,modes:0,taken:[]};
+ }
+ return j
+}
+function trackBattle(won){
+ if(match.key==='lab')return;
+ const j=journal();
+ for(const p of [j.daily,j.weekly,j.life]){
+  p.battles++;if(won){p.wins++;if(match.key!=='wave')p.modes++}
+ }
+}
+const rewardNames={coins:'монет',xp:'опыта',stones:'камней',crystals:'кристаллов',scrolls:'свитков',awakening:'пробуждения'};
+function prizeText(prize){return Object.entries(prize).map(([k,n])=>n+' '+rewardNames[k]).join(' · ')}
+function givePrize(prize){for(const [k,n] of Object.entries(prize))s[k]+=n}
+function goals(){
+ const {daily,weekly,life}=journal(),rows=[];
+ function add(period,id,title,value,target,prize){
+  rows.push({period,id,title,value,target,prize,done:period.taken.includes(id),ready:value>=target&&!period.taken.includes(id)})
+ }
+ for(const [period,label,n] of [[daily,'Сегодня',1],[weekly,'Неделя',5],[life,'Достижения',20]]){
+  add(period,'fight',label+' · Провести бои',period.battles,3*n,{coins:80*n});
+  add(period,'win',label+' · Победить',period.wins,2*n,{crystals:5*n});
+  add(period,'mode',label+' · Победы вне волн',period.modes,n,{scrolls:3*n});
+ }
+ return rows
+}
+function takeGoal(i){
+ const row=goals()[i];if(saveLocked||!row?.ready)return false;
+ row.period.taken.push(row.id);givePrize(row.prize);save();render();modePage('goals');return true
+}
+function goalMenu(){
+ return '<p>Сброс в полночь по местному времени. Новая неделя с понедельника. Полигон не учитывается.</p>'+goals().map((r,i)=>
+ '<div class="goal"><b>'+r.title+'</b><br>'+Math.min(r.value,r.target)+' / '+r.target+' · '+prizeText(r.prize)+' <button '+(r.ready?'':'disabled')+' onclick="takeGoal('+i+')">'+(r.done?'Получено':'Забрать')+'</button></div>').join('')
+}
 const modes={
+goals:{name:'Задания',menu:goalMenu},
 offline:{
  name:'Офлайн-награды',
  menu(){const n=offlineMinutes();return '<p>Накоплено '+n+' мин из 720 · '+n*(2+s.wave)+' монет · '+n*2+' опыта</p><button onclick="claimOffline()" '+(n?'':'disabled')+'>Забрать</button>'}
@@ -1850,7 +1891,7 @@ function syncKamuiUI(){
  });
 }
 
-function finishBattle(won){BattleTempo.cancel('action');roundInProgress=false;
+function finishBattle(won){trackBattle(won);save();BattleTempo.cancel('action');roundInProgress=false;
 if(match.key!=='wave'){finishMode(won);return}
 if(won){winWave();battleRoundNumber=0;schedule();return}
 log(allies.some(u=>u.curHp>0)?'⌛ Лимит 12 раундов исчерпан. Команда восстанавливается!':'Поражение в раунде '+Math.max(1,battleRoundNumber)+'. Команда восстанавливается!');
