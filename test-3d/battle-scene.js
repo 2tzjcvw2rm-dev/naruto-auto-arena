@@ -236,12 +236,13 @@ function initArena3d(){
       const label=slotPoint(slot,1.98);
       unit.style.setProperty('left',label.x+'px','important');unit.style.setProperty('top',label.y+'px','important');
     }
-    const focus=slots.find(x=>x.id==='kakashi'&&x.technique===2&&x.effect);
+    const titan=slots.find(x=>['madara','itachi','naruto'].includes(x.id)&&(x.technique===2||x.id==='madara'&&x.technique===1)&&x.effect?.camera);
+    const focus=!titan&&slots.find(x=>x.id==='kakashi'&&x.technique===2&&x.effect);
     const focusAge=focus?(effectClock-focus.effectAt)/KakashiCombat.durations[2]:-1;
     camera.zoom=focusAge>=0?1+.10*THREE.MathUtils.smoothstep(focusAge,.04,.16)*(1-THREE.MathUtils.smoothstep(focusAge,.26,.40)):1;
     const cut=fields.find(x=>x.effect&&x.technique===2);
-    const storm=slots.find(x=>x.id==='sasuke'&&x.technique===2&&x.effect);
-    const dragon=storm||slots.find(x=>x.id==='kakashi'&&x.technique===1&&x.effect);
+    const storm=!titan&&!focus&&slots.find(x=>x.id==='sasuke'&&x.technique===2&&x.effect);
+    const dragon=storm||(!titan&&!focus)&&slots.find(x=>x.id==='kakashi'&&x.technique===1&&x.effect);
     const dragonAge=dragon?effectClock-dragon.effectAt:0;
     host.parentElement.classList.toggle('dragon-flight',!!dragon&&dragonAge>680&&dragonAge<(storm?2990:2490));
     if(storm){
@@ -251,7 +252,7 @@ function initArena3d(){
     }
     camera.updateProjectionMatrix();
     renderer.setRenderTarget(null);renderer.setViewport(0,0,width,height);
-    const titan=slots.find(x=>['madara','itachi','naruto'].includes(x.id)&&(x.technique===2||x.id==='madara'&&x.technique===1)&&x.effect?.camera);
+
     const age=titan?effectClock-titan.effectAt:0;
     const direct=cut&&!titan&&!storm&&!focus&&fields.length===1&&window.ArenaCuts;
     host.parentElement.classList.toggle('titan-shot',age>70&&age<4940||!!direct||!!focus);
