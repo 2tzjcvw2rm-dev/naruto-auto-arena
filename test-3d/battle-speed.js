@@ -3,7 +3,7 @@
  * Changing tempo re-arms pending timers with their unelapsed GAME time. */
 (function(global){
   'use strict';
-  const KEY='naruto-auto-arena-tempo-v1',valid=[1,2,3];
+  const KEY='naruto-auto-arena-tempo-v1',valid=[1,2,3,5];
   let speed=1,frozen=false;
   try{const value=Number(localStorage.getItem(KEY));if(valid.includes(value))speed=value;}catch(e){}
   const pending=new Map();
