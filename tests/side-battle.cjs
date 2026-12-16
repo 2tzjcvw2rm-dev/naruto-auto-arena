@@ -54,7 +54,7 @@ load('test-3d/battle-motion.js');
 load('test-3d/battle-scene.js');
 const secondSkills={
  naruto:'rasengan',sasuke:'chidori',sakura:'chakra-blossom',kakashi:'water-dragon',hinata:'eight-trigrams',
- itachi:'itachi-crows',pain:'shinra-tensei',konan:'paper-trap',madara:'skeletal-susanoo',obito:'spiral-eye'
+ itachi:'itachi-crows',pain:'shinra-tensei',konan:'paper-trap',madara:'tengai-shinsei',obito:'spiral-eye'
 };
 const seen=new Set();
 let count=0,time=1000;const frame=()=>{time+=45;run(`nextFrame(${time})`)};
