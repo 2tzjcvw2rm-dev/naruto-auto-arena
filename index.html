@@ -1273,6 +1273,7 @@ log('⌛ 12 раундов закончились. Команда восстан
 battleRoundNumber=0;initTeams();if(el('roundIndicator'))el('roundIndicator').textContent='Раунд 1 / 12';
 }
 let roundInProgress=false,actionTimer=null;
+function initiative(u,own){return u.spd+(own===allies?Math.max(0,s.speed-10):0)}
 function battleRound(){
 if(roundInProgress)return;
 if(window.PainCombat?.busy||arena3d?.isItachiBusy?.()){BattleTempo.after('round',100,battleRound);return;}
@@ -1282,7 +1283,7 @@ roundInProgress=true;
 battleRoundNumber++;
 syncKamuiUI();
 el('roundIndicator').textContent='Раунд '+battleRoundNumber+' / 12';
-const order=[...allies.map(u=>({u,own:allies,enemy:foes})),...foes.map(u=>({u,own:foes,enemy:allies}))].sort((a,b)=>b.u.spd-a.u.spd);
+const order=[...allies.map(u=>({u,own:allies,enemy:foes})),...foes.map(u=>({u,own:foes,enemy:allies}))].sort((a,b)=>initiative(b.u,b.own)-initiative(a.u,a.own));
 let i=0;
 function step(){
 if(!started||paused){roundInProgress=false;return}
@@ -1547,7 +1548,7 @@ function renderProfile(){
   '<span class="hero-power">⚡ '+prettyPower(characterPower(c))+'</span></div></div>';
  const stats='<div class="profile-stats"><span>⚔️ Атака: '+(c.atk+(isEnemy?0:b.atk))+'</span>'+
   '<span>❤️ HP: '+(c.hp+(isEnemy?0:b.hp))+'</span>'+
-  '<span>⚡ Скорость: '+(c.spd+(isEnemy?0:b.speed))+'</span>'+
+  '<span>⚡ Скорость: '+(c.spd+(isEnemy?0:b.speed+Math.max(0,s.speed-10)))+'</span>'+
   (isEnemy?'':'<span>🎯 Крит: '+Math.min(100,s.critChance+b.crit)+'%</span>'+
   '<span>💥 Крит. урон: '+(s.critDamage+b.critDamage)+'%</span><span>🪙 Монеты: '+s.coins+'</span>')+'</div>';
  el('profileContent').innerHTML=stage+stats+(isEnemy?
