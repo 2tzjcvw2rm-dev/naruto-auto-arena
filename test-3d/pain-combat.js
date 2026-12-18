@@ -51,19 +51,25 @@ function pose(fighter) {
     if(joints.Spine) joints.Spine.bone.rotateX(-.12*cast+.29*thrust);
     if(joints.Head) joints.Head.bone.rotateX((k===1?.22:.08)*cast-.28*release*cast);
     if(k===1){
-      const draw=hold(t,0,460,660,985),open=hold(t,610,1010,1300,2070);
-      joints.Spine?.bone.rotateX(.32*draw-.18*open+.14*hold(t,1230,1490,1540,1970));
+      const draw=hold(t,0,430,700,910),open=hold(t,690,940,1400,2050);
+      joints.Spine?.bone.rotateX(.64*draw-.24*open+.14*hold(t,1230,1490,1540,1970));
       joints.Head?.bone.rotateX(.13*draw-.29*open);
       for(const sign of [-1,1]){
         const side=sign<0?'Right':'Left',w=Math.max(draw,open,cast);
-        aim(side+'Arm',sign*(.23+.79*open),-.78+1.06*open,.65-.56*open,w);
-        aim(side+'ForeArm',sign*(-.74+1.74*open),.69-.6*open,.43-.26*open,w);
+        aim(side+'Arm',sign*(.21+.69*open),-.73+1.34*open,.8-.65*open,w);
+        aim(side+'ForeArm',sign*(-.86+1.72*open),.86-.28*open,.6-.43*open,w);
       }
       return;
     }
     if(k===0) {
-      aim('RightArm',-.16,-.18+thrust*.42,1,cast);
-      aim('RightForeArm',.12,.27-thrust*.22,1,cast);
+      // Reach palm first, draw the elbow sharply back, then drive the receiver.
+      const hook=hold(t,510,860,940,1130);
+      joints.Spine?.bone.rotateY(.46*cast-.96*hook);
+      joints.Spine?.bone.rotateX(.32*cast-.54*hook);
+      aim('RightArm',-.15,-.1-.57*hook,1-1.85*hook,cast);
+      aim('RightForeArm',.09,.12+.74*hook,1-.41*hook,cast);
+      aim('LeftArm',.32,-.54,-.75+1.61*hook,cast);
+      aim('LeftForeArm',-.5,.45,.66,cast);
     } else for(const [side,sign] of [['Right',-1],['Left',1]]) {
       aim(side+'Arm',sign*.45,-.58+1.35*release,.66,cast);
       aim(side+'ForeArm',-sign*.90,.60+release,.55,cast);
@@ -103,7 +109,39 @@ function create(scene,slot,target,k) {
       skin.uniforms.alpha.value=opacity;line.opacity=.58*opacity;
     };
   }
-  const field=pressure(k===1?3:2);
+  const field=k===2?pressure(2):null;
+  // A funnel ending at the actual palm versus a low expanding annular front.
+  const ribs=Array.from({length:k===0?8:0},(_,i)=>{
+    const m=tint(i%2?0xeafaff:0x514089,.92);
+    return mesh(new T.CylinderBufferGeometry(.009,.048,1,5),m);
+  });
+  const fronts=Array.from({length:k===2?0:3},(_,i)=>{
+    const m=tint(i===1?0x8063cb:0xd6f8ff,.9);
+    return mesh(new T.TorusBufferGeometry(1,k===0?.051:.023,6,64),m);
+  });
+  const end=v(),delta=v(),lateral=v().crossVectors(toward,up);
+  function funnel(t,ground){
+    const grip=hold(t,100,420,820,1060);
+    const radius=.86-.59*ease(t,520,948);
+    ribs.forEach((o,i)=>{
+      const a=i*Math.PI/4+t*.002;
+      end.copy(target.home).setY(ground+.91+Math.sin(a)*radius)
+        .addScaledVector(lateral,Math.cos(a)*radius);
+      end.lerp(hand,.87*ease(t,530,1000));
+      delta.subVectors(hand,end);
+      o.position.copy(end).lerp(hand,.5);
+      o.scale.set(grip,delta.length(),grip);
+      o.quaternion.setFromUnitVectors(up,delta.normalize());
+      o.material.opacity=grip*(i%2?.85:.64);
+    });
+    fronts.forEach((o,i)=>{
+      const u=ease(t,170+i*121,730+i*121);
+      o.position.copy(target.home).setY(ground+.91).lerp(hand,u);
+      o.quaternion.setFromUnitVectors(v(0,0,1),toward);
+      o.scale.setScalar(.9-.78*u);
+      o.material.opacity=.98*Math.sin(Math.PI*u);
+    });
+  }
   let rubble,shadows,glow,rod,dust,core,rocks,burst,cloud,cracks;
   const shards=[];
   if(k===0) rod=mesh(new T.CylinderBufferGeometry(.013,.032,.84,8),solid(0x161321));
@@ -173,13 +211,14 @@ function create(scene,slot,target,k) {
     if(victim===slot && k===2)out.y=.52*hold(t,0,820,4000,4730);
     if(t>=durations[k]||!victims.includes(victim))return;
     if(k===0){
-      const pull=hold(t,370,990,1160,1690);
+      const pull=hold(t,515,875,1220,1800);
       out.subVectors(contact,victim.home).multiplyScalar(pull);
-      out.y+=.19*pull+.19*hold(t,1160,1280,1410,1690);
+      out.addScaledVector(toward,-.35*hold(t,660,875,915,1170));
+      out.y+=.5*hold(t,530,810,870,1100)+.27*hold(t,1160,1280,1410,1690);
     }else if(k===1){
-      out.subVectors(victim.home,source).normalize().multiplyScalar(.63*hold(t,1040,1240,1330,1920));
+      out.subVectors(victim.home,source).normalize().multiplyScalar((victim.home.distanceTo(source)>5?1.24:2.05)*hold(t,1040,1280,1420,2100));
       const delay=victims.indexOf(victim)*22;
-      out.y=(.29+.055*victims.indexOf(victim))*hold(t,1040,1230+delay,1300+delay,1610+delay)
+      out.y=(.71+.055*victims.indexOf(victim))*hold(t,1040,1230+delay,1300+delay,1610+delay)
         +.08*hold(t,1610+delay,1660+delay,1680+delay,1790+delay);
     }else{
       const i=victims.indexOf(victim),lift=ease(t,1490+i*105,3610+i*38);
@@ -208,16 +247,19 @@ function create(scene,slot,target,k) {
       rod.visible=length>.001;rod.scale.y=length;
       rod.quaternion.setFromUnitVectors(up,toward);
       rod.position.copy(hand).addScaledVector(toward,.42*length);
-      motion(target,t,temp);temp.add(target.home);temp.y+=ground+.98;
-      const pulse=ease(t,1160,1410);
-      field(temp,t<1160?.58-.29*ease(t,390,1000):.19+.89*pulse,
-        t<1160?hold(t,150,320,760,1020):1-pulse);
+      funnel(t,ground);
     }else if(k===1){
-      const expansion=ease(t,850,1040),fade=1-ease(t,1040,1480);
+      const expansion=ease(t,690,1040);
       temp.copy(source);temp.y=ground+.95;
-      const radius=.50+.12*ease(t,0,820)+reach*expansion+1.4*ease(t,1040,1480);
+      const radius=.57+Math.max(0,reach-.57)*expansion+2.65*ease(t,1040,1370);
       const compress=hold(t,80,680,810,940);
-      field(temp,radius+.57*compress-.75*hold(t,640,841,860,950),ease(t,80,540)*fade);
+      fronts.forEach((o,i)=>{
+        const r=Math.max(.04,radius*(1-i*.115));
+        o.rotation.x=Math.PI/2;
+        o.position.copy(source).setY(ground+.09+i*.23+compress*.15);
+        o.scale.set(r,r,Math.min(3.8,r));
+        o.material.opacity=(.96-i*.18)*hold(t,240+i*80,625,1130,1510);
+      });
       glow.position.copy(temp);glow.intensity=.8*compress+3*hold(t,820,940,990,1180);
       // Lift fragments against gravity, throw them along the wave front,
       // and let each follow a separate ballistic arc and short bounce.
