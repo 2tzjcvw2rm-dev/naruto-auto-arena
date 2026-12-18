@@ -16,7 +16,7 @@ for(const page of ['index.html','test-3d/index.html']){
  run([
  "const s={formation:{},damage:0,critChance:0,critDamage:150};",
  "const document={querySelectorAll:()=>[]};function el(){return {classList:{add(){},toggle(){}},textContent:''}};",
- "function renderTeams(){};function log(){};function showDamage(){};",
+ "function contactPopV4(){};function renderTeams(){};function log(){};function showDamage(){};",
  "let allies=[{id:'sasuke',name:'Саске',atk:20,curHp:1000,rage:0,buff:0}];",
  "let foes=Array.from({length:5},(_,i)=>({id:'foe'+i,name:'Enemy'+i,curHp:100000,maxHp:100000}));",
  "let fx=null,actions=[],scene=new THREE.Scene();",
@@ -36,17 +36,25 @@ for(const page of ['index.html','test-3d/index.html']){
    assert.equal(run('fx.inspect().technique'),action);
    assert.equal(run('fx.inspect().victims'),action===1?1:5);
    if(action===0){
-    assert.equal(run('fx.inspect().fireball.shape'),'solid-procedural-sphere');
-    assert.equal(run('fx.inspect().fireball.tongues'),0);
-    assert.equal(run("scene.getObjectByName('sasuke-fireball-body').children.filter(x=>x.geometry && x.geometry.type==='ConeGeometry').length"),0,'No spiky flame cones');
-    assert.equal(run("scene.getObjectByName('sasuke-fireball-body').children.filter(x=>x.material && x.material.isShaderMaterial).length"),1,'Organic smooth fireball shader');
+    assert(run('fx.inspect().fireball.heatBands>=3 && fx.inspect().fireball.tongues>0 && fx.inspect().fireball.sparks>0'));
+    run('fx.update(200,-2.65)');
+    assert.equal(run("scene.getObjectByName('sasuke-fireball-body').visible"),false);
     c.ms=315;run('fx.update(ms,-2.65)');
     assert(Math.abs(run("scene.getObjectByName('sasuke-fireball-body').position.y")-(-2.65+1.45))<.12,'Fireball must emerge at face height');
+    assert.equal(run('fx.inspect().phase'),'Exhale');
+    run('fx.update(925,-2.65)');
+    assert.equal(run('fx.inspect().phase'),'Flight');
+    assert(run("scene.getObjectByName('katon-flame').material.uniforms.trail.value>0"));
    }
    c.ms=impacts[action]-1;run('fx.update(ms,-2.65)');
    assert.deepEqual(Array.from(run('foes.map(x=>x.curHp)')),before,'No early damage');
    for(let wall=impacts[action]/speed;wall<durations[action]/speed;wall+=17){
     c.ms=wall*speed;
+    if(action===0&&wall===impacts[action]/speed){
+     run('fx.update(ms,-2.65)');
+     assert.equal(run('fx.inspect().phase'),'Impact');
+     assert(run("scene.getObjectByName('sasuke-fireball-impact').visible"));
+    }
     run('fx.update(ms,-2.65);scene.updateMatrixWorld(true);scene.traverse(o=>{if(!o.matrixWorld.elements.every(Number.isFinite))throw Error("Nonfinite transform")})');
    }
    c.ms=durations[action]+1;run('fx.update(ms,-2.65)');

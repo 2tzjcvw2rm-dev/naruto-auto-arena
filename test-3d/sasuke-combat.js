@@ -28,7 +28,7 @@ function create(scene,slot,target,technique){
  }
  const orange=material(0xff6c16,.86),gold=material(0xffc342,.86),
        blue=material(0x37aaff,.82),ice=material(0xc4faff,.94),
-       aura=material(0x289bff,.20),embers=material(0x8b2530,.42,false);
+       aura=material(0x289bff,.20);
  const duration=durations[technique],impactTime=impactTimes[technique];
  const victims=(technique===1?[target]:(slot.targets||[target])).filter(Boolean);
  const origin=V(),destination=V(),toward=V();
@@ -40,70 +40,68 @@ function create(scene,slot,target,technique){
    return destination.multiplyScalar(1/victims.length);
  }
  const group=new T.Group();group.name='sasuke-fireball-body';root.add(group);
- // A coherent spherical flame, not 22 disjointed cones. Two warm cores and
- // a softly displaced procedural shell preserve the silhouette from any angle.
- const fireTrail=[],shock=[],fireParts=[];
- let fireShell=null,fireCore=null,fireMid=null,fireBlast=null,fireShockRing=null,fireBlastCore=null;
- let shellClock=null;
+ const shock=[];
+ let flame,embers,flash;
+ const pose=new T.Object3D();
  if(technique===0){
-  fireCore=mesh(new T.SphereGeometry(.34,18,14),gold,group);
-  fireMid=mesh(new T.SphereGeometry(.57,24,18),orange,group);
-  const shellUniforms={uTime:{value:0},uOpacity:{value:1}};
-  shellClock=shellUniforms;
-  const shellMaterial=new T.ShaderMaterial({
-   uniforms:shellUniforms,transparent:true,depthWrite:false,side:T.FrontSide,
-   vertexShader:[
-    'uniform float uTime;',
-    'varying vec3 vLocal; varying vec3 vNormalV; varying vec3 vEye;',
-    'void main(){',
-    '  vLocal=position;',
-    '  float r=sin(position.y*10.0+uTime*3.5+sin(position.x*9.0))*0.025',
-    '          +sin(position.z*14.0-uTime*4.1)*0.019;',
-    '  vec3 displaced=position+normal*r;',
-    '  vec4 eye=modelViewMatrix*vec4(displaced,1.0);',
-    '  vNormalV=normalize(normalMatrix*normal);',
-    '  vEye=normalize(-eye.xyz);',
-    '  gl_Position=projectionMatrix*eye;',
-    '}'
-   ].join('\n'),
-   fragmentShader:[
-    'uniform float uTime; uniform float uOpacity;',
-    'varying vec3 vLocal; varying vec3 vNormalV; varying vec3 vEye;',
-    'void main(){',
-    '  float ripple=sin(vLocal.x*13.0+uTime*3.1+sin(vLocal.y*10.0))',
-    '          *cos(vLocal.y*11.0-uTime*3.7+vLocal.z*7.0);',
-    '  float edge=1.0-max(0.0,dot(normalize(vNormalV),normalize(vEye)));',
-    '  float heat=clamp(0.78-edge*0.46+ripple*0.16,0.0,1.0);',
-    '  vec3 crimson=vec3(0.66,0.065,0.014);',
-    '  vec3 orangeFire=vec3(1.0,0.30,0.022);',
-    '  vec3 warmGold=vec3(1.0,0.69,0.18);',
-    '  vec3 color=mix(crimson,orangeFire,smoothstep(0.06,0.69,heat));',
-    '  color=mix(color,warmGold,smoothstep(0.55,1.0,heat)*0.5);',
-    '  float opacity=clamp((0.72-edge*0.28+ripple*0.09)*uOpacity,0.0,0.92);',
-    '  gl_FragColor=vec4(color,opacity);',
-    '}'
-   ].join('\n')
+  // The long axis follows the cast. The cross-section faces the battle camera.
+  // Distort the outline as well as the heat bands so the flame actually curls.
+  const uniforms={time:{value:0},trail:{value:0},burst:{value:0},fade:{value:1}};
+  const mat=new T.ShaderMaterial({
+   transparent:true,depthWrite:false,side:T.DoubleSide,uniforms,
+   vertexShader:`
+    varying vec2 q;
+    void main(){
+     q=position.xy;
+     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    }`,
+   fragmentShader:`
+    varying vec2 q;
+    uniform float time,trail,burst,fade;
+    float hash(vec2 p){
+     vec3 h=fract(p.xyx*vec3(.1031,.1030,.0973));
+     h+=dot(h,h.yzx+33.33);
+     return fract((h.x+h.y)*h.z);
+    }
+    float noise(vec2 p){
+     vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+     return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+                mix(hash(i+vec2(0,1)),hash(i+vec2(1)),f.x),f.y);
+    }
+    void main(){
+     vec2 p=q;
+     float back=max(0.,-p.x);
+     p.y-=.035*back*back+.08*sin(6.*p.x+time*10.)*min(back,1.);
+     vec2 stream=p*vec2(2.6,4.8)+vec2(time*5.,-time*2.);
+     float billow=noise(stream);
+     float eddy=noise(stream*2.3+billow*1.8-time);
+     float churn=(billow-.5)*.48+(eddy-.5)*.32+(noise(stream*5.)-.5)*.13;
+     float angle=atan(p.y,p.x+.0001);
+     float tips=pow(.5+.5*sin(angle*13.+time*9.+billow*6.),3.);
+     float radius=length(p);
+     float body=.87-radius+churn+tips*(.14+.32*burst);
+     float wake=.69-abs(p.y)-.21*back+churn*1.46;
+     wake=min(wake,min(back-.12,trail-back+.09*eddy));
+     float heat=max(body,wake);
+     float alpha=smoothstep(-.065,.015,heat);
+     float halo=.36*exp(-5.*abs(heat))*smoothstep(-.55,0.,heat);
+     vec3 col=mix(vec3(.84,.075,.012),vec3(1.,.37,.015),smoothstep(.0,.18,heat));
+     col=mix(col,vec3(1.,.72,.045),smoothstep(.15,.36,heat));
+     col=mix(col,vec3(1.,.97,.57),smoothstep(.34,.57,heat));
+     col=mix(col,vec3(1.,1.,.91),smoothstep(.55,.85,heat));
+     gl_FragColor=vec4(col,fade*max(alpha,halo));
+    }`
   });
-  resources.add(shellMaterial);
-  fireShell=mesh(new T.SphereGeometry(.75,28,20),shellMaterial,group);
-  // A faint surrounding heat halo keeps the projectile large, but not spiky.
-  const haze=mesh(new T.SphereGeometry(.86,18,12),embers,group);
-  haze.material.depthTest=true;
-  // Six overlapping soft tongues trail backwards; they never protrude as sharp spikes.
-  const tailMaterial=material(0xff8a1c,.23);
-  for(let i=0;i<6;i++){
-   const tail=mesh(new T.SphereGeometry(.26,10,8),tailMaterial);
-   tail.name='sasuke-fire-wake';
-   fireTrail.push(tail);
-  }
-  fireBlast=new T.Group();fireBlast.name='sasuke-fireball-impact';root.add(fireBlast);
-  const bloom=material(0xff6813,.22),impactGold=material(0xffe1a0,.56);
-  const blastGlow=mesh(new T.SphereGeometry(1,16,12),bloom,fireBlast);
-  fireBlastCore=mesh(new T.SphereGeometry(1,14,10),impactGold,fireBlast);
-  fireBlastCore.name='sasuke-fireball-burst';
-  fireShockRing=mesh(new T.TorusGeometry(1,.07,6,36),orange,fireBlast);
-  fireShockRing.rotation.x=-Math.PI/2;
-  shock.push(blastGlow,fireBlastCore);
+  resources.add(mat);
+  flame=mesh(new T.PlaneBufferGeometry(5.4,3.6).translate(-.9,0,0),mat,group);
+  flame.name='katon-flame';
+  const sparkMat=material(0xffad24,1,false);
+  sparkMat.color.convertSRGBToLinear();
+  const shard=new T.OctahedronBufferGeometry(1);
+  embers=new T.InstancedMesh(shard,sparkMat,44);
+  resources.add(shard);resources.add(embers);root.add(embers);embers.frustumCulled=false;
+  flash=mesh(new T.CircleBufferGeometry(1,32),material(0xffe5a1));
+  flash.name='sasuke-fireball-impact';
  }
  const orb=new T.Group();root.add(orb);
  let lightning=null;
@@ -151,50 +149,47 @@ function create(scene,slot,target,technique){
   const end=destination.clone().setY(ground+1.12);
   const wind=smooth(p,.08,.25)*(1-smooth(p,.64,.79));
   if(technique===0){
-   // Sasuke's face is about 1.45 units above the visual ground in the
-   // existing normalized 1.65-unit rig. The projectile starts JUST in front
-   // of the face rather than spawning at his feet or from his chest.
-   const mouth=origin.copy(slot.actor.position);
-   mouth.y=ground+1.45;
-   mouth.addScaledVector(toward,.34);
-   const progress=smooth(p,.27,.61);
-   const growth=smooth(p,.12,.30);
-   const size=(.28+.90*growth)*(1+.018*Math.sin(ms*.012));
-   // The projectile touches the enemy team at the SAME moment as the AoE damage.
-   group.visible=p>=.09&&p<impactTime/duration;
-   group.position.copy(mouth).lerp(end,progress);
-   group.scale.setScalar(size);
-   group.rotation.y=ms*.00065;group.rotation.x=.025*Math.sin(ms*.005);
-   if(shellClock){
-    shellClock.uTime.value=ms*.001;
-    shellClock.uOpacity.value=clamp(smooth(p,.08,.16)*(1-smooth(p,.585,.62)));
+   const mouth=origin.copy(slot.actor.position).setY(ground+1.45).addScaledVector(toward,.28);
+   const flight=smooth(ms,490,impactTime);
+   const grow=smooth(ms,406,866);
+   const age=clamp((ms-impactTime)/525);
+   const fade=1-smooth(age,.28,1);
+   phase=ms<290?'Prepare':ms<620?'Exhale':ms<impactTime?'Flight':age<1?'Impact':'Return';
+   const radius=.09+.93*grow+.6*smooth(age,0,.8);
+   group.visible=ms>=290&&age<1;
+   group.position.copy(mouth).lerp(end,flight).addScaledVector(toward,1.05*smooth(ms,295,650)*(1-flight));
+   group.rotation.y=Math.atan2(-toward.z,toward.x);
+   flame.rotation.x=-.36*Math.sign(toward.x||1);
+   flame.scale.set(radius,radius*(.6+.4*grow),1);
+   const u=flame.material.uniforms;
+   u.time.value=ms*.001;
+   u.trail.value=Math.min(3.1,group.position.distanceTo(mouth)/radius)*(1-smooth(age,0,.42));
+   u.burst.value=smooth(age,0,.4);u.fade.value=fade;
+   flash.visible=hit&&age<.29;
+   flash.position.copy(end);flash.scale.setScalar(.45+age*3);
+   flash.material.opacity=.54*(1-smooth(age,0,.29));
+   embers.visible=ms>340&&age<1;
+   for(let i=0;i<embers.count;i++){
+    const a=i*2.4,life=(i*.618+ms*.00165)%1;
+    const drift=(.2+life)*radius;
+    pose.position.copy(group.position);
+    if(hit){
+     const reach=.55+age*(1.5+i%7*.39);
+     pose.position.x+=reach*Math.cos(a);
+     pose.position.y+=reach*Math.sin(a)+age*.53;
+     pose.position.z+=Math.cos(i)*reach*.67;
+    }else{
+     pose.position.addScaledVector(toward,-radius*u.trail.value*life);
+     pose.position.y+=Math.sin(a)*drift+life*grow*.59;
+     pose.position.z+=Math.cos(a)*drift;
+    }
+    const size=(.018+.023*(i%4)/3)*fade*grow;
+    pose.scale.set(size*(hit?5:3),size,size);
+    pose.rotation.z=hit?a:-.31*Math.sign(toward.x)+.34*Math.sin(a);
+    pose.updateMatrix();embers.setMatrixAt(i,pose.matrix);
    }
-   fireCore.scale.setScalar(1+.035*Math.sin(ms*.010));
-   fireMid.rotation.y=-ms*.0008;
-   const wakeProgress=Math.max(0,progress);
-   for(let i=0;i<fireTrail.length;i++){
-    const wake=fireTrail[i],falloff=(i+1)/fireTrail.length;
-    wake.visible=p>.28&&p<impactTime/duration&&wakeProgress>.06;
-    wake.position.copy(mouth).lerp(group.position,clamp(wakeProgress*(1-falloff*.32)));
-    wake.position.addScaledVector(toward,-.18*falloff);
-    const scale=(.38+(1-falloff)*.62)*(1+.05*Math.sin(ms*.013+i));
-    wake.scale.set(scale,scale*.75,scale*1.14);
-   }
-   const blastAge=clamp((p-impactTime/duration)/.24);
-   fireBlast.visible=p>=impactTime/duration&&p<.88;
-   if(fireBlast.visible){
-    fireBlast.position.copy(end);
-    fireBlast.scale.setScalar(.10+1.60*smooth(blastAge,0,1));
-    fireBlastCore.scale.setScalar(.32+(.24*Math.sin(blastAge*Math.PI)));
-    fireShockRing.scale.setScalar(.30+1.6*smooth(blastAge,.03,.90));
-    fireBlast.rotation.y=ms*.0005;
-    const fade=1-smooth(p,.72,.88);
-    fireBlastCore.material.opacity=.56*fade;
-    shock[0].material.opacity=.22*fade;
-    fireShockRing.visible=fade>.01;
-   }
-   light.intensity=(p<impactTime/duration?.68:1.5)*(1+.08*Math.sin(ms*.016))*(1-smooth(p,.78,.91));
-   light.distance=technique===0?5.5:light.distance;
+   embers.instanceMatrix.needsUpdate=true;
+   light.intensity=(hit?1.1:.68)*grow*fade;light.distance=5.5;
     }else if(technique===1){
    const hand=slot.motion?.palm?slot.motion.palm(origin):slot.actor.localToWorld(V(-.38,.25,.27));
    if(!slot.motion?.palm)hand.y=ground+1.04;
@@ -242,8 +237,8 @@ function create(scene,slot,target,technique){
    v.g.position.copy(v.slot.home).setY(ground+.15);
    v.ring.scale.setScalar(.12+1.35*a);
    v.halo.scale.setScalar(.12+.83*a);
-   burstMat.opacity=.48*(1-a)+.09*fade;
-   v.flash.position.y=.92;v.flash.scale.setScalar(.01+(.36+.18*wind)*fade);
+   burstMat.opacity=technique===0?.17*(1-a):.48*(1-a)+.09*fade;
+   v.flash.position.y=.92;v.flash.scale.setScalar(.01+(technique===0?.24:.36+.18*wind)*fade);
    v.ring.rotation.z=ms*.0012;v.flash.rotation.y=ms*.005;
   }
   return true;
@@ -256,7 +251,7 @@ function create(scene,slot,target,technique){
   kind:['fireball','chidori','kirin'][technique],
   ultimate:technique===2?'lightning-dragon':null,
   victims:victims.length,phase,elapsedMs,hit,disposed,
-  fireball:technique===0?{shape:'solid-procedural-sphere',tongues:0,wake:6,mouthHeight:1.45}:null})};
+  fireball:technique===0?{shape:'turbulent-flame',heatBands:5,tongues:13,sparks:embers.count,mouthHeight:1.45}:null})};
 }
 window.SasukeCombat={durations,impactTimes,create};
 })();
