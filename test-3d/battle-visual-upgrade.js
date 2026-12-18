@@ -8,7 +8,7 @@
    keeps the GLB unmodified and owns/disposes its effect geometries. */
 function createItachiBattleFX(THREE,scene,slot,target,technique){
   const root=new THREE.Group();root.name=technique===1?'itachi-fireball':'itachi-crows';scene.add(root);
-  const resources=new Set(),flames=[],birds=[],feathers=[];
+  const resources=new Set(),birds=[],feathers=[];
   function mat(color,opacity=1,additive=true){
     const m=new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,
       blending:additive?THREE.AdditiveBlending:THREE.NormalBlending,side:THREE.DoubleSide});
@@ -21,12 +21,11 @@ function createItachiBattleFX(THREE,scene,slot,target,technique){
   const purple=mat(0x9d43dd,.77),shade=mat(0x141326,.98,false);
   const smooth=(v,a,b)=>THREE.MathUtils.smoothstep(v,a,b);
   const origin=new THREE.Vector3(),destination=new THREE.Vector3();
-  let orb=null,core=null,quills;
+  let flame,quills;
   const batches=[];
   if(technique===1){
-    orb=add(new THREE.SphereGeometry(.37,18,12),hot);
-    core=add(new THREE.SphereGeometry(.25,12,10),white);
-    for(let i=0;i<16;i++)flames.push(add(new THREE.ConeGeometry(.12,.53,6),i%4?hot:white));
+    flame=window.SasukeCombat.createKatonFlame();
+    root.add(flame);resources.add(flame.geometry);resources.add(flame.material);
   }else{
     const wing=new THREE.BufferGeometry();
     // Layered primary feathers and an elbow ridge. Each anatomical
@@ -79,20 +78,20 @@ function createItachiBattleFX(THREE,scene,slot,target,technique){
       blast.visible=hit>.015;blast.position.copy(destination);
       blast.scale.setScalar(.02+hit*(technique===1?2.2:.53));
       if(technique===1){
-        const power=smooth(p,.23,.33)*(1-smooth(p,.61,.62));
-        const pos=origin.clone().lerp(destination,smooth(p,.33,.62));
-        const swell=(.26+.28*power)*(1+.09*Math.sin(ms*.035));
-        orb.position.copy(pos);core.position.copy(pos);
-        orb.scale.setScalar(swell/.37);core.scale.setScalar(swell/.29);
-        orb.visible=core.visible=power>.02;
-        for(let i=0;i<flames.length;i++){
-          const f=flames[i],angle=i*2.39996+ms*.014;
-          f.position.set(pos.x-toward.x*(.13+(i%4)*.09)+Math.cos(angle)*swell*.75,
-            pos.y+Math.sin(angle)*swell*.75,pos.z-toward.z*(.13+(i%4)*.09));
-          f.rotation.set(angle*.17,angle*.23,Math.cos(angle)*.32);
-          f.scale.setScalar((.55+power*.7)*(1+.13*Math.sin(angle)));
-          f.visible=power>.02;
-        }
+        // Itachi uses a shorter single-target breath, timed to the 868 ms hit.
+        const grow=smooth(ms,357,609),travel=smooth(ms,444,868);
+        const reach=origin.distanceTo(destination);
+        const radius=.065+.61*grow+.17*smooth(ms,868,1000);
+        flame.visible=ms>=318&&ms<1110;
+        flame.position.copy(origin).lerp(destination,travel)
+         .addScaledVector(toward,Math.min(reach*.28,.74)*smooth(ms,320,490)*(1-travel));
+        flame.rotation.set(-.36*Math.sign(toward.x||1),Math.atan2(-toward.z,toward.x),0,'YXZ');
+        flame.scale.set(radius,radius*(.5+.5*grow),1);
+        const u=flame.material.uniforms;
+        u.time.value=ms*.001;
+        u.trail.value=Math.min(2.5,flame.position.distanceTo(origin)/radius)*(1-smooth(ms,868,987));
+        u.burst.value=smooth(ms,868,985);u.fade.value=1-smooth(ms,900,1110);
+        blast.material.opacity=.42;
       }else{
         const flight=smooth(p,.23,.62),fade=smooth(p,.1,.25)*(1-smooth(p,.84,1));
         const face=Math.atan2(destination.x-origin.x,destination.z-origin.z);

@@ -7,7 +7,7 @@ for(const file of ['index.html','test-3d/index.html']){
  const startup={window:{},s:{team:[],wave:1},enemies:[],renderTeams(){}};vm.createContext(startup);
  if(file!=='index.html')vm.runInContext(html.slice(html.indexOf('function initTeams(){'),html.indexOf("let renderedLayout=''"))+';initTeams();',startup);c.window=c;vm.createContext(c);
  const run=s=>vm.runInContext(s,c),load=p=>run(fs.readFileSync(p,'utf8'));
- load('test-3d/vendor/three.min.js');load('test-3d/combat-profile.js');
+ load('test-3d/vendor/three.min.js');load('test-3d/combat-profile.js');load('test-3d/sasuke-combat.js');
  run(`{const holder=new THREE.Group(),fighter=new THREE.Group();holder.add(fighter);const idle=CombatProfile.mount('itachi',fighter,{battle:true});for(let ms=0;ms<10000;ms+=100)idle(.1,ms);let meshes=0;holder.traverse(o=>{if(o.isMesh||o.isPoints)meshes++});if(meshes)throw Error('Idle emitted attack effects');idle.dispose();}`);load('test-3d/itachi-susanoo.js');load('test-3d/battle-visual-upgrade.js');load('test-3d/battle-ultimate-fx.js');
  if(!html.includes('const duets='))run('var battleRoundNumber=1;function fixtureAction(...args){return battleAction(...args)}');
  require('./arena-check.cjs').installRules(run,html);
@@ -15,7 +15,7 @@ for(const file of ['index.html','test-3d/index.html']){
  run(html.slice(html.indexOf('function battleAction('),html.indexOf('function finishBattle(')));
  run(`const s={formation:{},critChance:0,damage:0,critDamage:150};
  const document={querySelectorAll:()=>[]};function el(){return {classList:{add(){},toggle(){}},textContent:''}};
- function renderTeams(){};function log(){};function showDamage(){};
+ function contactPopV4(){};function renderTeams(){};function log(){};function showDamage(){};
  let allies=Array.from({length:5},(_,i)=>({id:'target'+i,curHp:100000,maxHp:100000}));
  let foes=Array.from({length:5},(_,i)=>({id:i?'other'+i:'itachi',name:'Итачи',curHp:100000,maxHp:100000,atk:16,rage:0,buff:0}));
  const scene=new THREE.Scene(),slot={id:'itachi',actor:new THREE.Group(),fighter:new THREE.Group()};

@@ -156,7 +156,10 @@ function createItachiSusanoo(THREE,scene,slot,target){
   for(let j=0;j<attr.count;j++){
     const h=attr.getY(j);attr.setX(j,attr.getX(j)+.39*Math.sin(h*4.4)+h*.34);
   }
-  const flames=[amber,white].map(mat=>{
+  // r124 caches program attributes per material. A sword mesh has no
+  // instanceMatrix, so never share its program binding with flame instances.
+  const flames=[amber,white].map(source=>{
+    const mat=material(source.color,source.userData.alpha);
     const batch=new THREE.InstancedMesh(flameGeo,mat,18*victims.length+48);
     scene.add(batch);batch.frustumCulled=false;return batch;
   });

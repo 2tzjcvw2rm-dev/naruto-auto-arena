@@ -6,44 +6,7 @@ const T=window.THREE, smooth=T.MathUtils.smoothstep;
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const durations=[2100,2300,3400],impactTimes=[1281,1495,2516];
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
-function create(scene,slot,target,technique){
- if(technique===2)return DragonEffects.cast(scene,slot,target,true,durations[2],impactTimes[2]);
- const root=new T.Group();root.name=['sasuke-goukakyuu','sasuke-chidori','sasuke-kirin'][technique];
- scene.add(root);
- const resources=new Set();
- function material(color,opacity=.85,additive=true){
-  const m=new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,
-   side:T.DoubleSide,blending:additive?T.AdditiveBlending:T.NormalBlending});
-  resources.add(m);return m;
- }
- function mesh(geo,mat,parent=root){
-  resources.add(geo);const obj=new T.Mesh(geo,mat);parent.add(obj);return obj;
- }
- function line(points,color=.85){
-  const geo=new T.BufferGeometry(),positions=new Float32Array(points*6);
-  geo.setAttribute('position',new T.BufferAttribute(positions,3));resources.add(geo);
-  const mat=new T.LineBasicMaterial({color:color===.85?0xb8f2ff:color,transparent:true,opacity:.94,depthWrite:false,blending:T.AdditiveBlending});
-  resources.add(mat);const obj=new T.LineSegments(geo,mat);root.add(obj);
-  return {obj,positions,geo};
- }
- const orange=material(0xff6c16,.86),gold=material(0xffc342,.86),
-       blue=material(0x37aaff,.82),ice=material(0xc4faff,.94),
-       aura=material(0x289bff,.20);
- const duration=durations[technique],impactTime=impactTimes[technique];
- const victims=(technique===1?[target]:(slot.targets||[target])).filter(Boolean);
- const origin=V(),destination=V(),toward=V();
- let phase='Prepare',elapsedMs=0,disposed=false,hit=false;
- function midpoint(){
-   if(!victims.length){destination.copy(target.home);return destination;}
-   destination.set(0,0,0);
-   for(const v of victims)destination.add(v.home);
-   return destination.multiplyScalar(1/victims.length);
- }
- const group=new T.Group();group.name='sasuke-fireball-body';root.add(group);
- const shock=[];
- let flame,embers,flash;
- const pose=new T.Object3D();
- if(technique===0){
+function createKatonFlame(){
   // The long axis follows the cast. The cross-section faces the battle camera.
   // Distort the outline as well as the heat bands so the flame actually curls.
   const uniforms={time:{value:0},trail:{value:0},burst:{value:0},fade:{value:1}};
@@ -92,9 +55,51 @@ function create(scene,slot,target,technique){
      gl_FragColor=vec4(col,fade*max(alpha,halo));
     }`
   });
-  resources.add(mat);
-  flame=mesh(new T.PlaneBufferGeometry(5.4,3.6).translate(-.9,0,0),mat,group);
+
+  const flame=new T.Mesh(new T.PlaneBufferGeometry(5.4,3.6).translate(-.9,0,0),mat);
   flame.name='katon-flame';
+  return flame;
+}
+function create(scene,slot,target,technique){
+ if(technique===2)return DragonEffects.cast(scene,slot,target,true,durations[2],impactTimes[2]);
+ const root=new T.Group();root.name=['sasuke-goukakyuu','sasuke-chidori','sasuke-kirin'][technique];
+ scene.add(root);
+ const resources=new Set();
+ function material(color,opacity=.85,additive=true){
+  const m=new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,
+   side:T.DoubleSide,blending:additive?T.AdditiveBlending:T.NormalBlending});
+  resources.add(m);return m;
+ }
+ function mesh(geo,mat,parent=root){
+  resources.add(geo);const obj=new T.Mesh(geo,mat);parent.add(obj);return obj;
+ }
+ function line(points,color=.85){
+  const geo=new T.BufferGeometry(),positions=new Float32Array(points*6);
+  geo.setAttribute('position',new T.BufferAttribute(positions,3));resources.add(geo);
+  const mat=new T.LineBasicMaterial({color:color===.85?0xb8f2ff:color,transparent:true,opacity:.94,depthWrite:false,blending:T.AdditiveBlending});
+  resources.add(mat);const obj=new T.LineSegments(geo,mat);root.add(obj);
+  return {obj,positions,geo};
+ }
+ const orange=material(0xff6c16,.86),gold=material(0xffc342,.86),
+       blue=material(0x37aaff,.82),ice=material(0xc4faff,.94),
+       aura=material(0x289bff,.20);
+ const duration=durations[technique],impactTime=impactTimes[technique];
+ const victims=(technique===1?[target]:(slot.targets||[target])).filter(Boolean);
+ const origin=V(),destination=V(),toward=V();
+ let phase='Prepare',elapsedMs=0,disposed=false,hit=false;
+ function midpoint(){
+   if(!victims.length){destination.copy(target.home);return destination;}
+   destination.set(0,0,0);
+   for(const v of victims)destination.add(v.home);
+   return destination.multiplyScalar(1/victims.length);
+ }
+ const group=new T.Group();group.name='sasuke-fireball-body';root.add(group);
+ const shock=[];
+ let flame,embers,flash;
+ const pose=new T.Object3D();
+ if(technique===0){
+  flame=createKatonFlame();
+  resources.add(flame.geometry);resources.add(flame.material);group.add(flame);
   const sparkMat=material(0xffad24,1,false);
   sparkMat.color.convertSRGBToLinear();
   const shard=new T.OctahedronBufferGeometry(1);
@@ -253,5 +258,5 @@ function create(scene,slot,target,technique){
   victims:victims.length,phase,elapsedMs,hit,disposed,
   fireball:technique===0?{shape:'turbulent-flame',heatBands:5,tongues:13,sparks:embers.count,mouthHeight:1.45}:null})};
 }
-window.SasukeCombat={durations,impactTimes,create};
+window.SasukeCombat={durations,impactTimes,create,createKatonFlame};
 })();
