@@ -12,7 +12,7 @@ function initArena3d(){
   function configure(level){
     detail=level;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,[.75,1,1.5,2][level]));
-    scene.children.filter(o=>o.isDirectionalLight).forEach(o=>{o.intensity=level===0?.52:.76});
+    lightScene();
   }
   // The approved waterfall GIF is the battle backdrop; keep WebGL translucent.
   if(renderer.setClearColor)renderer.setClearColor(0x000000,0);
@@ -22,6 +22,22 @@ function initArena3d(){
   const camera=new THREE.PerspectiveCamera(32,1,.1,100);
   // Environmental decoration is deliberately independent of camera/formation logic.
   const environment=createKonohaOverlook(scene);
+  // Reuse the existing two lights. No shadow-map pass or extra lights on mobile.
+  const sun=scene.children.find(o=>o.isDirectionalLight);
+  const sky=scene.children.find(o=>o.isHemisphereLight);
+  let konohaLook=false;
+  function lightScene(){
+    if(sun){
+      sun.color.setHex(konohaLook?0xffefd8:0xffe1ab);
+      sun.position.set(...(konohaLook?[-7,12,4]:[-8,14,8]));
+      sun.intensity=konohaLook?(detail===0?.66:.88):(detail===0?.52:.76);
+    }
+    if(sky){
+      sky.color.setHex(konohaLook?0xe2f1ff:0xfff0d7);
+      sky.groundColor.setHex(konohaLook?0x727f64:0x657e7b);
+      sky.intensity=konohaLook?.86:1.01;
+    }
+  }
   configure(window.arenaQuality?.()??2);
   // Retain lighting and diagnostics, but hide the old 3D landscape geometry.
   // This must happen before fighters, shadows and jutsu effects are mounted.
@@ -30,8 +46,14 @@ function initArena3d(){
   let mapEnvironment=null;
   try{mapEnvironment=window.ArenaMapsV41?.create(THREE,scene)||null}catch(error){console.warn('Hybrid arena fallback',error)}
   const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=64;
-  const ctx=shadowCanvas.getContext('2d'),gradient=ctx.createRadialGradient(32,32,2,32,32,32);
-  gradient.addColorStop(0,'rgba(22,30,27,.48)');gradient.addColorStop(1,'rgba(22,30,27,0)');ctx.fillStyle=gradient;ctx.fillRect(0,0,64,64);
+  const ctx=shadowCanvas.getContext('2d');
+  function paintContactShadow(konoha){
+    const gradient=ctx.createRadialGradient(32,32,2,32,32,32);
+    gradient.addColorStop(0,konoha?'rgba(18,26,20,.68)':'rgba(22,30,27,.48)');
+    gradient.addColorStop(1,'rgba(22,30,27,0)');
+    ctx.clearRect(0,0,64,64);ctx.fillStyle=gradient;ctx.fillRect(0,0,64,64);
+  }
+  paintContactShadow(false);
   const shadowMap=new THREE.CanvasTexture(shadowCanvas),shadowGeometry=new THREE.PlaneGeometry(1.5,1.1);
   const shadowMaterial=new THREE.MeshBasicMaterial({map:shadowMap,transparent:true,depthWrite:false});
   let slots=[],width=0,height=0,last=0,clock=0,bindSerial=0,effectClock=0;
@@ -49,14 +71,18 @@ function initArena3d(){
   }
   function fit(){
     camera.aspect=width/height;
-    const center=new THREE.Vector3(0,wideBattle?.05:.85,0),view=new THREE.Vector3(0,wideBattle?.50:.62,1).normalize();
+    // Match the reference court: back row recedes, front row sits lower in frame.
+    // Keep the same formation and the full fit volume for large models and HP bars.
+    camera.fov=konohaLook?34:32;
+    const center=new THREE.Vector3(0,konohaLook?.37:wideBattle?.05:.85,0);
+    const view=new THREE.Vector3(0,konohaLook?.59:wideBattle?.50:.62,1).normalize();
     camera.position.copy(center).addScaledVector(view,25);camera.lookAt(center);camera.updateMatrixWorld(true);
     const inverse=camera.quaternion.clone().invert(),tan=Math.tan(camera.fov*Math.PI/360);
     let distance=1;
     // Include body width, overhead HP, rear/front lanes and effect clearance.
     for(const x of [-5.5,5.5])for(const y of (wideBattle?[-1.1,1.55]:[0,2.65]))for(const z of [-2.35,2.35]){
       const p=new THREE.Vector3(x,y,z).sub(center).applyQuaternion(inverse);
-      distance=Math.max(distance,p.z+Math.abs(p.x)/(tan*camera.aspect)*(wideBattle?1.05:1.06),p.z+Math.abs(p.y)/tan*(wideBattle?1.19:1.12));
+      distance=Math.max(distance,p.z+Math.abs(p.x)/(tan*camera.aspect)*(konohaLook?1.04:wideBattle?1.05:1.06),p.z+Math.abs(p.y)/tan*(konohaLook?1.15:wideBattle?1.19:1.12));
     }
     camera.position.copy(center).addScaledVector(view,distance);camera.lookAt(center);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
   }
@@ -147,7 +173,7 @@ function initArena3d(){
       });
     },
     // Read-only diagnostics for responsive framing and animation verification.
-    inspect(){return {size:[width,height],effects:slots.filter(a=>a.effect).map(a=>a.effect.inspect()),memory:{...renderer.info?.memory},visualGroundY,mapEnvironment:mapEnvironment?.inspect()||null,environment:environment.inspect(),slots:slots.map(a=>({id:(a.side==='allyTeam'?allies:foes)[a.index].id,side:a.side,position:a.actor.position.toArray(),home:a.home.toArray(),yaw:a.actor.rotation.y,visible:a.actor.visible,phase:a.phase,rig:a.pose?.inspect?.()||null,box:(()=>{bodyBounds(a);const corners=[];for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])corners.push(screenPoint(new THREE.Vector3(x,y,z)));return {min:bounds.min.toArray(),max:bounds.max.toArray(),corners}})(),foot:screenPoint(new THREE.Vector3(a.actor.position.x,visualGroundY,a.actor.position.z))}))}}
+    inspect(){return {size:[width,height],effects:slots.filter(a=>a.effect).map(a=>a.effect.inspect()),memory:{...renderer.info?.memory},look:konohaLook?'konoha-day':'legacy',visualGroundY,mapEnvironment:mapEnvironment?.inspect()||null,environment:environment.inspect(),slots:slots.map(a=>({id:(a.side==='allyTeam'?allies:foes)[a.index].id,side:a.side,position:a.actor.position.toArray(),home:a.home.toArray(),yaw:a.actor.rotation.y,visible:a.actor.visible,phase:a.phase,rig:a.pose?.inspect?.()||null,box:(()=>{bodyBounds(a);const corners=[];for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])corners.push(screenPoint(new THREE.Vector3(x,y,z)));return {min:bounds.min.toArray(),max:bounds.max.toArray(),corners}})(),foot:screenPoint(new THREE.Vector3(a.actor.position.x,visualGroundY,a.actor.position.z))}))}}
   };
   function draw(time){
     requestAnimationFrame(draw);
@@ -162,11 +188,19 @@ function initArena3d(){
     window.BattleCinematics?.update(effectClock);
     const rect=host.getBoundingClientRect();if(!rect.width||!rect.height)return;
     wideBattle=!!document.body?.classList?.contains('battle-v4')&&rect.width>rect.height;
-    if(width!==rect.width||height!==rect.height||lastCameraMode!==wideBattle){width=rect.width;height=rect.height;lastCameraMode=wideBattle;renderer.setSize(width,height);fit()}
-    // Preserve the exact x/z lanes, yaw, scale and camera. Only visually
-    // place the existing fighters and their contact shadows on the GIF grass.
+    const map=Number(host.dataset?.arenaMap||0);
+    const nextLook=wideBattle&&map===0;
+    const lookChanged=nextLook!==konohaLook;
+    if(lookChanged){konohaLook=nextLook;lightScene();paintContactShadow(konohaLook);shadowMap.needsUpdate=true}
+    const resized=width!==rect.width||height!==rect.height;
+    if(resized||lastCameraMode!==wideBattle||lookChanged){
+      width=rect.width;height=rect.height;lastCameraMode=wideBattle;
+      if(resized)renderer.setSize(width,height);
+      fit();
+    }
+    // Camera changes do not affect world grounding, lanes, collision, or timing.
     visualGroundY=height>=width?-2.65:-1.1;
-    if(mapEnvironment){try{mapEnvironment.update(Number(host.dataset?.arenaMap||0),detail,visualGroundY,wideBattle)}catch(error){mapEnvironment.dispose();mapEnvironment=null;console.warn('Hybrid arena fallback',error)}}
+    if(mapEnvironment){try{mapEnvironment.update(map,detail,visualGroundY,wideBattle)}catch(error){mapEnvironment.dispose();mapEnvironment=null;console.warn('Hybrid arena fallback',error)}}
     const warp=slots.find(x=>x.effect?.pull);
     warp?.effect.restore();
     const fields=slots.filter(a=>(a.id==='pain'||a.id==='konan'&&a.technique===2)&&a.effect&&a.combatant.curHp>0&&!a.combatant.kamuiUntilRound);
@@ -176,6 +210,8 @@ function initArena3d(){
       actor.scale.setScalar(1.65*(slot.kamuiWarp===undefined?1:slot.kamuiWarp));
       actor.visible=!slot.combatant?.kamuiUntilRound&&(!unit.classList.contains('down')||effectClock<(slot.downGraceUntil||0));
       shadow.visible=detail>0&&actor.visible;
+      shadow.scale.set(konohaLook?1.10:1,konohaLook?.78:1,1);
+      shadow.rotation.z=konohaLook?-.20:0;
       const locked=slot.combatant?.sealTurns>0&&slot.combatant.curHp>0;
       if(locked&&!slot.seal)slot.seal=createTotsukaSeal(THREE,scene);
       if(slot.seal&&!slot.seal.update(actor,visualGroundY,effectClock,locked))slot.seal=null;
