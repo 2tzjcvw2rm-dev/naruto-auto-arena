@@ -49,7 +49,8 @@ function initArena3d(){
   const ctx=shadowCanvas.getContext('2d');
   function paintContactShadow(konoha){
     const gradient=ctx.createRadialGradient(32,32,2,32,32,32);
-    gradient.addColorStop(0,konoha?'rgba(18,26,20,.68)':'rgba(22,30,27,.48)');
+    gradient.addColorStop(0,konoha?'rgba(17,22,17,.84)':'rgba(22,30,27,.48)');
+    if(konoha){gradient.addColorStop(.27,'rgba(17,22,17,.56)');gradient.addColorStop(.61,'rgba(28,32,25,.22)');}
     gradient.addColorStop(1,'rgba(22,30,27,0)');
     ctx.clearRect(0,0,64,64);ctx.fillStyle=gradient;ctx.fillRect(0,0,64,64);
   }
@@ -210,8 +211,8 @@ function initArena3d(){
       actor.scale.setScalar(1.65*(slot.kamuiWarp===undefined?1:slot.kamuiWarp));
       actor.visible=!slot.combatant?.kamuiUntilRound&&(!unit.classList.contains('down')||effectClock<(slot.downGraceUntil||0));
       shadow.visible=detail>0&&actor.visible;
-      shadow.scale.set(konohaLook?1.10:1,konohaLook?.78:1,1);
-      shadow.rotation.z=konohaLook?-.20:0;
+      shadow.scale.set(konohaLook?1.12:1,konohaLook?.90:1,1);
+      shadow.rotation.z=konohaLook?-.20:0;shadow.renderOrder=konohaLook?1:0;
       const locked=slot.combatant?.sealTurns>0&&slot.combatant.curHp>0;
       if(locked&&!slot.seal)slot.seal=createTotsukaSeal(THREE,scene);
       if(slot.seal&&!slot.seal.update(actor,visualGroundY,effectClock,locked))slot.seal=null;

@@ -23,7 +23,76 @@ function placements(map,quality){
  }
  return out.filter(o=>green||o.key==='rock')
 }
+function courtyardSurface(T){
+ const canvas=document.createElement('canvas'),W=canvas.width=1024,H=canvas.height=512;
+ const g=canvas.getContext('2d');if(!g)return null;
+ const r=rng(43702);
+ function wash(x,y,rx,ry,color,strength){
+  g.save();g.translate(x,y);g.scale(rx,ry);
+  const fade=g.createRadialGradient(0,0,0,0,0,1);
+  fade.addColorStop(0,color);fade.addColorStop(1,'rgba(0,0,0,0)');
+  g.globalAlpha=strength;g.fillStyle=fade;g.fillRect(-1,-1,2,2);g.restore();
+ }
+ const bed=g.createLinearGradient(0,0,0,H);
+ bed.addColorStop(0,'#79805d');bed.addColorStop(.23,'#ada98f');bed.addColorStop(1,'#bcb8a4');
+ g.fillStyle=bed;g.fillRect(0,0,W,H);
+ // Weathered court, not a repeating tile: irregular stone cells share their edges.
+ const sites=[];
+ for(let j=0;j<8;j++)for(let i=0;i<13;i++){
+  sites.push({x:(i+.50+(r()-.5)*.92)*W/13,y:77+(j+.50+(r()-.5)*.95)*(H-77)/8,tone:r()});
+ }
+ function cell(site){
+  let poly=[[0,76],[W,76],[W,H],[0,H]];
+  for(const p of sites){
+   if(p===site)continue;
+   const dx=p.x-site.x,dy=p.y-site.y,mx=(site.x+p.x)/2,my=(site.y+p.y)/2;
+   const dist=v=>(v[0]-mx)*dx+(v[1]-my)*dy,next=[];
+   for(let i=0;i<poly.length;i++){
+    const a=poly[i],b=poly[(i+1)%poly.length],da=dist(a),db=dist(b);
+    if(da<=0)next.push(a);
+    if((da<0&&db>0)||(da>0&&db<0)){const t=da/(da-db);next.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);}
+   }
+   poly=next;
+  }
+  return poly;
+ }
+ for(const s of sites){
+  const p=cell(s);if(p.length<3)continue;
+  const shade=Math.round(170+s.tone*22);
+  g.fillStyle='rgb('+shade+','+(shade-1)+','+(shade-16)+')';
+  g.beginPath();g.moveTo(...p[0]);for(let i=1;i<p.length;i++)g.lineTo(...p[i]);g.closePath();g.fill();
+  for(let i=0;i<p.length;i++){
+   const a=p[i],b=p[(i+1)%p.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+   if(len<9||r()<.48||(a[1]===76&&b[1]===76))continue;
+   const mid=[(a[0]+b[0])*.5,(a[1]+b[1])*.5];
+   const start=r()*.37,end=.63+r()*.37;
+   const x=a[0]+(b[0]-a[0])*start,y=a[1]+(b[1]-a[1])*start;
+   const ex=a[0]+(b[0]-a[0])*end,ey=a[1]+(b[1]-a[1])*end;
+   g.lineCap='round';g.lineJoin='round';
+   g.beginPath();g.moveTo(x,y+1.05);g.lineTo(mid[0]+1.8,mid[1]+.45);g.lineTo(ex,ey+1.05);
+   g.strokeStyle='rgba(235,226,199,.40)';g.lineWidth=1.8;g.stroke();
+   g.beginPath();g.moveTo(x,y);g.lineTo(mid[0]+1.8,mid[1]-.6);g.lineTo(ex,ey);
+   g.strokeStyle='rgba(65,64,53,'+(.20+r()*.24)+')';g.lineWidth=.65+r()*1.25;g.stroke();
+   if(len>36&&r()<.24){
+    g.beginPath();g.moveTo(...mid);g.lineTo(mid[0]+(s.x-mid[0])*.48,mid[1]+(s.y-mid[1])*.48);
+    g.lineWidth=.7;g.stroke();
+   }
+  }
+ }
+ for(let i=0;i<200;i++)wash(r()*W,90+r()*(H-90),14+r()*78,9+r()*39,i%3?'#e8dbbf':'#646851',.03+r()*.12);
+ // Natural worn verges and moss at the gate; keep the center uncluttered.
+ for(let i=0;i<270;i++)wash(r()*W,73+10*Math.sin(i*1.8)+r()*36,6+r()*30,5+r()*18,i%3?'#70814c':'#acaa7c',.25+r()*.38);
+ for(const x of [292,730])wash(x,44,104,49,'#233326',.72);
+ wash(512,55,141,43,'#273a29',.77);
+ for(let i=0;i<6300;i++){
+  const x=r()*W,y=72+r()*(H-72),a=.025+r()*.19;
+  g.fillStyle=i%2?'rgba(55,60,47,'+a+')':'rgba(242,227,203,'+a+')';
+  g.fillRect(x,y,.5+r()*2.9,.5+r()*1.6);
+ }
+ const tex=new T.CanvasTexture(canvas);tex.encoding=T.sRGBEncoding;tex.anisotropy=2;return tex;
+}
 function groundTexture(T,map){
+ if(map===0)return courtyardSurface(T);
  const [soil,light,dark,path]=palettes[map],c=document.createElement('canvas');c.width=1024;c.height=512;
  const g=c.getContext('2d');if(!g)return null;
  const r=rng(3781+map);
@@ -33,25 +102,14 @@ function groundTexture(T,map){
   g.save();g.translate(x,y);g.scale(rx,ry);const v=g.createRadialGradient(0,0,0,0,0,1);v.addColorStop(0,color);v.addColorStop(1,'rgba(0,0,0,0)');g.globalAlpha=alpha;g.fillStyle=v;g.fillRect(-1,-1,2,2);g.restore()
  }
  for(let i=0;i<95;i++)patch(r()*1024,r()*512,35+r()*145,10+r()*63,i%3===0?dark:light,.15+r()*.32);
- g.globalAlpha=map===0 ? .95 : .6;g.fillStyle=path;g.beginPath();g.moveTo(140,0);g.bezierCurveTo(210,160,110,310,-60,512);g.lineTo(1084,512);g.bezierCurveTo(930,300,810,130,862,0);g.closePath();g.fill();g.globalAlpha=1;
+ g.globalAlpha=.6;g.fillStyle=path;g.beginPath();g.moveTo(140,0);g.bezierCurveTo(210,160,110,310,-60,512);g.lineTo(1084,512);g.bezierCurveTo(930,300,810,130,862,0);g.closePath();g.fill();g.globalAlpha=1;
  for(let i=0;i<240;i++)patch(r()*1024,r()*512,8+r()*49,2+r()*13,i%2?light:dark,.06+r()*.13);
  for(let i=0;i<22000;i++){g.globalAlpha=.08+r()*.19;g.fillStyle=i%2?light:dark;g.fillRect(r()*1024,r()*512,.7+r()*3.6,.5+r()*1.7)}
  for(let i=0;i<360;i++){const x=r()*1024,y=r()*512,w=1+r()*6;g.fillStyle=dark;g.globalAlpha=.18+r()*.16;g.beginPath();g.ellipse(x,y,w,w*.27,r(),0,Math.PI*2);g.fill();g.fillStyle=light;g.globalAlpha=.20;g.fillRect(x-w*.6,y-1,w,1)}
  // Ground texture is composited with the backdrop, not an opaque painted sheet.
  g.globalAlpha=1;g.globalCompositeOperation='destination-in';
- if(map===0){
-  g.fillStyle="rgba(255,255,255,.94)";g.fillRect(0,0,1024,512);
- }else{
- const fade=g.createLinearGradient(0,0,0,512);fade.addColorStop(0,'rgba(255,255,255,0)');fade.addColorStop(.25,'rgba(255,255,255,.38)');fade.addColorStop(.60,'rgba(255,255,255,.87)');fade.addColorStop(.88,'rgba(255,255,255,.87)');fade.addColorStop(1,'rgba(255,255,255,.22)');g.fillStyle=fade;g.fillRect(0,0,1024,512);}
+ const fade=g.createLinearGradient(0,0,0,512);fade.addColorStop(0,'rgba(255,255,255,0)');fade.addColorStop(.25,'rgba(255,255,255,.38)');fade.addColorStop(.60,'rgba(255,255,255,.87)');fade.addColorStop(.88,'rgba(255,255,255,.87)');fade.addColorStop(1,'rgba(255,255,255,.22)');g.fillStyle=fade;g.fillRect(0,0,1024,512);
  g.globalCompositeOperation='source-over';
- if(map===0){
-  // Paint contact shade into the ground under the shops and the gate.
-  g.fillStyle='#688149';g.fillRect(0,0,1024,74);
-  for(let i=0;i<450;i++)patch(r()*1024,r()*78,5+r()*26,2+r()*9,i%2?soil:dark,.48);
-  for(const x of [295,730])patch(x,34,93,39,'#15251d',.95);
-  for(let i=0;i<160;i++)patch(r()*1024,70+r()*24,12+r()*39,6+r()*21,i%2?soil:dark,.72);
-  for(const x of [410,512,614])patch(x,54,99,45,'#182119',.96);
- }
  const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;tex.anisotropy=2;return tex
 }
 function create(T,scene){
@@ -71,8 +129,8 @@ function create(T,scene){
  function select(map,quality){
   map=Number.isInteger(map)&&palettes[map]?map:0;quality=Math.max(0,Math.min(3,quality|0));
   if(key===map&&detail===quality)return;
-  key=map;detail=quality;const ticket=++serial;props.clear();
-  floor.material.map?.dispose();floor.material.map=groundTexture(T,map);floor.material.needsUpdate=true;floor.visible=!!floor.material.map;
+  const mapChanged=key!==map;key=map;detail=quality;const ticket=++serial;props.clear();
+  if(mapChanged){floor.material.map?.dispose();floor.material.map=groundTexture(T,map);floor.material.needsUpdate=true;floor.visible=!!floor.material.map;}
   if(map===0&&!courtyard&&window.KonohaCourtyard){
    courtyard=window.KonohaCourtyard(T);root.add(courtyard);
   }
