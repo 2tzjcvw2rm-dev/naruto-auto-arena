@@ -178,13 +178,18 @@
  }
  function palm({T,mesh,ring,slot,target,E}){
   const hand=slot.fighter.getObjectByName('RightHand');
-  const glow=mesh(new T.IcosahedronBufferGeometry(.145,1),0x8ccafa);
+  const glow=new T.Object3D();
+  const trails=[-1,1].map(side=>({side,line:stroke(T,mesh,0xa4efff,.046)}));
   const pulse=ring(0xb4faff,.075),dot=ring(0xe6d6ff,.22);
   const contact=target.home.clone().lerp(slot.home,.055);
   return (p,y)=>{
    if(hand)hand.getWorldPosition(glow.position);
    else glow.position.copy(slot.actor.position).setY(y+1.15);
-   glow.material.opacity=E(p,.12,.38)*(1-E(p,.52,.72));
+   trails.forEach(({side,line})=>line(E(p,.18,.35)*(1-E(p,.51,.67)),(pt,t)=>{
+    const u=E(p,.3,.48)*t;
+    pt.copy(glow.position).lerp(contact,u);pt.y+=(y+1.14-glow.position.y)*u+side*.2*Math.sin(Math.PI*t);
+    pt.z+=.16*Math.sin(Math.PI*t);
+   }));
    const u=E(p,.48,.8);
    for(const o of [pulse,dot]){
     o.position.copy(contact).setY(y+1.14);
@@ -194,21 +199,20 @@
   };
  }
  function guard({T,mesh,ring,slot,target,E}){
-  const arcs=Array.from({length:8},(_,i)=>ring(i%2?0x55b7ff:0xa0ecff,.018));
-  const rim=ring(0x6ce1ff),thread=mesh(new T.CylinderBufferGeometry(.023,.023,1,6),0xb9e8ff);
-  const axis=new T.Vector3(0,1,0),delta=target.home.clone().sub(slot.home);
-  thread.quaternion.setFromUnitVectors(axis,delta.clone().normalize());
-  thread.scale.y=delta.length();
+  const arcs=Array.from({length:6},(_,i)=>stroke(T,mesh,i%2?0x55b7ff:0xc4faff,.048));
+  const hands=['LeftHand','RightHand'].map(name=>slot.fighter.getObjectByName(name));
+  const start=new T.Vector3();
   return (p,y)=>{
-   const reach=E(p,0,.3),w=E(p,.15,.43)*(1-E(p,.75,1));
-   thread.position.copy(slot.home).lerp(target.home,.5).setY(y+1);
-   thread.material.opacity=slot===target?0:reach*(1-E(p,.27,.56));
-   rim.position.copy(target.home).setY(y+.05);rim.rotation.x=Math.PI/2;
-   rim.scale.setScalar(.92*w);rim.material.opacity=w;
-   arcs.forEach((o,i)=>{
-    o.position.copy(target.home).setY(y+.77);
-    o.rotation.set(.28*Math.sin(i+p*11),i*Math.PI/8+p*4,0,'YXZ');
-    o.scale.set(.95*w,1.22*w,.95*w);o.material.opacity=.68*w;
+   const reach=E(p,.09,.39),w=E(p,.09,.32)*(1-E(p,.74,.98));
+   arcs.forEach((line,i)=>{
+    const hand=hands[i%2];
+    if(hand)hand.getWorldPosition(start);else start.copy(slot.home).setY(y+1);
+    line(.91*w,(pt,t)=>{
+     const a=p*12+i*2.094+t*3.4,b=i<3?.9:-.9;
+     pt.copy(target.home);pt.x+=.86*Math.cos(a);pt.z+=.86*Math.sin(a);
+     pt.y=y+.98+b*Math.sin(a+i*.32+p*4);
+     pt.lerp(start,1-reach);
+    });
    });
   };
  }

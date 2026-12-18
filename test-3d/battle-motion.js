@@ -30,7 +30,19 @@ function mount(f,id,index){
  if(id==='hinata'){
   const rest=f.quaternion.clone();
   return {reset(){f.quaternion.copy(rest)},pose(p,k){
-   rest.copy(f.quaternion);if(k!==1||p<0)return;
+   rest.copy(f.quaternion);if(p<0)return;
+   if(k!==1){
+    const strike=E(p,.28,.47)*(1-E(p,.56,.78)),guard=E(p,.08,.27)*(1-E(p,.72,.96));
+    const sway=Math.sin(p*15);
+    f.rotateY(k===0?.34*strike:.37*sway*guard);
+    for(const side of ['Right','Left']){
+     const sign=side==='Right'?-1:1,w=k===0?(sign<0?strike:0):guard;
+     const arm=f.getObjectByName(side+'Arm'),fore=f.getObjectByName(side+'ForeArm');
+     aim(f,arm,fore,k===0?-.08:sign*.55,k===0?-.05:sign*sway*.71,1,w);
+     aim(f,fore,f.getObjectByName(side+'Hand'),k===0?.04:-sign*.42,k===0?.10:sign*sway,.94,w);
+    }
+    return;
+   }
    const w=E(p,0,.22)*(1-E(p,.71,.98)),beat=Math.sin((p-.3)*Math.PI*12);
    f.rotateY(w*(.16+.34*beat));f.rotateX(.17*w);
   }};
