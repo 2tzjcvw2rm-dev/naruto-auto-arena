@@ -204,6 +204,7 @@ function initArena3d(){
     if(mapEnvironment){try{mapEnvironment.update(map,detail,visualGroundY,wideBattle)}catch(error){mapEnvironment.dispose();mapEnvironment=null;console.warn('Hybrid arena fallback',error)}}
     const warp=slots.find(x=>x.effect?.pull);
     warp?.effect.restore();
+    const palmsInPlay=slots.filter(a=>a.id==='hinata'&&a.effect&&effectClock-a.effectAt<1400);
     const obitoMoves=slots.filter(a=>a.id==='obito'&&a.effect?.motion&&a.combatant.curHp>0&&!a.combatant.kamuiUntilRound);
     const fields=slots.filter(a=>(a.id==='pain'||a.id==='konan'&&a.technique===2)&&a.effect&&a.combatant.curHp>0&&!a.combatant.kamuiUntilRound);
     for(const slot of slots){
@@ -230,15 +231,18 @@ function initArena3d(){
       const melee=palms||enemyTarget&&slot.id!=='konan'&&slot.id!=='itachi'&&(slot.id==='sasuke'?slot.technique===1:slot.technique===0||kind==='melee'||slot.id==='naruto'&&slot.technique===1);
       // Distinct readable phases: anticipate, approach, plant, strike, retreat.
       const ease=(t,a,b)=>THREE.MathUtils.smoothstep(t,a,b);
-      const advance=p<0?0:palms?ease(p,.09,.3)*(1-ease(p,.72,.98)):slot.id==='sasuke'&&slot.technique===1?ease(p,.24,.51)*(1-ease(p,.73,.98)):slot.id==='naruto'&&slot.technique<2?ease(p,slot.technique===1?.28:.22,slot.technique===1?.55:.43)*(1-ease(p,.77,.98)):ease(p,.10,.31)*(1-ease(p,.60,.93));
+      const advance=p<0?0:slot.id==='hinata'&&slot.technique===0?
+        ease(p,.23,.49)*(1-ease(p,.67,.94)):palms?ease(p,.19,.31)*(1-ease(p,.72,.98)):slot.id==='sasuke'&&slot.technique===1?ease(p,.24,.51)*(1-ease(p,.73,.98)):slot.id==='naruto'&&slot.technique<2?ease(p,slot.technique===1?.28:.22,slot.technique===1?.55:.43)*(1-ease(p,.77,.98)):ease(p,.10,.31)*(1-ease(p,.60,.93));
       const impact=p<0?0:ease(p,.42,.52)*(1-ease(p,.59,.73));
       slot.phase=p<0?'idle':p<.10?'anticipate':p<.31?'approach':p<.43?'windup':p<.62?'strike':p<.93?'retreat':'recover';
       actor.position.copy(home);
       let yaw=direction*Math.PI/2;
+      if(slot.id==='hinata'&&p>=0&&slot.technique===2&&target&&target!==slot)
+        yaw=Math.atan2(target.home.x-home.x,target.home.z-home.z);
       if(enemyTarget&&p>=0){
         const dx=target.home.x-home.x,dz=target.home.z-home.z,distance=Math.max(.01,Math.hypot(dx,dz));
         yaw=Math.atan2(dx,dz);
-        const travel=slot.id==='obito'?(slot.technique===0?.31:.16):slot.id==='pain'||slot.id==='konan'||slot.id==='madara'||slot.id==='kakashi'||susanoo||slot.id==='naruto'&&slot.technique===2||slot.id==='sasuke'&&slot.technique!==1?0:melee?Math.max(0,distance-((slot.id==='hinata'||slot.id==='naruto'||slot.id==='sasuke'||slot.id==='kakashi')?0.70:1.2)):.16;
+        const travel=slot.id==='obito'?(slot.technique===0?.31:.16):slot.id==='pain'||slot.id==='konan'||slot.id==='madara'||slot.id==='kakashi'||susanoo||slot.id==='naruto'&&slot.technique===2||slot.id==='sasuke'&&slot.technique!==1?0:melee?Math.max(0,distance-(slot.id==='hinata'?(palms?.65:.66):(slot.id==='naruto'||slot.id==='sasuke'||slot.id==='kakashi')?0.70:1.2)):.16;
         actor.position.x+=dx/distance*travel*advance;
         actor.position.z+=dz/distance*travel*advance;
       }
@@ -249,11 +253,16 @@ function initArena3d(){
         for(const ms of contact.times)if(elapsed>=ms)slot.hitAt=contact.start+ms;
         if(elapsed>=contact.times[contact.times.length-1])slot.combo=null;
       }
+      const sourcePalm=palmsInPlay.find(a=>a.target===slot&&a.technique!==2);
+      const flurry=sourcePalm?.technique===1;
+      const lastPalm=flurry&&effectClock-sourcePalm.effectAt>=window.HinataTechniques.comboTimes[window.HinataTechniques.comboTimes.length-1];
       const hitAge=slot.hitAt===undefined?-1:effectClock-slot.hitAt;
       if(hitAge>=0&&hitAge<420&&slot.hitFrom){
         recoil.subVectors(home,slot.hitFrom);recoil.y=0;
         if(recoil.lengthSq()>.0001){
-          recoil.normalize();actor.position.addScaledVector(recoil,.26*Math.sin(Math.PI*hitAge/420));
+          const reach=flurry?(lastPalm?.48:.115):sourcePalm?.39:.26;
+          const span=flurry&&!lastPalm?74:420;
+          recoil.normalize();actor.position.addScaledVector(recoil,reach*Math.sin(Math.PI*Math.min(1,hitAge/span)));
         }
       }
       const delta=Math.atan2(Math.sin(yaw-actor.rotation.y),Math.cos(yaw-actor.rotation.y));
@@ -261,10 +270,14 @@ function initArena3d(){
       // Slight full-body response also works for the unrigged user GLBs.
       actor.rotation.z=(p>=0?-.045*direction*impact:0)
         +(hitAge>=0&&hitAge<420?-.035*direction*Math.sin(Math.PI*hitAge/420):0);
+      if(sourcePalm&&hitAge>=0){
+        const duration=flurry&&!lastPalm?76:348;
+        actor.rotation.z+=direction*(flurry&&!lastPalm?.12:.29)*Math.sin(Math.PI*Math.min(1,hitAge/duration));
+      }
       if(slot.id==='hinata'&&p>=0){
         const left=window.HinataTechniques?.beat(elapsed,0)??0,right=window.HinataTechniques?.beat(elapsed,1)??0;
         const planted=ease(p,.10,.33)*(1-ease(p,.74,.96));
-        actor.rotation.z+=direction*(slot.technique===1?.12*(left-right):slot.technique===2?.085*planted:-.15*impact);
+        actor.rotation.z+=direction*(slot.technique===1?.055*(left-right):slot.technique===2?.055*planted:-.06*impact);
       }
       slot.layers?.reset();
       if(locked)slot.lockClock??=clock;else slot.lockClock=null;
@@ -278,6 +291,25 @@ function initArena3d(){
       if(slot.id==='obito')window.ObitoCombat?.posture(actor,p,slot.technique,direction);
       // Recompute footing after all rotations; shadows remain on the GIF grass.
       actor.position.y=0;bodyBounds(slot);actor.position.y=visualGroundY-bounds.min.y;
+      if(slot.id==='hinata'&&p>=0){
+        // Plant the open palm at the near side of the chest, including diagonal lanes.
+        if(slot.technique===0&&enemyTarget){
+          const palm=slot.fighter.getObjectByName('RightHandMiddle1');
+          const press=ease(elapsed,590,760)*(1-ease(elapsed,790,975));
+          if(palm&&press){
+            recoil.subVectors(target.home,home).setY(0).normalize();
+            const contact=palm.matrixWorld.elements;
+            const gap=(target.home.x-contact[12])*recoil.x+(target.home.z-contact[14])*recoil.z;
+            actor.position.addScaledVector(recoil,press*THREE.MathUtils.clamp(gap-.13,-.07,.19));
+          }
+        }
+        // Static mesh bounds do not follow the ankle bones when the torso leans.
+        const l=slot.fighter.getObjectByName('LeftFoot'),r=slot.fighter.getObjectByName('RightFoot');
+        if(l&&r){
+          const ankle=Math.min(l.matrixWorld.elements[13],r.matrixWorld.elements[13]);
+          actor.position.y+=THREE.MathUtils.clamp(bounds.min.y+.105-ankle,-.22,.10)*ease(p,0,.14)*(1-ease(p,.76,1));
+        }
+      }
       for(const caster of fields){
         if(!caster.effect)continue;
         caster.effect.motion(slot,effectClock-caster.effectAt,painOffset);
@@ -295,6 +327,15 @@ function initArena3d(){
       shadow.position.set(actor.position.x,visualGroundY+.012,actor.position.z);
       if(slot.onImpact&&slot.id!=='pain'&&!(slot.id==='konan')&&slot.id!=='naruto'&&slot.id!=='sasuke'&&!(slot.id==='kakashi'||slot.id==='madara')&&elapsed>=slot.impactMs){const impact=slot.onImpact;slot.onImpact=null;impact();}
       const label=slotPoint(slot,1.98);
+      // Separate the two HUD stacks only during Hinata's choreography.
+      const pair=palmsInPlay.find(a=>a===slot||a.target===slot);
+      if(pair){
+        const age=effectClock-pair.effectAt,weight=ease(age,0,145)*(1-ease(age,1120,1395));
+        const sign=pair.target.home.x>=pair.home.x?1:-1;
+        const shift=pair===pair.target?0:(pair===slot?-sign:sign)*25;
+        label.x=Math.max(38,Math.min(width-38,label.x+shift*weight));
+        label.y-=32*weight;
+      }
       unit.style.setProperty('left',label.x+'px','important');unit.style.setProperty('top',label.y+'px','important');
     }
     const titan=slots.find(x=>['madara','itachi','naruto'].includes(x.id)&&(x.technique===2||x.id==='madara'&&x.technique===1)&&x.effect?.camera);

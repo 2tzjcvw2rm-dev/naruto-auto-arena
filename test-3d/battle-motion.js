@@ -29,22 +29,36 @@ function aim(base,bone,end,x,y,z,w){
 function mount(f,id,index){
  if(id==='hinata'){
   const rest=f.quaternion.clone();
+  const arms=['Left','Right'].map(side=>['Arm','ForeArm','Hand'].map(part=>f.getObjectByName(side+part)));
+  const legs=['Left','Right'].map(side=>['UpLeg','Leg','Foot'].map(part=>f.getObjectByName(side+part)));
+  // Aim relative to the actor, so counter-rotation of the torso never steers the palm off target.
   return {reset(){f.quaternion.copy(rest)},pose(p,k){
    rest.copy(f.quaternion);if(p<0)return;
-   if(k!==1){
-    const strike=E(p,.28,.47)*(1-E(p,.56,.78)),guard=E(p,.08,.27)*(1-E(p,.72,.96));
-    const sway=Math.sin(p*15);
-    f.rotateY(k===0?.34*strike:.37*sway*guard);
-    for(const side of ['Right','Left']){
-     const sign=side==='Right'?-1:1,w=k===0?(sign<0?strike:0):guard;
-     const arm=f.getObjectByName(side+'Arm'),fore=f.getObjectByName(side+'ForeArm');
-     aim(f,arm,fore,k===0?-.08:sign*.55,k===0?-.05:sign*sway*.71,1,w);
-     aim(f,fore,f.getObjectByName(side+'Hand'),k===0?.04:-sign*.42,k===0?.10:sign*sway,.94,w);
+   const ms=p*1400,w=E(ms,0,175)*(1-E(ms,1070,1380));
+   const push=E(ms,520,760)*(1-E(ms,823,1110));
+   const beat=side=>window.HinataTechniques?.beat(ms,side)||0;
+   const turn=k===0?.55-.94*push:k===1?.65*(beat(0)-beat(1))+.58*(1-E(ms,260,440)):.47*Math.sin(p*10);
+   f.rotateY(turn*w);f.rotateX(w*(k===0?.27*push:k===1?.15:.04));
+   legs.forEach(([thigh,calf,foot],i)=>{
+    const side=i?-1:1,stance=k===2?.17:.36;
+    aim(f.parent||f,thigh,calf,side*.16,-1,side*stance+.20,w);
+    aim(f.parent||f,calf,foot,side*.1,-1,side*stance-.20,w);
+   });
+   arms.forEach(([upper,lower,hand],i)=>{
+    const side=i?-1:1,hit=k===1?beat(i):i?push:0;
+    const open=1-hit,base=f.parent||f;
+    if(k===2){
+     const angle=ms*.0077+i*Math.PI;
+     aim(base,upper,lower,side*.77,-.23+.93*Math.sin(angle),.32+.55*Math.cos(angle),w);
+     aim(base,lower,hand,side*.58*Math.cos(angle),.34+.88*Math.sin(angle+.68),.78,w);
+    }else{
+     const lead=k===0?!i:i,high=k===0?-.19:i?-.28:.015;
+     const retract=k===0?push:beat(1-i);
+     aim(base,upper,lower,side*(.52*open+.12),-.62*open+high*hit,
+       (lead?.72:-.73)*open+hit-1.1*retract,w);
+     aim(base,lower,hand,-side*(.36*open+.1),.66*open+high*hit-.62*retract,1,w);
     }
-    return;
-   }
-   const w=E(p,0,.22)*(1-E(p,.71,.98)),beat=Math.sin((p-.3)*Math.PI*12);
-   f.rotateY(w*(.16+.34*beat));f.rotateX(.17*w);
+   });
   }};
  }
  if(!cues[id])return null;

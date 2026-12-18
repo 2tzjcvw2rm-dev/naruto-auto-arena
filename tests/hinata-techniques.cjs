@@ -18,12 +18,15 @@ for(const side of ['allyTeam','foeTeam'])for(let k=0;k<3;k++){
   for(const obj of effectNode.children)assert(obj.position.toArray().every(Number.isFinite));
  }
  const cleanup={geometry:0,material:0};
+ const expected={geometry:new Set(effectNode.children.map(o=>o.geometry)).size,material:new Set(effectNode.children.map(o=>o.material)).size};
  for(const a of new Set(effectNode.children.map(x=>x.geometry)))a.addEventListener('dispose',()=>cleanup.geometry++);
  for(const a of new Set(effectNode.children.map(x=>x.material)))a.addEventListener('dispose',()=>cleanup.material++);
  assert(!effect.update(1400,0));assert(!effect.update(1450,0));effect.dispose();
- assert.equal(scene.children.length,0);assert(cleanup.geometry>=4&&cleanup.material>=objects);
+ assert.equal(scene.children.length,0);assert.deepEqual(cleanup,expected);
 }
-assert.deepEqual(HinataTechniques.comboTimes,[450,578,691,794,932]);
+const beats=HinataTechniques.comboTimes;
+assert.equal(beats.length,7);assert.equal(beats[0],450);assert.equal(beats[beats.length-1],932);
+for(let i=2;i<beats.length;i++)assert(beats[i]-beats[i-1]<beats[i-1]-beats[i-2]);
 for(const [i,ms] of HinataTechniques.comboTimes.entries())assert(HinataTechniques.beat(ms,i%2)>HinataTechniques.beat(ms,1-i%2));
 assert.equal(HinataTechniques.beat(0,0),0);
-console.log('PASS Hinata: three effects on both teams, hand/ground motion, five alternating visual hits, disposal.');
+console.log('PASS Hinata: three effects on both teams, hand/ground motion, accelerating alternating visual hits, disposal.');
