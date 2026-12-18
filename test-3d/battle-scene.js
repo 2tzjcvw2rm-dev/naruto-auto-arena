@@ -125,7 +125,7 @@ function initArena3d(){
           sasuke: SasukeCombat,kakashi: KakashiCombat}[active.id];
         const hit=combatModule?.impactTimes?.[technique]??(active.id==='naruto'?
           [1680,1426,2664][technique]:active.id==='itachi'?active.impactMs:760);
-        if(active.layers&&active.id!=='hinata'&&active.effect&&!(technique===2&&['pain','konan','kakashi','itachi','naruto'].includes(active.id))){
+        if(active.layers&&active.id!=='hinata'&&active.id!=='obito'&&active.effect&&!(technique===2&&['pain','konan','kakashi','itachi','naruto'].includes(active.id))){
           const effect=active.effect,flow=ArenaMotion.flow(scene,active,duration,hit,combatModule?.comboTimes);
           const update=effect.update.bind(effect),dispose=effect.dispose.bind(effect);
           let cleaned=false;
@@ -204,6 +204,7 @@ function initArena3d(){
     if(mapEnvironment){try{mapEnvironment.update(map,detail,visualGroundY,wideBattle)}catch(error){mapEnvironment.dispose();mapEnvironment=null;console.warn('Hybrid arena fallback',error)}}
     const warp=slots.find(x=>x.effect?.pull);
     warp?.effect.restore();
+    const obitoMoves=slots.filter(a=>a.id==='obito'&&a.effect?.motion&&a.combatant.curHp>0&&!a.combatant.kamuiUntilRound);
     const fields=slots.filter(a=>(a.id==='pain'||a.id==='konan'&&a.technique===2)&&a.effect&&a.combatant.curHp>0&&!a.combatant.kamuiUntilRound);
     for(const slot of slots){
       const {unit,actor,shadow,side,home,motion}=slot;
@@ -237,7 +238,7 @@ function initArena3d(){
       if(enemyTarget&&p>=0){
         const dx=target.home.x-home.x,dz=target.home.z-home.z,distance=Math.max(.01,Math.hypot(dx,dz));
         yaw=Math.atan2(dx,dz);
-        const travel=slot.id==='pain'||slot.id==='konan'||slot.id==='madara'||slot.id==='kakashi'||susanoo||slot.id==='naruto'&&slot.technique===2||slot.id==='sasuke'&&slot.technique!==1?0:melee?Math.max(0,distance-((slot.id==='hinata'||slot.id==='naruto'||slot.id==='sasuke'||slot.id==='kakashi')?0.70:1.2)):.16;
+        const travel=slot.id==='obito'?(slot.technique===0?.31:.16):slot.id==='pain'||slot.id==='konan'||slot.id==='madara'||slot.id==='kakashi'||susanoo||slot.id==='naruto'&&slot.technique===2||slot.id==='sasuke'&&slot.technique!==1?0:melee?Math.max(0,distance-((slot.id==='hinata'||slot.id==='naruto'||slot.id==='sasuke'||slot.id==='kakashi')?0.70:1.2)):.16;
         actor.position.x+=dx/distance*travel*advance;
         actor.position.z+=dz/distance*travel*advance;
       }
@@ -269,6 +270,7 @@ function initArena3d(){
         slot.fighter.rotation.x=-.07*Math.sin(Math.PI*p)+.08*ease(p,.60,.72)*(1-ease(p,.76,1));
       }else if(slot.id==='madara')slot.fighter.rotation.x=0;
       slot.layers?.pose(p,slot.technique,slot.lockClock??effectClock,hitAge);
+      if(slot.id==='obito')window.ObitoCombat?.posture(actor,p,slot.technique,direction);
       // Recompute footing after all rotations; shadows remain on the GIF grass.
       actor.position.y=0;bodyBounds(slot);actor.position.y=visualGroundY-bounds.min.y;
       for(const caster of fields){
@@ -276,6 +278,10 @@ function initArena3d(){
         caster.effect.motion(slot,effectClock-caster.effectAt,painOffset);
         actor.position.add(painOffset);
         if(caster!==slot&&caster.technique===2)actor.rotation.z+=direction*painOffset.y*.21;
+      }
+      for(const caster of obitoMoves){
+        caster.effect?.motion(slot,effectClock-caster.effectAt,painOffset);
+        if(caster.effect?.motion)actor.position.add(painOffset);
       }
       if(locked){actor.position.x=home.x;actor.position.z=home.z}
       shadow.position.set(actor.position.x,visualGroundY+.012,actor.position.z);
@@ -290,6 +296,13 @@ function initArena3d(){
     const focus=!titan&&slots.find(x=>x.id==='kakashi'&&x.technique===2&&x.effect);
     const focusAge=focus?(effectClock-focus.effectAt)/KakashiCombat.durations[2]:-1;
     camera.zoom=focusAge>=0?1+.10*THREE.MathUtils.smoothstep(focusAge,.04,.16)*(1-THREE.MathUtils.smoothstep(focusAge,.26,.40)):1;
+    if(wideBattle&&!titan&&!focus){
+      const rewind=obitoMoves.find(x=>x.technique===2&&x.effect);
+      if(rewind){
+        const p=(effectClock-rewind.effectAt)/window.ObitoCombat.duration;
+        camera.zoom*=1+.13*THREE.MathUtils.smoothstep(p,.06,.28)*(1-THREE.MathUtils.smoothstep(p,.57,.94));
+      }
+    }
     const cut=fields.find(x=>x.effect&&x.technique===2);
     const storm=!titan&&!focus&&slots.find(x=>x.id==='sasuke'&&x.technique===2&&x.effect);
     const dragon=storm||(!titan&&!focus)&&slots.find(x=>x.id==='kakashi'&&x.technique===1&&x.effect);

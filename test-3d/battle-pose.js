@@ -40,7 +40,7 @@ function sealPose(fighter,id){
   if(!mesh.isMesh||mesh.isSkinnedMesh||Array.isArray(mesh.material))return;
   const source=mesh.geometry,mat=mesh.material,g=source.clone(),pos=g.attributes.position;
   if(!pos)return;
-  const draw=pos.clone(),send=pos.clone();
+  const draw=pos.clone(),send=pos.clone(),sign=pos.clone(),eye=pos.clone();
   for(let i=0;i<pos.count;i++){
    const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
    if(id==='obito'){
@@ -55,6 +55,8 @@ function sealPose(fighter,id){
     const reach=side<0?1:.28;
     send.setXYZ(i,x*c+y*s-.57*arm*side*reach,y*c-x*s-1.13*arm*reach-.27*head+.28*side*step,
      z+.66*arm*reach-.09*ease(z,.12,1.6));
+    sign.setXYZ(i,x*(1-.39*arm),y-.44*arm-.14*head,z+.39*arm-.09*torso);
+    eye.setXYZ(i,x*(1-.31*arm),y-.43*arm-.27*head,z+.57*arm+.12*head);
     continue;
    }
    const foot=1-ease(y,.12,.86),bend=ease(y,.06,.69),head=ease(y,1.73,1.93);
@@ -62,14 +64,22 @@ function sealPose(fighter,id){
    draw.setXYZ(i,x*.98,y-.12*bend+.085*arm,z+.09*head-.064*arm+.1*foot*Math.sign(x));
    send.setXYZ(i,x*(1+.25*arm),y-.23*arm-.048*bend,z+.18*arm+.052*bend+.15*foot*Math.sign(x));
   }
-  g.morphAttributes.position=[draw,send];mesh.geometry=g;
+  g.morphAttributes.position=id==='obito'?[draw,send,sign,eye]:[draw,send];mesh.geometry=g;
   mesh.material=mat.clone();mesh.material.morphTargets=true;mesh.updateMorphTargets();
   parts.push({mesh,source,mat});
  });
  return {update(p,k){
   const w=(k===1||k===2||id==='obito'&&k===0)?ease(p,0,.21)*(1-ease(p,.64,.98)):0,send=ease(p,.22,.44);
   for(const {mesh} of parts){
-   mesh.morphTargetInfluences[0]=w*(1-send);mesh.morphTargetInfluences[1]=w*send;
+   if(id==='obito'){
+    const k1=k===1?w:0,k2=k===2?w:0;
+    mesh.morphTargetInfluences[0]=k===0?w*(1-send):0;
+    mesh.morphTargetInfluences[1]=k===0?w*send:0;
+    mesh.morphTargetInfluences[2]=k1*.74+k2*(1-send)*.76;
+    mesh.morphTargetInfluences[3]=k1*.26+k2*send*.97;
+   }else{
+    mesh.morphTargetInfluences[0]=w*(1-send);mesh.morphTargetInfluences[1]=w*send;
+   }
   }
  },dispose(){
   for(const {mesh,mat,source} of parts){
