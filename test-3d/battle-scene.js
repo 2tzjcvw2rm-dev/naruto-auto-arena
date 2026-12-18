@@ -112,7 +112,7 @@ function initArena3d(){
       if(active.id==='madara'&&technique===0)active.targets=slots.filter(x=>x.side===targetSide&&!x.unit.classList.contains('down')&&!x.combatant?.kamuiUntilRound);
       const susanoo=active.id==='madara'&&technique===2;
       const duration=active.id==='pain'?PainCombat.durations[technique]:active.id==='konan'?KonanCombat.durations[technique]:active.id==='madara'?MadaraCombat.durations[technique]:active.id==='kakashi'?KakashiCombat.durations[technique]:active.id==='naruto'?NarutoCombat.durations[technique]:active.id==='sasuke'?SasukeCombat.durations[technique]:active.id==='itachi'&&technique===2?3800:susanoo?2300:1400;
-      if(technique===2&&active.id!=='sasuke'&&active.id!=='pain'&&active.id!=='konan')window.BattleCinematics?.start({
+      if(technique===2&&active.id!=='sasuke'&&active.id!=='pain'&&active.id!=='konan'&&active.id!=='hinata')window.BattleCinematics?.start({
         id:active.id,side,label:globalThis.ArenaTechniques?.get(active.id,2)?.label||(skills[active.id]||[])[2],now:effectClock,duration
       });
       const visual=(jutsuVisuals[active.id]||jutsuVisuals.naruto)[technique];
@@ -136,7 +136,7 @@ function initArena3d(){
         for(const victim of active.targets){
           victim.hitAt=active.id==='kakashi'&&technique===2?Infinity:effectClock+hit;
           victim.combo=active.id==='hinata'&&technique===1?
-            {start:effectClock,times:[450,578,691,794,932]}:null;
+            {start:effectClock,times:window.HinataTechniques?.comboTimes||[450,578,691,794,932]}:null;
           if(victim===target&&technique===0&&combatModule?.comboTimes){
             victim.combo={start:effectClock,times:combatModule.comboTimes};
           }
@@ -261,6 +261,11 @@ function initArena3d(){
       // Slight full-body response also works for the unrigged user GLBs.
       actor.rotation.z=(p>=0?-.045*direction*impact:0)
         +(hitAge>=0&&hitAge<420?-.035*direction*Math.sin(Math.PI*hitAge/420):0);
+      if(slot.id==='hinata'&&p>=0){
+        const left=window.HinataTechniques?.beat(elapsed,0)??0,right=window.HinataTechniques?.beat(elapsed,1)??0;
+        const planted=ease(p,.10,.33)*(1-ease(p,.74,.96));
+        actor.rotation.z+=direction*(slot.technique===1?.12*(left-right):slot.technique===2?.085*planted:-.15*impact);
+      }
       slot.layers?.reset();
       if(locked)slot.lockClock??=clock;else slot.lockClock=null;
       if(motion)motion(suspended||locked?0:dt*tempo,slot.lockClock??clock,p>=0,p,slot.technique);

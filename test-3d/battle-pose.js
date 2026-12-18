@@ -122,17 +122,35 @@ window.BattlePose={
           fore=name.endsWith('-forearm'),thigh=name.endsWith('-thigh'),
           calf=name.endsWith('-calf'),foot=name.endsWith('-foot');
         const sign=right?1:-1;
-        if(id==='hinata'&&technique===1&&!idle){
-          const stance=ease(p,0,.16)*(1-ease(p,.69,.98));
-          const beat=Math.sin((p-.3)*Math.PI*12)*ease(p,.22,.3)*(1-ease(p,.65,.78));
-          const reach=stance*(.5+.5*sign*beat);
-          if(arm){bone.rotation.x-=.44*stance+.88*reach;bone.rotation.z+=sign*.35*stance;}
-          if(fore)bone.rotation.x-=sign*(stance-.85*reach);
-          if(name.endsWith('-hand'))bone.rotation.z+=sign*.54*reach;
-          if(name==='head')bone.rotation.y-=.19*beat;
-          if(thigh)bone.rotation.x+=sign*(.27*stance+.09*beat);
-          if(calf)bone.rotation.x-=.18*stance;
-          if(foot)bone.rotation.x+=.11*stance;
+        if(id==='hinata'&&!idle){
+          const stance=ease(p,.015,.18)*(1-ease(p,.72,.98));
+          const strike=ease(p,.35,.46)*(1-ease(p,.53,.69));
+          const rolling=(window.HinataTechniques?.beat(p*1400,right?1:0)??0);
+          const spread=ease(p,.20,.43)*(1-ease(p,.77,.95));
+          const wind=Math.sin(p*22+sign*.7)*spread;
+          if(technique===0){
+            if(arm){bone.rotation.x-=.45*stance+(right?1.03*strike:.18*strike);bone.rotation.z+=sign*(.23*stance+.18*strike);}
+            if(fore)bone.rotation.x-=sign*(.80*stance-(right?.72:.15)*strike);
+            if(name.endsWith('-hand'))bone.rotation.z+=sign*.44*strike;
+            if(name==='head')bone.rotation.y+=.14*stance-.28*strike;
+            if(thigh)bone.rotation.x+=sign*(.31*stance+.16*strike);
+            if(calf)bone.rotation.x-=.20*stance;
+          }else if(technique===1){
+            if(arm){bone.rotation.x-=.38*stance+1.04*rolling;bone.rotation.z+=sign*(.27*stance+.22*rolling);}
+            if(fore)bone.rotation.x-=sign*(.80*stance-.72*rolling);
+            if(name.endsWith('-hand'))bone.rotation.z+=sign*.41*rolling;
+            if(name==='head')bone.rotation.y-=sign*.15*rolling;
+            if(thigh)bone.rotation.x+=sign*(.24*stance+.15*rolling);
+            if(calf)bone.rotation.x-=.21*stance;
+          }else{
+            if(arm){bone.rotation.x-=.72*stance+.27*wind;bone.rotation.z+=sign*(.12*stance+.83*spread);}
+            if(fore)bone.rotation.x-=sign*(.88*stance-.53*spread+.12*wind);
+            if(name.endsWith('-hand'))bone.rotation.z+=sign*(.24*stance+.31*spread);
+            if(name==='head')bone.rotation.x=-.11*stance+rest.x+.07*spread;
+            if(thigh)bone.rotation.x+=sign*.23*stance;
+            if(calf)bone.rotation.x-=.24*stance;
+          }
+          if(foot)bone.rotation.x+=.10*stance;
           continue;
         }
         if(id==='kakashi'){
