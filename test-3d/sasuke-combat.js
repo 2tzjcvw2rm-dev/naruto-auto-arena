@@ -44,7 +44,7 @@ function createKatonFlame(){
      float radius=length(p);
      float body=.87-radius+churn+tips*(.14+.32*burst);
      float wake=.69-abs(p.y)-.21*back+churn*1.46;
-     wake=min(wake,min(back-.12,trail-back+.09*eddy));
+     wake=min(wake,min(-p.x-.12,trail-back+.09*eddy));
      float heat=max(body,wake);
      float alpha=smoothstep(-.065,.015,heat);
      float halo=.36*exp(-5.*abs(heat))*smoothstep(-.55,0.,heat);
@@ -52,7 +52,8 @@ function createKatonFlame(){
      col=mix(col,vec3(1.,.72,.045),smoothstep(.15,.36,heat));
      col=mix(col,vec3(1.,.97,.57),smoothstep(.34,.57,heat));
      col=mix(col,vec3(1.,1.,.91),smoothstep(.55,.85,heat));
-     gl_FragColor=vec4(col,fade*max(alpha,halo));
+     float edge=min(min(q.x+3.6,1.8-q.x),1.8-abs(q.y));
+     gl_FragColor=vec4(col,fade*max(alpha,halo)*smoothstep(0.,.28,edge));
     }`
   });
 
