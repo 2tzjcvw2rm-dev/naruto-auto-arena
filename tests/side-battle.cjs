@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const root=require('node:path').resolve(__dirname,'..');process.chdir(root);
 const context={console,TextDecoder,TextEncoder,ArrayBuffer,Uint8Array,Float32Array,setTimeout,clearTimeout,performance,URL,Blob};
-context.window=context;context.self=context;context.document={hidden:false,querySelector:()=>null,createElement:()=>({getContext:()=>({createRadialGradient:()=>({addColorStop(){}}),fillRect(){},fillText(){}})})};
+context.window=context;context.self=context;context.document={hidden:false,querySelector:()=>null,createElement:()=>({getContext:()=>({createRadialGradient:()=>({addColorStop(){}}),clearRect(){},fillRect(){},fillText(){}})})};
 vm.createContext(context);const run=s=>vm.runInContext(s,context);const load=p=>run(fs.readFileSync(p,'utf8'));
 load('test-3d/vendor/three.min.js');load('test-3d/vendor/GLTFLoader.js');
 const html=fs.readFileSync(process.env.NARUTO_TEST_PAGE||'test-3d/index.html','utf8');

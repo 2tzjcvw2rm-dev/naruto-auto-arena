@@ -8,6 +8,10 @@ for (const page of ['index.html', 'test-3d/index.html']) {
   const run = code => vm.runInContext(code, ctx);
   const html = fs.readFileSync(page, 'utf8');
   for (const file of ['vendor/three.min.js', 'pain-combat.js']) run(fs.readFileSync('test-3d/' + file, 'utf8'));
+  if(!html.includes('const duets='))run('var battleRoundNumber=1;');
+  require('./arena-check.cjs').installRules(run,html);
+  // The AI intentionally saves the area attack against one healthy target. Use the game's lab override for isolated casts.
+  if(html.includes('const duets='))run("const lab={hp:false};match.key='lab'");
   run(html.slice(html.indexOf('const skills='), html.indexOf('const jutsuVisuals=')));
   run(html.slice(html.indexOf('function battleAction('), html.indexOf('function finishBattle(')));
   run(`
@@ -15,11 +19,11 @@ for (const page of ['index.html', 'test-3d/index.html']) {
     Math.random=()=>0;
     const document={querySelectorAll:()=>[],querySelector:()=>null};
     function el(){return {classList:{add(){},toggle(){}}};}
-    function renderTeams(){} function showDamage(){} function log(){}
+    function contactPopV4(){};function renderTeams(){} function showDamage(){} function log(){}
     let allies,foes,fx,caster,victims,slot,targets;
     const scene=new THREE.Scene(), delta=new THREE.Vector3();
     function setup(n,reverse,row){
-      caster={id:'pain',name:'Пейн',atk:28,bonusCrit:20,bonusCritDamage:25,curHp:900,rage:0,buff:3};
+      caster={id:'pain',name:'Пейн',atk:28,bonusCrit:20,bonusCritDamage:reverse?0:25,curHp:900,rage:0,buff:3};
       victims=Array.from({length:n},(_,i)=>({id:'unit'+i,curHp:10000}));
       allies=reverse?victims:[caster]; foes=reverse?[caster]:victims;
       const direction=reverse?-1:1;
@@ -31,12 +35,12 @@ for (const page of ['index.html', 'test-3d/index.html']) {
       slot.onImpact=impact;
       fx=PainCombat.create(scene,slot,targets[j],k);
     }
-    function cast(){battleAction(caster,allies.includes(caster)?allies:foes,victims);}
+    function cast(){if(typeof lab!=='undefined')lab.force=caster.rage/50;battleAction(caster,allies.includes(caster)?allies:foes,victims);}
   `);
   for(const reverse of [false,true]) for(const row of [1.35,4.45]) for(let n=1;n<=5;n++) for(const speed of [1,2,3]) {
     run(`setup(${n},${reverse},${row})`);
     for(let k=0;k<3;k++){
-      run('victims.forEach(v=>v.curHp=10000);cast()');
+      run(`caster.rage=${50*k};caster.reserve=false;caster.cooldown=0;victims.forEach(v=>{v.curHp=10000;v.exposed=0});cast()`);
       assert.equal(run('fx.inspect().technique'),k);
       const impact=run(`PainCombat.impactTimes[${k}]`);
       for(let t=0;t<impact;t+=80*speed) run(`fx.update(${t},-2.65)`);

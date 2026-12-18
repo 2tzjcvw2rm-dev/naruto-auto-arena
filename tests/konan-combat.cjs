@@ -7,7 +7,7 @@ for(const page of ['index.html','test-3d/index.html']){
  require('./arena-check.cjs').installRules(run,h);
  run(h.slice(h.indexOf('const skills='),h.indexOf('const jutsuVisuals=')));
  run(h.slice(h.indexOf('function battleAction('),h.indexOf('function finishBattle(')));
- run(`const s={formation:{},damage:0,critChance:0,critDamage:150};const document={querySelectorAll:()=>[]};function el(){return {classList:{add(){},toggle(){}},textContent:''}};function log(){}function renderTeams(){}function showDamage(){}
+ run(`const s={formation:{},damage:0,critChance:0,critDamage:150};const document={querySelectorAll:()=>[]};function el(){return {classList:{add(){},toggle(){}},textContent:''}};function log(){}function contactPopV4(){};function renderTeams(){}function showDamage(){}
  let allies=[{id:'konan',name:'Konan',atk:20,curHp:1000,rage:0,buff:0}];let foes=Array.from({length:5},(_,i)=>({id:'f'+i,curHp:10000}));let fx;const scene=new THREE.Scene();const slot={id:'konan',home:new THREE.Vector3(-3,0,0),effectAt:0};const targets=foes.map((u,i)=>({id:u.id,home:new THREE.Vector3(2+i*.3,0,i*.6-1.2)}));function playJutsu(u,s,si,ts,ti,a,support,impact){slot.targets=targets;slot.onImpact=impact;fx=KonanCombat.create(scene,slot,targets[ti],a);}`);
  for(const speed of [1,2,3])for(let action=0;action<Number(process.env.KONAN_STAGES||3);action++){
  c.action=action;run('allies[0].rage=action*50;foes.forEach(x=>x.curHp=10000);fixtureAction(allies[0],allies,foes)');

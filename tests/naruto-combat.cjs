@@ -10,7 +10,7 @@ for(const file of ['index.html','test-3d/index.html']){
  run(html.slice(html.indexOf('const skills='),html.indexOf('const jutsuVisuals=')));
  run(html.slice(html.indexOf('function battleAction('),html.indexOf('function finishBattle(')));
  run(`const s={formation:{},critChance:0,damage:0,critDamage:150};const document={querySelectorAll:()=>[]};
- function el(){return {classList:{add(){},toggle(){}},textContent:''}};function renderTeams(){};function log(){};function showDamage(){};
+ function el(){return {classList:{add(){},toggle(){}},textContent:''}};function contactPopV4(){};function renderTeams(){};function log(){};function showDamage(){};
  let allies=[{id:'naruto',name:'Наруто',curHp:1000,atk:17,rage:0}],foes=[{id:'target',name:'Target',curHp:10000}];
  const scene=new THREE.Scene(),figure=new THREE.Group();figure.add(new THREE.Mesh(new THREE.BoxBufferGeometry(.6,1.8,.2),new THREE.MeshBasicMaterial()));
  const motion=NarutoCombat.mount(figure),slot={id:'naruto',actor:new THREE.Group(),fighter:figure,home:new THREE.Vector3(-2,0,0),effectAt:0};slot.actor.add(figure);slot.motion=motion;

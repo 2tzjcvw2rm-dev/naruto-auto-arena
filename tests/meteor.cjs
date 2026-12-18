@@ -4,7 +4,8 @@ const noop=()=>{},ctx={createRadialGradient:()=>({addColorStop:noop}),fillRect:n
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,.6,.1,100);
 const html=fs.readFileSync('index.html','utf8');
 const env={THREE:T,document:{createElement:()=>({getContext:()=>ctx}),querySelectorAll:()=>[]},el:noop,log:noop,renderTeams:noop,showDamage:noop,s:{formation:{},damage:0,critChance:0,critDamage:150},skills:{naruto:[]}};
-env.window=env;vm.createContext(env);
+env.window=env;env.contactPopV4=noop;vm.createContext(env);
+require('./arena-check.cjs').installRules(code=>vm.runInContext(code,env),html);
 vm.runInContext(fs.readFileSync('test-3d/madara-combat.js','utf8'),env);
 vm.runInContext(html.slice(html.indexOf('function battleAction('),html.indexOf('// A cast in round')),env);
 const team=()=>Array.from({length:5},(_,i)=>({id:'u'+i,curHp:1000,atk:20}));

@@ -4,7 +4,8 @@ const noop=()=>{},ctx={createRadialGradient:()=>({addColorStop:noop}),fillRect:n
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,.6,.1,100);
 const html=fs.readFileSync('index.html','utf8');
 const env={THREE:T,document:{createElement:()=>({getContext:()=>ctx}),querySelectorAll:()=>[]},el:noop,log:noop,renderTeams:noop,showDamage:noop,s:{formation:{},damage:0,critChance:0,critDamage:150},skills:{naruto:[]}};
-env.window=env;vm.createContext(env);
+env.window=env;env.contactPopV4=noop;vm.createContext(env);
+require('./arena-check.cjs').installRules(code=>vm.runInContext(code,env),html);
 vm.runInContext(fs.readFileSync('test-3d/itachi-susanoo.js','utf8'),env);
 vm.runInContext(html.slice(html.indexOf('function battleAction('),html.indexOf('// A cast in round')),env);
 const team=()=>Array.from({length:5},(_,i)=>({id:'u'+i,curHp:1000,atk:20}));
@@ -16,7 +17,7 @@ const targets=enemy.map((u,i)=>{const actor=new T.Group();actor.position.set(-1-
 const slot={actor:new T.Group(),side:'foeTeam',targets};slot.actor.position.x=2;
 let impact;
 env.playJutsu=(u,side,i,t,j,k,support,onImpact)=>impact=onImpact;
-env.battleRoundNumber=3;
+vm.runInContext('battleRoundNumber=3',env);
 env.battleAction(caster,own,enemy);
 const fx=env.createItachiSusanoo(T,scene,slot,targets[0]);
 const rolls=[0,.3,.29999,.75,.99];env.Math=Object.create(Math);env.Math.random=()=>rolls.shift();
@@ -38,7 +39,7 @@ env.document.createElement=()=>({remove(){badge=null}});
 const u=enemy[0];u.rage=50;
 env.finishSealRound();assert.equal(u.sealTurns,2);
 for(let i=2;i>0;i--){
- env.battleRoundNumber++;
+ vm.runInContext('battleRoundNumber++',env);
  env.syncSeal(n,u);assert.equal(badge.textContent,'Запечатан · '+i);
  assert(seal.update(targets[0].actor,-2.65,6000-i*1000,true));
  env.battleAction(u,enemy,own);assert.equal(u.rage,50);
@@ -47,7 +48,8 @@ for(let i=2;i>0;i--){
 env.syncSeal(n,u);assert(!badge);
 assert(seal.update(targets[0].actor,-2.65,6100,false));
 assert(!seal.update(targets[0].actor,-2.65,6500,false));assert.equal(scene.children.length,0);
-env.Math.random=Math.random;env.battleAction(u,enemy,own);assert.equal(u.rage,100);
+// A basic attack after release earns 25 chakra in the current rules.
+u.rage=75;env.Math.random=Math.random;env.battleAction(u,enemy,own);assert.equal(u.rage,100);
 let seed=8,hits=0;
 env.Math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
 for(let i=0;i<10000;i++){

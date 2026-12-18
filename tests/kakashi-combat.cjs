@@ -18,7 +18,7 @@ for(const page of ['index.html','test-3d/index.html']){
  run([
  "const s={formation:{},damage:0,critChance:0,critDamage:150};",
  "const document={querySelectorAll:()=>[]};function el(){return {classList:{add(){},toggle(){}},textContent:''}};",
- "function renderTeams(){};function log(){};function showDamage(){};",
+ "function contactPopV4(){};function renderTeams(){};function log(){};function showDamage(){};",
  "let allies=[{id:'kakashi',name:'Саске',atk:20,curHp:1000,rage:0,buff:0}];",
  "let foes=Array.from({length:5},(_,i)=>({id:'foe'+i,name:'Enemy'+i,curHp:100000,maxHp:100000}));",
  "let fx=null,actions=[],scene=new THREE.Scene();",
@@ -56,7 +56,7 @@ for(const page of ['index.html','test-3d/index.html']){
  run("const healer={id:'sakura',name:'Sakura',curHp:500,maxHp:500,rage:100,buff:0};foes.push(healer);fixtureAction(healer,foes,allies)");assert.equal(run('banished.curHp'),100);
  // Run the actual round scheduler with one enemy banished, including round cap.
  run(html.slice(html.indexOf('let roundInProgress=false'),html.indexOf('function winWave(')));
- run(`let started=true,paused=false,queue=[],outcome=null;
+ run(`const themeName="battle";function music(){}function battleTheme(){};let started=true,paused=false,queue=[],outcome=null;
  const BattleTempo={after:(key,ms,f)=>{queue.push(f)},cancel(){}};
  function render(){};function schedule(){};function syncKamuiUI(){};
  function finishBattle(won){outcome=won;roundInProgress=false;}

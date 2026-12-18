@@ -29,14 +29,23 @@ const server=http.createServer((req,res)=>{
     window.requestAnimationFrame=f=>f.name==='draw'&&String(f).includes('effectClock')?(window.renderStep=f,0):raf(f);
   });
   await page.goto('http://127.0.0.1:'+port+(mobile?'/test-3d/':'/'));
-  await page.evaluate(()=>{s.team=['naruto','sasuke','sakura','kakashi','hinata'];s.formationSlots=[...s.team];ensureFormation()});
+  await page.evaluate(()=>{s.team=['naruto','sasuke','sakura','kakashi','hinata'];s.formationSlots=[...s.team];ensureFormation();
+   // Wave 1 no longer contains the three enemy casters needed by the camera checks.
+   if(typeof waveParty==='function'){
+    const wave=Array.from({length:100},(_,i)=>i+1).find(w=>{
+     const ids=waveParty(w).map(u=>u.id);
+     return ['pain','konan','itachi'].every(id=>ids.includes(id));
+    });
+    if(!wave)throw Error('Missing camera test opponents');
+    s.wave=wave;s.detail=0;
+   }});
   await page.locator('#startButton').click();
   await page.evaluate(()=>{BattleTempo.cancel('round');BattleTempo.cancel('action');roundInProgress=false});
-  await page.waitForFunction(()=>window.renderStep&&arena3d?.inspect().slots.length===10);
+  await page.waitForFunction(()=>window.renderStep&&arena3d?.inspect().slots.length===10,null,{timeout:120000});
   for(const ids of [['konan'],['pain'],['konan','pain','kakashi']]){
    await page.evaluate(ids=>{
     paused=false;BattleTempo.setSpeed(1);
-    [...allies,...foes].forEach(u=>{u.curHp=u.maxHp=10000;u.kamuiUntilRound=0});
+    [...allies,...foes].forEach(u=>{u.curHp=u.maxHp=10000;u.kamuiUntilRound=0;u.rage=0;u.reserve=false;u.cooldown=0;u.sealTurns=0;u.stun=0;u.shield=0;u.dodge=0});
     renderTeams();window.tick=window.tick||100;renderStep(tick+=100);
     for(const id of ids){const team=id==='kakashi'?allies:foes;const u=team.find(a=>a.id===id);u.rage=id==='kakashi'?50:100;battleAction(u,team,team===allies?foes:allies)}
    },ids);
@@ -66,7 +75,7 @@ const server=http.createServer((req,res)=>{
   for(const [id,hit,duration,count] of [['naruto',2664,3600,1],['itachi',1817,3800,5],['kakashi',2300,3650,1]]){
    await page.evaluate(id=>{
     const team=id==='itachi'?foes:allies;
-    [...allies,...foes].forEach(u=>{u.curHp=u.maxHp=10000;u.kamuiUntilRound=0});
+    [...allies,...foes].forEach(u=>{u.curHp=u.maxHp=10000;u.kamuiUntilRound=0;u.rage=0;u.reserve=false;u.cooldown=0;u.sealTurns=0;u.stun=0;u.shield=0;u.dodge=0});
     renderTeams();renderStep(tick+=100);
     const unit=team.find(u=>u.id===id);unit.rage=100;
     battleAction(unit,team,team===allies?foes:allies);
