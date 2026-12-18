@@ -24,68 +24,50 @@ function create(T,scene,slot,target,i){
   dir.subVectors(b,a).setY(0);if(dir.lengthSq()<1e-5)dir.set(face(slot.side==='allyTeam'),0,0);else dir.normalize();
  }
  function flecks(n,cols){return Array.from({length:n},(_,j)=>chip(cols[j%cols.length]));}
- function sheet(tint,core){
-  const m=new T.ShaderMaterial({
-   uniforms:{time:{value:0},amount:{value:0},strength:{value:core},shade:{value:new T.Color(tint).convertSRGBToLinear()}},
-   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:`varying vec2 vUv;uniform float time,amount,strength;uniform vec3 shade;
-    void main(){vec2 p=2.*vUv-1.;p.x*=1.0;float r=length(p),ang=atan(p.y,p.x);
-    float w=ang*5.+r*24.+sin(r*16.-time*6.)*.8+time*8.;
-    float stream=pow(.5+.5*sin(w),4.);float rim=exp(-95.*pow(r-.68,2.));
-    float edge=exp(-580.*pow(r-.83+.055*sin(ang*5.+time*6.),2.));
-    float lens=(1.-smoothstep(.36,.72,r));
-    vec3 c=mix(vec3(.022,.008,.044),shade,clamp(stream*.8+rim*.3,0.,1.));
-    c+=shade*(edge*.98+rim*stream*.46)+vec3(.60,.30,1.)*edge*stream*.38;
-    float alpha=(lens*strength+rim*(.37+stream*.53)+edge*.8)*amount*(1.-smoothstep(.89,.99,r));gl_FragColor=vec4(c,clamp(alpha,0.,1.));
-    #include <colorspace_fragment>
-    }`,
-   transparent:true,depthWrite:false,side:T.DoubleSide});
-  // This repository pins Three r128, whose output conversion chunk has the older name.
-  m.fragmentShader=m.fragmentShader.replace('colorspace_fragment','encodings_fragment');
-  resources.add(m);const o=item(new T.PlaneGeometry(2,2),m,true);o.renderOrder=2;return o;
- }
  function shift(p,caster){
-  if(i===0&&!caster)return .77*stage(p,.45,.59,.66,.91);
-  if(i===1&&!caster)return .57*stage(p,.36,.66,.67,.94);
-  if(i===2&&caster)return -.54*stage(p,.07,.27,.36,.63)+.35*stage(p,.48,.63,.69,.98);
+  if(i===0&&!caster)return 1.02*stage(p,.48,.63,.68,.94);
+  if(i===1&&!caster)return .87*stage(p,.33,.63,.69,.94);
+  if(i===2&&caster)return .43*stage(p,.05,.29,.4,.57)-.93*stage(p,.41,.67,.77,.99);
   if(i===2&&!caster)return -.24*stage(p,.56,.70,.73,1);
   return 0;
  }
+ // Match the arena recoil even if the caster updates before the victim.
+ function recoil(p){return .26*mountain(p,760/duration,1180/duration);}
  function chain(){
-  const links=Array.from({length:38},(_,j)=>item(g,basic(j%2?0x6e7994:0xc9dbe6)));
+  const links=Array.from({length:34},(_,j)=>item(g,basic(j%2?0x26324c:0xb8cedd)));
   const flash=ring(0xffc279,.045,true),shock=ring(0xf4ddbe,.026,true);
   const grit=flecks(14,[0xd8a162,0xfcdb99,0xfbbd67]);
   const held=new T.Vector3(),tangent=new T.Vector3();
   return (p,y)=>{
-   locate(y);a.addScaledVector(dir,.40);
-   b.addScaledVector(dir,-shift(p,false));
-   const throwP=smooth(p,.16,.48),wrap=smooth(p,.36,.56),pull=smooth(p,.47,.64);
+   locate(y);a.addScaledVector(dir,.31+.12*stage(p,.18,.33,.47,.63));
+   b.addScaledVector(dir,recoil(p)-shift(p,false));
+   const throwP=smooth(p,.14,.49),wrap=smooth(p,.31,.50),pull=smooth(p,.47,.64);
    const active=1-smooth(p,.78,.98),radius=.54-.17*pull;
-   held.copy(a).addScaledVector(dir,-.21);
-   held.y+=.16;
+   held.copy(a).addScaledVector(dir,.04);
+   held.y-=.22;
    tangent.set(-dir.z,0,dir.x);
    for(let j=0;j<links.length;j++){
     const o=links[j],t=j/(links.length-1),deploy=smooth(throwP,t-.075,t+.018),coil=1-deploy;
-    o.position.copy(held).addScaledVector(tangent,.28*Math.sin(t*18)).addScaledVector(up,.32*Math.cos(t*18));
-    if(t<.65){
-     const k=t/.65;
+    o.position.copy(held).addScaledVector(tangent,.20*Math.sin(t*18)).addScaledVector(up,.21*Math.cos(t*18));
+    if(t<.45){
+     const k=t/.45;
      po.copy(a).lerp(b,k).addScaledVector(dir,-radius*k);
      po.y+=.46*Math.sin(Math.PI*k)*(1-pull);
      po.addScaledVector(tangent,.36*Math.sin(k*4.7)*(1-pull)*Math.sin(throwP*Math.PI));
      o.position.lerp(po,deploy);o.quaternion.setFromUnitVectors(axis,dir);o.rotateX(j%2?1.35:.12);
     }else{
-     const k=(t-.65)/.35,theta=Math.PI+6.7*k*wrap;
+     const k=(t-.45)/.55,theta=Math.PI+9.8*k*wrap;
      po.copy(b).addScaledVector(dir,radius*Math.cos(theta)).addScaledVector(tangent,radius*Math.sin(theta));
-     po.y+=.60*(k-.5);o.position.lerp(po,deploy);
+     po.y+=.72*k-.32;o.position.lerp(po,deploy);
      po.copy(dir).multiplyScalar(-Math.sin(theta)).addScaledVector(tangent,Math.cos(theta)).normalize();
      o.quaternion.setFromUnitVectors(axis,po);o.rotateX(j%2?1.38:.16);
     }
-    o.scale.set(.108+.036*pull,.058,.064);
+    o.scale.set(t<.45?Math.max(.064,(a.distanceTo(b)-radius)/23):.165-.046*pull,.072,.078);
     fade(o,active*(deploy+coil*stage(p,.015,.14,.30,.50)*.88));
    }
    const hit=smooth(p,.47,.65),f=stage(p,.47,.52,.57,.70),w=stage(p,.53,.58,.65,.86);
-   flash.position.copy(b);flash.scale.setScalar(.32+.46*hit);fade(flash,f);
-   shock.position.copy(b).setY(y+.052);shock.rotation.x=-Math.PI/2;shock.scale.setScalar(.3+1.35*hit);fade(shock,.68*w);
+   flash.position.copy(b);flash.scale.setScalar(.32+.46*hit);fade(flash,.24*f);
+   shock.position.copy(b).setY(y+.052);shock.rotation.x=-Math.PI/2;shock.scale.setScalar(.3+1.35*hit);fade(shock,.19*w);
    grit.forEach((o,j)=>{
     const angle=j*2.399+hit*.18,dist=.36+hit*(.58+j%4*.26);
     o.position.copy(b).addScaledVector(dir,Math.cos(angle)*dist).addScaledVector(tangent,Math.sin(angle)*dist);
@@ -95,27 +77,56 @@ function create(T,scene,slot,target,i){
   };
  }
  function kamui(){
-  const rift=sheet(0x8661ee,1.0),exit=sheet(0x532ea7,.42);
-  const cut=ring(0xc1a4ff,.021,true),bits=flecks(26,[0x45354a,0x8267ac,0xe3c7ff,0x2a2837]);
-  const center=new T.Vector3();
+  // Three tapering ribbons spiral from the far side of the target to the palm.
+  const strands=Array.from({length:3},(_,j)=>{
+   const geo=new T.BufferGeometry(),buf=new T.BufferAttribute(new Float32Array(98*3),3),idx=[];
+   for(let n=0;n<96;n+=2)idx.push(n,n+1,n+2,n+1,n+3,n+2);
+   geo.setAttribute('position',buf);geo.setIndex(idx);
+   return {o:item(geo,basic([0x241831,0x8565cb,0xd7d1ff][j]),true),buf};
+  });
+  const center=new T.Vector3(),side=new T.Vector3(),depth=new T.Vector3();
+  const bits=flecks(20,[0x45354a,0x8267ac,0xe3c7ff,0x2a2837]);
+  const ray=chip(0xff5963),eye=chip(0xff3840),focus=ring(0xff5144,.11,true);
+  const throat=item(new T.SphereGeometry(1,16,10),basic(0x20182d),true);
   return (p,y)=>{
    locate(y);
-   const mouth=stage(p,.18,.44,.70,.96),pinch=smooth(p,.58,.72),reach=smooth(p,.12,.37);
-   center.copy(a).lerp(b,reach).addScaledVector(dir,-.28-shift(p,false)*.60);
-   center.y+=.12*mountain(p,.18,.68);
-   const size=.21+1.35*mouth;
-   rift.position.copy(center);rift.rotation.y=.13*face(slot.side==='allyTeam');rift.scale.set(size*.92,size,1);
-   rift.material.uniforms.amount.value=mouth;rift.material.uniforms.time.value=p*3.1;
-   exit.position.copy(a).addScaledVector(dir,.33);exit.scale.setScalar(.29+.32*reach);
-   exit.material.uniforms.amount.value=stage(p,.04,.17,.29,.40)*.8;exit.material.uniforms.time.value=p*3.2+.4;
-   cut.position.copy(center);cut.position.z+=.042;cut.scale.set(size*(1+.46*pinch),size*.9,1);
-   fade(cut,stage(p,.64,.70,.72,.86));
+   // Tilt the funnel out of the battle plane so both its opening and depth read.
+   depth.copy(dir);depth.z+=dir.z<0?-.84:.84;depth.normalize();
+   side.crossVectors(depth,up);
+   const reach=smooth(p,.10,.36),w=stage(p,.09,.34,.65,.84);
+   const pinch=1-smooth(p,.57,.83);
+   a.addScaledVector(dir,.18).setY(y+1.49);
+   ray.position.copy(a).lerp(b,.12+.32*reach);
+   ray.quaternion.setFromUnitVectors(axis,po.subVectors(b,a).normalize());
+   ray.scale.set(.36*a.distanceTo(b)*mountain(p,.04,.37),.036,.036);
+   fade(ray,stage(p,.05,.14,.25,.36));
+   eye.position.copy(a);eye.position.z+=.11;eye.scale.setScalar(.081);
+   focus.position.copy(eye.position);focus.scale.setScalar(.1+.22*reach);
+   fade(eye,stage(p,0,.09,.43,.62));fade(focus,stage(p,0,.08,.2,.36));
+   center.copy(a).lerp(b,reach).addScaledVector(dir,recoil(p)-shift(p,false));
+   center.y+=.23*mountain(p,.32,.84);
+   throat.position.copy(center).addScaledVector(depth,-.45);
+   throat.scale.set(.18*w,.33*w,.32*w);fade(throat,.83*w);
+   strands.forEach(({buf,o},j)=>{
+    fade(o,w*(j===2?.86:.94));
+    for(let n=0;n<=48;n++){
+     const t=n/48,angle=j*2.094+t*8.6-p*17;
+     const r=(.055+1.05*t)*pinch*reach;
+     const width=(j===2?.048:.135)*Math.sin(Math.PI*t)*w;
+     for(let edge=0;edge<2;edge++){
+      const radial=r+(edge?width:-width);
+      po.copy(center).addScaledVector(depth,(t*1.54-.68)*pinch)
+       .addScaledVector(side,radial*Math.cos(angle)).addScaledVector(up,radial*Math.sin(angle));
+      buf.setXYZ(n*2+edge,po.x,po.y,po.z);
+     }
+    }
+    buf.needsUpdate=true;
+   });
    bits.forEach((o,j)=>{
-    const q=smooth(p,.25+(j%5)*.023,.73),theta=j*2.399+q*8.1;
-    const radius=(1.52+(j%5)*.15)*(1-q)+.13;
-    o.position.copy(center).setX(center.x+Math.cos(theta)*radius).setY(center.y+Math.sin(theta)*radius);
-    o.position.z+=Math.sin(theta*2)*.44*(1-q)+.04;o.rotation.set(q*8,theta,q*11);
-    o.scale.set(.065,.048,.09+j%3*.019);fade(o,mouth*(1-smooth(q,.77,1)));
+    const q=smooth(p,.18+(j%5)*.027,.76),theta=j*2.399+q*8;
+    o.position.copy(center).addScaledVector(depth,.94-1.59*q)
+     .addScaledVector(side,Math.cos(theta)*1.38*(1-q)).addScaledVector(up,Math.sin(theta)*1.31*(1-q));
+    o.rotation.set(q*8,theta,q*11);o.scale.set(.065,.048,.11);fade(o,w*reach*(1-smooth(q,.81,1)));
    });
   };
  }
@@ -150,9 +161,9 @@ function create(T,scene,slot,target,i){
   return (p,y)=>{
    locate(y);slot.actor.updateMatrixWorld(true);
    const w=stage(p,.08,.26,.58,.82),lid=1-.94*smooth(p,.49,.66);
-   const reveal=.15+1.29*smooth(p,.07,.28),cancel=stage(p,.21,.40,.54,.76);
+   const reveal=.1+.71*smooth(p,.07,.28),cancel=stage(p,.3,.49,.69,.88);
    const sign=face(slot.side==='allyTeam');
-   center.copy(slot.home).setY(y+2.50).addScaledVector(dir,.16);center.z-=.39;
+   center.copy(slot.home).setY(y+2.21).addScaledVector(dir,-1.35);center.z+=.14;
    eye.position.copy(center);eye.scale.set(reveal,reveal*.59*lid,.13);fade(eye,w*.88);
    pupil.position.copy(center);pupil.position.z+=.145;pupil.scale.set(reveal,reveal*.59*lid,1);fade(pupil,w);
    iris.position.copy(center);iris.position.z+=.14;iris.scale.set(reveal*.71,reveal*.42*lid,1);fade(iris,w*.92);
@@ -162,26 +173,29 @@ function create(T,scene,slot,target,i){
     m.rotation.z=theta+.65;m.scale.set(reveal,reveal*lid,1);m.userData.ink.opacity=w;m.visible=w>.01;
    });
    ghosts.forEach((arr,j)=>{
-    const faded=cancel*(j?.28:.52);
+    const faded=cancel*(j?.37:.72);
     ghostMats[j].opacity=faded;
-    rewind.copy(dir).multiplyScalar(-(.39+j*.46)*cancel+.23*mountain(p,.21,.70));
+    // Keep the abandoned pose in world space as the caster snaps back.
+    rewind.subVectors(slot.home,slot.actor.position).addScaledVector(dir,.59-j*.62);
+    rewind.multiplyScalar(smooth(p,.30,.56));
     rewind.y=.03*j;
     for(const {o,source} of arr){
-     o.visible=faded>.008;o.matrix.copy(source.matrixWorld);o.matrix.elements[12]+=rewind.x;
-     o.matrix.elements[13]+=rewind.y;o.matrix.elements[14]+=rewind.z;
-     if(source.morphTargetInfluences&&o.morphTargetInfluences)
+     o.visible=faded>.008;if(!o.userData.before||p<=.41)o.userData.before=source.matrixWorld.clone();
+     o.matrix.copy(o.userData.before);o.matrix.elements[12]=source.matrixWorld.elements[12]+rewind.x;
+     o.matrix.elements[13]+=rewind.y;o.matrix.elements[14]=source.matrixWorld.elements[14]+rewind.z;
+     if((p<=.41||!o.userData.captured)&&source.morphTargetInfluences&&o.morphTargetInfluences)
       for(let k=0;k<source.morphTargetInfluences.length;k++)o.morphTargetInfluences[k]=source.morphTargetInfluences[k];
-     o.matrixWorldNeedsUpdate=true;
+     o.userData.captured=true;o.matrixWorldNeedsUpdate=true;
     }
    });
    bands.forEach((ring,j)=>{
     const q=limit((p-.19-j*.053)/.61),pulse=stage(p,.22+j*.05,.36+j*.05,.64+j*.023,.91);
     ring.position.copy(slot.home).setY(y+.075+j*.055);ring.rotation.x=-Math.PI*.5;ring.rotation.y=sign*.04*j;
-    ring.scale.setScalar(.28+1.78*(1-q));fade(ring,pulse*.85);
+    ring.scale.setScalar(.28+1.78*(1-q));fade(ring,pulse*.32);
    });
    lashes.forEach(({o,buf},j)=>{
     const phase=stage(p,.18+j*.035,.33+j*.028,.55+j*.038,.80),q=smooth(p,.25,.78);
-    fade(o,phase*.82);if(!o.visible)return;
+    fade(o,phase*.44);if(!o.visible)return;
     for(let k=0;k<22;k++){
      const t=k/21,r=.37+(1-q)*1.22-.25*t,angle=j*2.094+t*4.2+7.5*q;
      const x=slot.home.x+Math.cos(angle)*r,z=slot.home.z+Math.sin(angle)*r;
@@ -212,6 +226,15 @@ function create(T,scene,slot,target,i){
    const n=Math.hypot(rx,rz);if(n<1e-4)return;
    const self=actor===slot,offset=shift(ms/duration,self)*(self?1:-1);
    out.set(rx/n*offset,0,rz/n*offset);
+   // Actor scale and roll are reset each frame by battle-scene before motion.
+   const p=ms/duration;
+   if(!self&&i===0)out.y=.26*stage(p,.48,.61,.64,.81);
+   if(!self&&i===1){
+    const twist=stage(p,.33,.63,.69,.9);
+    out.y=.39*twist;
+    actor.actor.scale.multiplyScalar(1-.36*twist);
+    actor.actor.rotation.z+=.65*twist*Math.sign(rx);
+   }
   },
   inspect(){return {kind:group.name,technique:i,elapsedMs:elapsed,disposed,objects:group.children.length};}
  };
@@ -221,9 +244,9 @@ function posture(actor,p,index,sign){
  const b=p<0?0:stage(p,.40,.59,.67,.97);
  actor.rotation.x=0;
  if(p<0)return;
- if(index===0){actor.rotation.z+=sign*(.12*a-.22*b);actor.rotation.x=-.10*a;}
+ if(index===0){actor.rotation.z+=sign*(.26*a-.36*b);actor.rotation.x=-.10*a;}
  if(index===1){actor.rotation.z+=sign*(-.15*a+.075*b);actor.rotation.x=.10*a-.04*b;}
- if(index===2){actor.rotation.z+=sign*(.20*a-.16*b);actor.rotation.x=-.10*a+.16*b;}
+ if(index===2){actor.rotation.z+=sign*(.32*a-.30*b);actor.rotation.x=-.10*a+.16*b;}
 }
 root.ObitoCombat=Object.freeze({create,posture,duration});
 const previous=root.createArenaTechniqueFX;

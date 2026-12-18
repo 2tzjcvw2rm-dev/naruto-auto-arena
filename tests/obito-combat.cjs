@@ -27,6 +27,28 @@ for(const side of ['allyTeam','foeTeam'])for(const index of [0,1,2]){
  fx.motion(target,823,offset);
  assert(Math.abs(offset.x)>.02);
  assert(index!==2?offset.x*direction<0:offset.x*direction>0);
+ // Opposing sides must mirror the same movement, including the rewind.
+ if(index===0){
+  fx.motion(target,890,offset);
+  assert(offset.x*direction<-.95&&offset.y>.2);
+ }else if(index===1){
+  // The scene restores base scale and roll before sampling victim motion.
+  targetActor.scale.setScalar(1.65);targetActor.rotation.z=0;
+  fx.motion(target,890,offset);
+  assert(offset.y>.3&&targetActor.scale.x<1.2&&targetActor.rotation.z*direction>.5);
+  assert(!main.children.some(o=>o.geometry?.type==='PlaneGeometry'));
+  fx.update(560,0);
+  const ribbons=main.children.filter(o=>o.geometry?.type==='BufferGeometry');
+  assert(ribbons.length>=3);
+  for(const strand of ribbons){
+   strand.geometry.computeBoundingBox();
+   const size=strand.geometry.boundingBox.getSize(new THREE.Vector3());
+   assert(size.z>.5&&size.y>.5,'the vortex must extend in depth and height');
+  }
+ }else{
+  fx.motion(caster,420,offset);assert(offset.x*direction>.36);
+  fx.motion(caster,940,offset);assert(offset.x*direction<-.8);
+ }
  let geometryFreed=0;
  main.children.find(x=>x.isMesh).geometry.addEventListener('dispose',()=>geometryFreed++);
  assert(!fx.update(1400,0));assert.equal(scene.children.length,0);assert.equal(geometryFreed,1);

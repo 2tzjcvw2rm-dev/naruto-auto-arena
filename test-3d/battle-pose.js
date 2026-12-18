@@ -73,10 +73,12 @@ function sealPose(fighter,id){
   for(const {mesh} of parts){
    if(id==='obito'){
     const k1=k===1?w:0,k2=k===2?w:0;
-    mesh.morphTargetInfluences[0]=k===0?w*(1-send):0;
-    mesh.morphTargetInfluences[1]=k===0?w*send:0;
-    mesh.morphTargetInfluences[2]=k1*.74+k2*(1-send)*.76;
-    mesh.morphTargetInfluences[3]=k1*.26+k2*send*.97;
+    const cast=ease(p,.16,.34)*(1-ease(p,.47,.63));
+    const point=ease(p,.17,.40)*(1-ease(p,.62,.84));
+    mesh.morphTargetInfluences[0]=k===0?w*(1-cast):0;
+    mesh.morphTargetInfluences[1]=k===0?w*cast:k1*point*.87;
+    mesh.morphTargetInfluences[2]=k1*(1-point)*.74+k2*(1-send)*.76;
+    mesh.morphTargetInfluences[3]=k1*(.26-.13*point)+k2*send*.97;
    }else{
     mesh.morphTargetInfluences[0]=w*(1-send);mesh.morphTargetInfluences[1]=w*send;
    }
