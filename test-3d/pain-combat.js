@@ -143,6 +143,30 @@ function create(scene,slot,target,k) {
     cracks=new T.LineSegments(geo,ink);root.add(cracks);
     burst=pressure(3);
   }
+  // Fragments of the pressure front run in opposite directions for pull and push.
+  const streaks=Array.from({length:k===2?0:14},(_,i)=>
+    mesh(new T.OctahedronBufferGeometry(1),tint(i%2?0xa8c6ff:0xf5fcff,.8)));
+  const ray=v(),origin=v();
+  function wind(t,ground){
+    streaks.forEach((o,i)=>{
+      const a=i*2.4,delay=i%5*(k===0?52:24);
+      const u=k===0?ease(t-delay,270,880):ease(t-delay,824,1130);
+      const strength=Math.sin(Math.PI*u);
+      o.visible=strength>.01;if(!o.visible)return;
+      if(k===0){
+        origin.copy(target.home);origin.x+=.83*Math.cos(a);origin.z+=.88*Math.sin(a);
+        origin.y=ground+.22+(i%6)*.26;
+        ray.subVectors(hand,origin);
+      }else{
+        origin.copy(source).setY(ground+.21+.19*(i%4));
+        ray.set(Math.cos(a)*reach,.33*Math.sin(2*a),Math.sin(a)*reach);
+      }
+      o.position.copy(origin).addScaledVector(ray,u);
+      o.quaternion.setFromUnitVectors(up,ray.normalize());
+      o.scale.set(.034*strength,(.46+.16*(i%3))*strength,.034*strength);
+      o.material.opacity=.87*strength;
+    });
+  }
   let hit=false,disposed=false,elapsedMs=0;
   function motion(victim,t,out) {
     out.set(0,0,0);
@@ -178,6 +202,7 @@ function create(scene,slot,target,k) {
     if(t>=durations[k]){dispose();return false;}
     hand.copy(source).addScaledVector(toward,.38);hand.y=ground+1.10;
     if(rightBone)rightBone.getWorldPosition(hand);
+    if(k<2)wind(t,ground);
     if(k===0){
       const length=hold(t,720,940,1330,1510);
       rod.visible=length>.001;rod.scale.y=length;
