@@ -113,7 +113,7 @@ function initArena3d(){
       const susanoo=active.id==='madara'&&technique===2;
       const duration=active.id==='pain'?PainCombat.durations[technique]:active.id==='konan'?KonanCombat.durations[technique]:active.id==='madara'?MadaraCombat.durations[technique]:active.id==='kakashi'?KakashiCombat.durations[technique]:active.id==='naruto'?NarutoCombat.durations[technique]:active.id==='sasuke'?SasukeCombat.durations[technique]:active.id==='itachi'&&technique===2?3800:susanoo?2300:1400;
       if(technique===2&&active.id!=='sasuke'&&active.id!=='pain'&&active.id!=='konan')window.BattleCinematics?.start({
-        id:active.id,side,label:(skills[active.id]||[])[2],now:effectClock,duration
+        id:active.id,side,label:globalThis.ArenaTechniques?.get(active.id,2)?.label||(skills[active.id]||[])[2],now:effectClock,duration
       });
       const visual=(jutsuVisuals[active.id]||jutsuVisuals.naruto)[technique];
       active.effect=(active.id==='pain'?PainCombat.create(scene,active,target,technique):active.id==='konan'?KonanCombat.create(scene,active,target,technique):active.id==='madara'&&technique<2?MadaraCombat.create(scene,active,target,technique):active.id==='kakashi'?KakashiCombat.create(scene,active,target,technique):active.id==='naruto'?NarutoCombat.create(scene,active,target,technique):active.id==='sasuke'?SasukeCombat.create(scene,active,target,technique):null)|| (susanoo?createMadaraSusanoo(THREE,scene,active,target):

@@ -430,7 +430,7 @@ button:active{transform:translateY(2px)}
 <script src="./test-3d/assets/konoha/courtyard.js?v=2" defer></script>
 <script src="./test-3d/battle-environment.js?v=20261105-konoha2" defer></script>
 <script src="./test-3d/naruto-combat.js?v=20261213-motion1-gale3-spiral5" defer></script>
-<script src="./test-3d/arena-cuts.js?v=1" defer></script><script src="./test-3d/pain-combat.js?v=gravity3-repel5" defer></script><script src="./test-3d/konan-combat.js?v=fold3-bind5" defer></script><script src="./test-3d/madara-susanoo.js?v=20261112-perfect4" defer></script><script src="./test-3d/madara-real-glb.js?v=20261213-titan1" defer></script><script src="./test-3d/madara-combat.js?v=20261213-titan1-meteor1" defer></script><script src="./test-3d/dragon-effects.js?v=1-tide4" defer></script><script src="./test-3d/kakashi-combat.js?v=20261112-kamui1-motion2-dragons1-warp2-tide4" defer></script><script src="./test-3d/sasuke-combat.js?v=20261213-motion1-dragons1-spark5" defer></script><script src="./test-3d/battle-pose.js?v=20261213-motion1-warp2-tide4-spark5-flock5-palms5-bloom5-spiral6" defer></script><script src="./test-3d/battle-cinematics.js?v=20261111-naruto-ember2-gale3" defer></script><script src="./test-3d/battle-visual-upgrade.js?v=20261213-motion2-flock5-palms5-bloom5-spiral6" defer></script><script src="./test-3d/battle-ultimate-fx.js?v=20261111-itachi-final1" defer></script><script src="./test-3d/itachi-susanoo.js?v=20261111-itachi-final1-totsuka3" defer></script><script src="./test-3d/battle-motion.js?v=20261213-motion1-dragons1-warp2-ember2-tide4-spark5-flock5-palms5" defer></script><script src="./test-3d/arena-maps-v41.js?v=4.2-stone1" defer></script><script src="./test-3d/battle-scene.js?v=4.2-konoha-look2" defer></script><script src="./test-3d/battle-speed.js?v=20261216-speed5" defer></script><script src="./test-3d/battle-backdrop.js?v=20261105-calm1" defer></script><script src="./test-3d/madara-profile.js?v=20261112-armor1" defer></script>
+<script src="./test-3d/canon-techniques.js?v=1" defer></script><script src="./test-3d/arena-cuts.js?v=1" defer></script><script src="./test-3d/pain-combat.js?v=gravity3-repel5" defer></script><script src="./test-3d/konan-combat.js?v=fold3-bind5" defer></script><script src="./test-3d/madara-susanoo.js?v=20261112-perfect4" defer></script><script src="./test-3d/madara-real-glb.js?v=20261213-titan1" defer></script><script src="./test-3d/madara-combat.js?v=canon1" defer></script><script src="./test-3d/dragon-effects.js?v=1-tide4" defer></script><script src="./test-3d/kakashi-combat.js?v=20261112-kamui1-motion2-dragons1-warp2-tide4" defer></script><script src="./test-3d/sasuke-combat.js?v=20261213-motion1-dragons1-spark5" defer></script><script src="./test-3d/battle-pose.js?v=20261213-motion1-warp2-tide4-spark5-flock5-palms5-bloom5-spiral6" defer></script><script src="./test-3d/battle-cinematics.js?v=20261111-naruto-ember2-gale3" defer></script><script src="./test-3d/battle-visual-upgrade.js?v=20261213-motion2-flock5-palms5-bloom5-spiral6" defer></script><script src="./test-3d/battle-ultimate-fx.js?v=20261111-itachi-final1" defer></script><script src="./test-3d/itachi-susanoo.js?v=20261111-itachi-final1-totsuka3" defer></script><script src="./test-3d/battle-motion.js?v=20261213-motion1-dragons1-warp2-ember2-tide4-spark5-flock5-palms5" defer></script><script src="./test-3d/arena-maps-v41.js?v=4.2-stone1" defer></script><script src="./test-3d/battle-scene.js?v=canon1" defer></script><script src="./test-3d/battle-speed.js?v=20261216-speed5" defer></script><script src="./test-3d/battle-backdrop.js?v=20261105-calm1" defer></script><script src="./test-3d/madara-profile.js?v=20261112-armor1" defer></script>
 <style>
 .mini-unit .seal-status{display:block;position:relative;left:50%;transform:translateX(-50%);width:max-content;padding:2px 4px;border-radius:5px;background:#801607;color:#ffec9e;border:1px solid #ff9230;font:bold 10px/1.1 sans-serif;white-space:nowrap}
 .mini-unit:has(.seal-status) .unit-power{display:none!important}
@@ -2604,6 +2604,9 @@ madara:['Гунбай · Торнадо','Тэнгай Синсэй','Совер
 konan:['Бумажное копьё','Бумажная ловушка','Бумажный океан'],
 obito:['Удар цепью','Камуи','Изанаги']
 };
+function techniqueName(id,slot){
+ return globalThis.ArenaTechniques?.get(id,slot)?.label||(skills[id]||['Удар','Техника','Ульта'])[slot];
+}
 const jutsuVisuals={
 naruto:[['clones','#f5f5ff',''],['orb','#4ec7ff',''],['wind','#b4f5ff','']],
 sasuke:[['fire','#ff7222',''],['lightning','#68dcff',''],['lightning','#d9f4ff','']],
@@ -2683,6 +2686,7 @@ function showChidoriStrike(layer,sx,sy,tx,ty){
   setTimeout(()=>flash.remove(),700/BattleTempo.speed);
 }
 function playJutsu(unit,side,sourceIndex,targetSide,targetIndex,action,supportTarget,onImpact){
+globalThis.ArenaTechniques?.cast(unit.id,action,side);
 speakBattle(unit.id,action);
 techniqueSound(unit.id,action);
 if(s.skipScenes&&match.key!=='lab'){
@@ -2831,7 +2835,7 @@ const ult=manual?lab.force===2:!waitPair&&!unit.root&&unit.rage>=100&&!holdHeal&
 // Hold near-full meters and save for an ultimate after each secondary.
 const skipArea=alive.length===1&&['madara','pain'].includes(unit.id)&&alive[0].curHp>unit.atk*1.55;
 const secondary=manual?lab.force===1:!unit.root&&!skipArea&&!ult&&unit.rage>=40&&unit.rage<75&&!unit.reserve&&!(unit.cooldown>0);
-const action=ult?2:secondary?1:0,skill=(skills[unit.id]||['Удар','Техника','Ульта'])[action];
+const action=ult?2:secondary?1:0,skill=globalThis.ArenaTechniques?.get(unit.id,action)?.label||(skills[unit.id]||['Удар','Техника','Ульта'])[action];
 const target=chooseTarget(unit,own,pool,alive,action);
 let dmg=0,healed=0,crit=false;
 document.querySelectorAll('.mini-unit').forEach(n=>n.classList.remove('acting-now'));const acting=el((own===allies?'allyTeam':'foeTeam')+own.indexOf(unit));if(acting)acting.classList.add('acting-now');
@@ -3112,7 +3116,7 @@ function trainSkill(i){
 }
 function skillBook(id){
  const p=heroData(id);
- return '<details><summary>Свитки · '+s.scrolls+' / Навыки</summary>'+p.ranks.map((r,i)=>'<p>'+skills[id][i]+(id==='itachi'&&i===2?' · Печать '+Math.round(100*sealChance(p))+'% (2 хода)':'')+' · '+r+'/10</p><button onclick="trainSkill('+i+')" '+(r>=10||s.scrolls<r?'disabled':'')+'>'+(r>=10?'Максимум':'Повысить за '+r)+'</button>').join('')+'</details>';
+ return '<details><summary>Свитки · '+s.scrolls+' / Навыки</summary>'+p.ranks.map((r,i)=>'<p>'+techniqueName(id,i)+(id==='itachi'&&i===2?' · Печать '+Math.round(100*sealChance(p))+'% (2 хода)':'')+' · '+r+'/10</p><button onclick="trainSkill('+i+')" '+(r>=10||s.scrolls<r?'disabled':'')+'>'+(r>=10?'Максимум':'Повысить за '+r)+'</button>').join('')+'</details>';
 }
 function starCost(p){return p.stars*10}
 function rise(id){
@@ -3438,7 +3442,7 @@ function renderProfile(){
  const gear='<h3>Снаряжение</h3>'+gearWheelV4(c,p,isEnemy)+setSummary(c.id)+(isEnemy?'':'<div class="profile-actions"><button onclick="unequipAll()">Снять всё</button><button onclick="openBag()">Сумка</button></div>');
  const stars='<h3>Повышение звёзд</h3>'+advancement(c.id);
  const talents='<h3>Пассивный талант</h3><p>'+(traits[c.id]?.text||'Индивидуальный талант пока не добавлен.')+'</p>'+bondPanel(c.id);
- const moves='<h3>Способности · '+s.scrolls+' свитков</h3>'+p.ranks.map((n,i)=>'<div class="v4-skill-row"><div><span>'+skills[c.id][i]+'</span><small>Ранг '+n+'/10'+(c.id==='itachi'&&i===2?' · Печать '+Math.round(100*sealChance(p))+'% (2 хода)':'')+'</small></div>'+(isEnemy?'':'<button onclick="trainSkill('+i+')" '+(n>=10||s.scrolls<n?'disabled':'')+'>'+ (n>=10?'MAX':'+'+n+' свитков')+'</button>')+'</div>').join('');
+ const moves='<h3>Способности · '+s.scrolls+' свитков</h3>'+p.ranks.map((n,i)=>'<div class="v4-skill-row"><div><span>'+techniqueName(c.id,i)+'</span><small>Ранг '+n+'/10'+(c.id==='itachi'&&i===2?' · Печать '+Math.round(100*sealChance(p))+'% (2 хода)':'')+'</small></div>'+(isEnemy?'':'<button onclick="trainSkill('+i+')" '+(n>=10||s.scrolls<n?'disabled':'')+'>'+ (n>=10?'MAX':'+'+n+' свитков')+'</button>')+'</div>').join('');
  const panes={development:develop,gear,stars,talents,skills:moves,stats:stats+'<p>'+elementsOf(c)+' · первая стихия определяет защиту.</p>'+bondPanel(c.id)};
  el('profileContent').innerHTML=stage+'<section class="v4-profile-right"><nav class="v4-profile-tabs" role="tablist">'+v4Tabs.map(([key,label])=>'<button role="tab" data-v4-tab="'+key+'" aria-selected="'+(key===v4ProfileTab)+'" onclick="profileTabV4(&quot;'+key+'&quot;)">'+label+'</button>').join('')+'</nav><div class="v4-profile-panels">'+v4Tabs.map(([key])=>'<section role="tabpanel" class="v4-profile-pane" data-v4-pane="'+key+'" '+(key===v4ProfileTab?'':'hidden')+'>'+panes[key]+'</section>').join('')+'</div></section>';
  setTimeout(()=>{if(el('profileModal').classList.contains('open')&&!el('bagModal').classList.contains('open')&&selectedProfile===c.id)mountHero3D(c)},0)

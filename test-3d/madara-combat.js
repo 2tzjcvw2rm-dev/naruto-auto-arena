@@ -66,6 +66,12 @@ function create(scene,slot,target,technique){
  const handle=mesh(new T.CylinderGeometry(.025,.025,.52,8),edge,fan);handle.position.y=-.36;
  for(const s of [-1,1])for(let i=0;i<3;i++){const dot=mesh(new T.SphereGeometry(.04,8,6),red,fan);dot.position.set(s*.11,.18+i*.22,.06);dot.scale.z=.25;}
  const wave=mesh(new T.TorusGeometry(.45,.025,6,40),blue);wave.rotation.x=-Math.PI/2;
+ // Uchiha Gaeshi: show the incoming chakra caught by the fan and released
+ // as the existing counter-wave. This visual does not create a new hit or status.
+ const incoming=mesh(new T.SphereGeometry(.21,12,8),material(0xffd399,.83));
+ const swallowed=mesh(new T.RingGeometry(.09,.122,24),material(0xe2f9ff,.76));
+ const reflector=new T.Vector3(),approaching=new T.Vector3();
+ incoming.visible=swallowed.visible=false;
  const sparks=Array.from({length:12},()=>mesh(new T.SphereGeometry(.025,6,4),ivory));
  const hits=comboTimes,done=new Set();let disposed=false,elapsedMs=0;
  const approach=v=>v.home.clone().add(new T.Vector3(-dir*.70,0,0));
@@ -97,7 +103,21 @@ function create(scene,slot,target,technique){
   slot.actor.updateMatrixWorld(true);const hand=slot.actor.getObjectByName('RightHand');
   fan.visible=p>.59&&p<.85;
   if(hand){hand.getWorldPosition(fan.position);hand.getWorldQuaternion(fan.quaternion);fan.rotateX(-.5);}
-  const travel=E(p,.69,.75),dissolve=1-E(p,.79,.91);vortex.visible=p>.68&&p<.92;vortex.position.copy(b).lerp(center,travel).setY(ground);vortex.scale.set(.7+travel*.7,.9,spread/1.1);vortex.rotation.y=ms*.009;
+  reflector.set(position.x+dir*.36,ground+1.3,position.z);
+  if(hand)reflector.copy(fan.position).add(new T.Vector3(dir*.10,.32,0));
+  approaching.copy(second.home).setY(ground+1.20);
+  incoming.visible=p>.595&&p<.702;
+  if(incoming.visible){
+   incoming.position.copy(approaching).lerp(reflector,E(p,.595,.692));
+   incoming.scale.setScalar(.5+E(p,.605,.648)*.66-E(p,.684,.706)*.70);
+  }
+  swallowed.visible=p>.678&&p<.748;
+  if(swallowed.visible){
+   swallowed.position.copy(reflector);swallowed.rotation.y=dir*Math.PI/2;
+   swallowed.scale.setScalar(.45+2.2*E(p,.678,.744));
+   swallowed.material.opacity=.76*(1-E(p,.7,.748));
+  }
+  const travel=E(p,.705,.75),dissolve=1-E(p,.79,.91);vortex.visible=p>.68&&p<.92;vortex.position.copy(b).lerp(center,travel).setY(ground);vortex.scale.set(.7+travel*.7,.9,spread/1.1);vortex.rotation.y=ms*.009;
   wind.opacity=.32*dissolve;windCore.opacity=.6*dissolve;
   ribbons.forEach((o,i)=>{o.rotation.y=-ms*.002*(1+i%3);o.scale.y=1+.06*Math.sin(ms*.006+i);});
   debris.forEach((o,i)=>{const t=((ms*.0007+i/24)%1),a=i*2.399+ms*.008,r=.24+t; o.position.set(Math.cos(a)*r,t*2.8,Math.sin(a)*r);o.rotation.set(ms*.004+i,ms*.003,0);});
