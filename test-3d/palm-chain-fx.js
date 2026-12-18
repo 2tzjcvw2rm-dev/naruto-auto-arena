@@ -2,38 +2,39 @@
 (()=>{
  const catalogue={
   sakura:[
-   ['okasho','Удар цветущей сакуры','Ōkashō',smash],
-   ['byakugo','Печать сотни сил','Byakugō no In',seal],
-   ['shosen','Мистическая ладонь','Shōsen Jutsu',heal]
+   ['okasho','桜花衝','Удар цветущей сакуры','Ōkashō',smash],
+   ['byakugo','百豪の印','Печать сотни сил','Byakugō no In',seal],
+   ['shosen','掌仙術','Мистическая ладонь','Shōsen Jutsu',heal]
   ],
   obito:[
-   ['kusari','Захват цепью','Kusari',chain],
-   ['kamui','Камуи','Kamui'],
-   ['izanagi','Идзанаги','Izanagi',rewrite]
+   ['kusari','鎖','Захват цепью','Kusari',chain],
+   ['kamui','神威','Камуи','Kamui'],
+   ['izanagi','伊邪那岐','Идзанаги','Izanagi',rewrite]
   ],
   hinata:[
-   ['juken','Мягкий кулак','Jūken',palm],
-   ['hakke-64','Восемь триграмм · 64 ладони','Hakke Rokujūyon Shō'],
-   ['shugo-hakke-64','Защита восьми триграмм · 64 ладони','Shugo Hakke Rokujūyon Shō',guard]
+   ['juken','柔拳','Мягкий кулак','Jūken',palm],
+   ['hakke-64','八卦六十四掌','Восемь триграмм · 64 ладони','Hakke Rokujūyon Shō'],
+   ['shugo-hakke-64','守護八卦六十四掌','Защита восьми триграмм · 64 ладони','Shugo Hakke Rokujūyon Shō',guard]
   ]
  };
  const prior=window.createArenaTechniqueFX;
  window.PalmChainTechniques={};
  for(const [hero,entries] of Object.entries(catalogue)){
-  window.PalmChainTechniques[hero]=entries.map(([slug,name,romaji],i)=>{
+  window.PalmChainTechniques[hero]=entries.map(([slug,ja,name,romaji],i)=>{
    skills[hero][i]=name;
-   return {key:hero+'.'+slug,name,romaji};
+   const status=['kusari','byakugo','shugo-hakke-64','izanagi'].includes(slug)?'adaptation':'named';
+   return {key:hero+'/'+slug,name,romaji,ja,status};
   });
  }
  window.createArenaTechniqueFX=function(T,scene,slot,target,index,...args){
-  const draw=catalogue[slot.id]?.[index]?.[3];
+  const draw=catalogue[slot.id]?.[index]?.[4];
   if(!draw)return prior(T,scene,slot,target,index,...args);
   const kind=window.PalmChainTechniques[slot.id][index].key;
   const root=new T.Group();root.name=kind;scene.add(root);
   function mesh(geometry,color){
    const m=new T.Mesh(geometry,new T.MeshBasicMaterial({color,transparent:true,
-    depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}));
-   root.add(m);return m;
+    depthWrite:false,side:T.DoubleSide,blending:T.NormalBlending}));
+   m.material.color.convertSRGBToLinear();root.add(m);return m;
   }
   const ring=(c,t=.04)=>mesh(new T.TorusBufferGeometry(1,t,5,48),c);
   // Retain the existing team-wide chakra streams under the seal.
@@ -53,14 +54,25 @@
  };
  function smash({T,mesh,ring,target,E}){
   const wave=ring(0xffbb94,.055);
+  const cracks=[];
+  for(let i=0;i<9;i++){
+   const a=i*2.4;
+   const pt=(r,b)=>new T.Vector3(r*Math.cos(b),0,r*Math.sin(b));
+   const path=[pt(.04,a),pt(.4,a+.23),pt(.59,a-.05),pt(.96+i%3*.12,a+.11)];
+   cracks.push(mesh(new T.TubeBufferGeometry(new T.CatmullRomCurve3(path),9,.018,3,false),0x583723));
+  }
   const rubble=Array.from({length:12},(_,i)=>{
    const rock=mesh(new T.OctahedronBufferGeometry(1),i%2?0x9c704f:0x75543f);
-   rock.material.blending=T.NormalBlending;return rock;
+   return rock;
   });
   return (p,y)=>{
    const t=E(p,.45,.88),w=E(p,.43,.5)*(1-t);
    wave.rotation.x=Math.PI/2;wave.position.copy(target.home).setY(y+.07);
    wave.scale.setScalar(.16+1.45*t);wave.material.opacity=w;
+   cracks.forEach(o=>{
+    o.position.copy(target.home).setY(y+.029);
+    o.scale.setScalar(E(p,.43,.62));o.material.opacity=1-E(p,.72,.98);
+   });
    rubble.forEach((rock,i)=>{
     const a=i*2.4,r=.22+t*(.65+i%4*.22);
     rock.position.set(target.home.x+Math.cos(a)*r,y+.06+4*t*(1-t)*(.4+i%5*.23),target.home.z+Math.sin(a)*r);
@@ -82,13 +94,22 @@
  }
  function heal({T,mesh,ring,slot,target,E}){
   const palms=[-1,1].map(()=>mesh(new T.SphereBufferGeometry(.19,12,8),0x54ffac));
-  const waves=[ring(0x5dfbaa),ring(0xbaffdf)];
+  const waves=[ring(0x19e890,.065),ring(0x74ffb9,.062)];
+  const strands=[-1,1].map(side=>{
+   const points=Array.from({length:32},(_,i)=>{
+    const t=i/31,a=t*5.6;
+    return new T.Vector3(.41*Math.cos(a)*side,t*1.3,.41*Math.sin(a)*side);
+   });
+   return mesh(new T.TubeBufferGeometry(new T.CatmullRomCurve3(points),32,.025,5,false),0x22da88);
+  });
   return (p,y)=>{
    const w=E(p,.05,.29)*(1-E(p,.74,.98)),travel=E(p,.18,.52);
    palms.forEach((o,i)=>{
     o.position.copy(slot.actor.position).lerp(target.home,travel);
     o.position.x+=(i-.5)*.47;o.position.y=y+1.18+.44*Math.sin(travel*Math.PI);
-    o.scale.set(w,.72*w,w);o.material.opacity=.84*w;
+    o.scale.set(w,.56*w,w);o.material.opacity=.69*w;
+    const ribbon=strands[i];ribbon.position.copy(target.home).setY(y+.12);
+    ribbon.rotation.y=p*7;ribbon.scale.setScalar(w*travel);ribbon.material.opacity=w*travel;
     const t=E(p,.31+i*.16,.81+i*.16);
     const r=waves[i];r.rotation.x=Math.PI/2;r.position.copy(target.home).setY(y+1.24-1.1*t);
     r.scale.setScalar(.24+.44*Math.sin(t*Math.PI));r.material.opacity=Math.sin(t*Math.PI);
@@ -96,7 +117,7 @@
   };
  }
  function chain({T,ring,slot,target,E}){
-  const links=Array.from({length:15},()=>ring(0xe0d4be,.22));
+  const links=Array.from({length:15},(_,i)=>ring(i%2?0x394358:0x787477,.25));
   const point=new T.Vector3();
   return (p,y)=>{
    const w=E(p,.17,.46)*(1-E(p,.64,.9));
@@ -120,7 +141,7 @@
    const w=E(p,.02,.22)*(1-E(p,.63,.82)),s=.5*w;
    [iris,pupil,...marks].forEach((o,i)=>{
     const a=i*2*Math.PI/3+3*p;
-    o.material.blending=T.NormalBlending;o.material.opacity=w;
+    o.renderOrder=5+i;o.material.opacity=w;
     o.position.copy(slot.home).setY(y+1.65);o.position.z+=.43+i*.013;
     if(i>=2){o.position.x+=.69*s*Math.cos(a);o.position.y+=.69*s*w*Math.sin(a)}
     o.scale.set(s,s*w,1);
