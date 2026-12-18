@@ -23,7 +23,7 @@ function placements(map,quality){
  }
  return out.filter(o=>green||o.key==='rock')
 }
-function courtyardSurface(T){
+function courtyardSurface(T,fine){
  const canvas=document.createElement('canvas'),W=canvas.width=1024,H=canvas.height=512;
  const g=canvas.getContext('2d');if(!g)return null;
  const r=rng(43702);
@@ -38,8 +38,9 @@ function courtyardSurface(T){
  g.fillStyle=bed;g.fillRect(0,0,W,H);
  // Weathered court, not a repeating tile: irregular stone cells share their edges.
  const sites=[];
- for(let j=0;j<8;j++)for(let i=0;i<13;i++){
-  sites.push({x:(i+.50+(r()-.5)*.92)*W/13,y:77+(j+.50+(r()-.5)*.95)*(H-77)/8,tone:r()});
+ const rows=fine?13:8,cols=fine?24:13;
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+  sites.push({x:(i+.50+(r()-.5)*.92)*W/cols,y:77+(j+.50+(r()-.5)*.95)*(H-77)/rows,tone:r()});
  }
  function cell(site){
   let poly=[[0,76],[W,76],[W,H],[0,H]];
@@ -58,7 +59,7 @@ function courtyardSurface(T){
  }
  for(const s of sites){
   const p=cell(s);if(p.length<3)continue;
-  const shade=Math.round(170+s.tone*22);
+  const shade=Math.round((fine?153:170)+s.tone*(fine?16:22));
   g.fillStyle='rgb('+shade+','+(shade-1)+','+(shade-16)+')';
   g.beginPath();g.moveTo(...p[0]);for(let i=1;i<p.length;i++)g.lineTo(...p[i]);g.closePath();g.fill();
   for(let i=0;i<p.length;i++){
@@ -91,8 +92,8 @@ function courtyardSurface(T){
  }
  const tex=new T.CanvasTexture(canvas);tex.encoding=T.sRGBEncoding;tex.anisotropy=2;return tex;
 }
-function groundTexture(T,map){
- if(map===0)return courtyardSurface(T);
+function groundTexture(T,map,fine){
+ if(map===0)return courtyardSurface(T,fine);
  const [soil,light,dark,path]=palettes[map],c=document.createElement('canvas');c.width=1024;c.height=512;
  const g=c.getContext('2d');if(!g)return null;
  const r=rng(3781+map);
@@ -116,7 +117,8 @@ function create(T,scene){
  const root=new T.Group(),props=new T.Group(),floor=new T.Mesh(new T.PlaneGeometry(33,15),new T.MeshLambertMaterial({color:0xffffff,transparent:true,depthWrite:false}));
  floor.rotation.x=-Math.PI/2;floor.position.set(0,-.025,2.1);floor.renderOrder=-1;root.add(floor,props);scene.add(root);
  let courtyard;
- let key=-1,detail=-1,serial=0,disposed=false;
+ let alternateFloor=null;
+ let fineCourt=false,key=-1,detail=-1,serial=0,disposed=false;
  const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=64;const sc=shadowCanvas.getContext('2d');const sg=sc.createRadialGradient(32,32,1,32,32,31);sg.addColorStop(0,'rgba(23,28,21,.45)');sg.addColorStop(1,'rgba(23,28,21,0)');sc.fillStyle=sg;sc.fillRect(0,0,64,64);
  const shadowTexture=new T.CanvasTexture(shadowCanvas),shadowGeometry=new T.PlaneGeometry(1,1),shadowMaterial=new T.MeshBasicMaterial({map:shadowTexture,transparent:true,depthWrite:false});
  const models=new Map(),pending=new Map();
@@ -126,15 +128,31 @@ function create(T,scene){
   const p=new Promise(resolve=>{if(!T.GLTFLoader){resolve(null);return}new T.GLTFLoader().load(new URL(files[id],base).href,g=>{models.set(id,g.scene);resolve(g.scene)},undefined,()=>resolve(null))});
   pending.set(id,p);p.then(()=>pending.delete(id));return p
  }
- function select(map,quality){
+ function select(map,quality,fine){
   map=Number.isInteger(map)&&palettes[map]?map:0;quality=Math.max(0,Math.min(3,quality|0));
-  if(key===map&&detail===quality)return;
-  const mapChanged=key!==map;key=map;detail=quality;const ticket=++serial;props.clear();
-  if(mapChanged){floor.material.map?.dispose();floor.material.map=groundTexture(T,map);floor.material.needsUpdate=true;floor.visible=!!floor.material.map;}
+  if(key===map&&detail===quality&&fineCourt===fine)return;
+  const reloadProps=key!==map||detail!==quality;
+  // Keep the other framing's surface for Paper Ocean. Props stay in place.
+  if(key!==map){
+   alternateFloor?.dispose();alternateFloor=null;
+   floor.material.map?.dispose();floor.material.map=groundTexture(T,map,fine);
+   floor.material.needsUpdate=true;floor.visible=!!floor.material.map;
+  }else if(fineCourt!==fine){
+   const previous=floor.material.map;
+   floor.material.map=alternateFloor||groundTexture(T,map,fine);
+   alternateFloor=previous;
+  }
+  fineCourt=fine;key=map;detail=quality;
   if(map===0&&!courtyard&&window.KonohaCourtyard){
    courtyard=window.KonohaCourtyard(T);root.add(courtyard);
   }
-  if(courtyard)courtyard.visible=map===0;
+  if(courtyard){
+   courtyard.visible=map===0;
+   courtyard.scale.y=fine?.91:1;
+   courtyard.position.z=fine?-.37:0;
+  }
+  if(!reloadProps)return;
+  const ticket=++serial;props.clear();
   const list=placements(map,quality);
   for(const id of new Set(list.map(o=>o.key)))load(id).then(source=>{
    if(!source||ticket!==serial||disposed)return;
@@ -146,7 +164,7 @@ function create(T,scene){
    }
   })
  }
- return {update(map,quality,y,visible){root.visible=!!visible;if(!visible)return;root.position.y=y;select(map,quality)},inspect(){return {map:key,quality:detail,props:props.children.filter(o=>o.userData.contactShadow).length,groundY:root.position.y,courtyard:!!courtyard?.visible}},dispose(){disposed=true;courtyard?.geometry.dispose();courtyard?.material.dispose();serial++;scene.remove(root);floor.geometry.dispose();floor.material.map?.dispose();floor.material.dispose();shadowTexture.dispose();shadowGeometry.dispose();shadowMaterial.dispose();props.clear()}}
+ return {update(map,quality,y,visible,fine=false){root.visible=!!visible;if(!visible)return;root.position.y=y;select(map,quality,fine)},inspect(){return {map:key,quality:detail,props:props.children.filter(o=>o.userData.contactShadow).length,groundY:root.position.y,courtyard:!!courtyard?.visible}},dispose(){disposed=true;courtyard?.geometry.dispose();courtyard?.material.dispose();serial++;scene.remove(root);floor.geometry.dispose();alternateFloor?.dispose();floor.material.map?.dispose();floor.material.dispose();shadowTexture.dispose();shadowGeometry.dispose();shadowMaterial.dispose();props.clear()}}
 }
 window.ArenaMapsV41={create,placements};
 })();

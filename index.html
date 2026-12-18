@@ -431,7 +431,7 @@ button:active{transform:translateY(2px)}
 <script src="./test-3d/battle-environment.js?v=20261105-konoha2" defer></script>
 <script src="./test-3d/naruto-combat.js?v=20261213-motion1-gale3-spiral5" defer></script>
 <script src="./test-3d/canon-techniques.js?v=1-pass1" defer></script><script src="./test-3d/arena-cuts.js?v=1" defer></script><script src="./test-3d/pain-combat.js?v=gravity3-repel5-pass2P-grip1" defer></script><script src="./test-3d/konan-combat.js?v=fold3-bind5" defer></script><script src="./test-3d/madara-susanoo.js?v=20261112-perfect4" defer></script><script src="./test-3d/madara-real-glb.js?v=20261213-titan1" defer></script><script src="./test-3d/madara-combat.js?v=canon1" defer></script><script src="./test-3d/dragon-effects.js?v=1-tide4" defer></script><script src="./test-3d/kakashi-combat.js?v=20261112-kamui1-motion2-dragons1-warp2-tide4" defer></script><script src="./test-3d/sasuke-combat.js?v=20261213-motion1-dragons1-spark5-pass1-pass2S" defer></script><script src="./test-3d/battle-pose.js?v=20261213-motion1-warp2-tide4-spark5-flock5-palms5-bloom5-spiral6-pass2S-pass2O-obito2-hinata2" defer></script><script src="./test-3d/battle-cinematics.js?v=20261111-naruto-ember2-gale3" defer></script><script src="./test-3d/battle-visual-upgrade.js?v=20261213-motion2-flock5-palms5-bloom5-spiral6-pass1" defer></script>
-<script src="./test-3d/palm-chain-fx.js?v=1-pass1-pass2S-pass2O-pass2H" defer></script><script src="./test-3d/battle-ultimate-fx.js?v=20261111-itachi-final1" defer></script><script src="./test-3d/obito-combat.js?v=2" defer></script><script src="./test-3d/hinata-techniques.js?v=2" defer></script><script src="./test-3d/itachi-susanoo.js?v=20261111-itachi-final1-totsuka3-pass1" defer></script><script src="./test-3d/battle-motion.js?v=20261213-motion1-dragons1-warp2-ember2-tide4-spark5-flock5-palms5-pass2H-hinata2" defer></script><script src="./test-3d/arena-maps-v41.js?v=4.2-stone1" defer></script><script src="./test-3d/battle-scene.js?v=canon1-pass2H-obito1-hinata2" defer></script><script src="./test-3d/battle-speed.js?v=20261216-speed5" defer></script><script src="./test-3d/battle-backdrop.js?v=20261105-calm1" defer></script><script src="./test-3d/madara-profile.js?v=20261112-armor1" defer></script>
+<script src="./test-3d/palm-chain-fx.js?v=1-pass1-pass2S-pass2O-pass2H" defer></script><script src="./test-3d/battle-ultimate-fx.js?v=20261111-itachi-final1" defer></script><script src="./test-3d/obito-combat.js?v=2" defer></script><script src="./test-3d/hinata-techniques.js?v=2" defer></script><script src="./test-3d/itachi-susanoo.js?v=20261111-itachi-final1-totsuka3-pass1" defer></script><script src="./test-3d/battle-motion.js?v=20261213-motion1-dragons1-warp2-ember2-tide4-spark5-flock5-palms5-pass2H-hinata2" defer></script><script src="./test-3d/arena-maps-v41.js?v=4.2-stone1-duel1" defer></script><script src="./test-3d/battle-scene.js?v=canon1-pass2H-obito1-hinata2-duel1" defer></script><script src="./test-3d/battle-speed.js?v=20261216-speed5" defer></script><script src="./test-3d/battle-backdrop.js?v=20261105-calm1" defer></script><script src="./test-3d/madara-profile.js?v=20261112-armor1" defer></script>
 <style>
 .mini-unit .seal-status{display:block;position:relative;left:50%;transform:translateX(-50%);width:max-content;padding:2px 4px;border-radius:5px;background:#801607;color:#ffec9e;border:1px solid #ff9230;font:bold 10px/1.1 sans-serif;white-space:nowrap}
 .mini-unit:has(.seal-status) .unit-power{display:none!important}
@@ -808,7 +808,18 @@ body.village-home #v4VillageScene svg{width:100%;height:100%}
 @media(max-width:600px) and (orientation:portrait){#startOverlay .village-bottom nav{flex-wrap:wrap;gap:4px}#startOverlay .village-bottom nav button{flex:1 0 44px;min-width:44px}#startOverlay .village-bottom nav button span{display:none}.v4-result-actions>div>button{font-size:11px}}
 @media(max-height:450px) and (orientation:landscape){.v4-screen-head{min-height:44px;padding:3px 10px}.v4-screen-head h2{font-size:18px}.v4-screen-head small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){:is(#collectionScreen,#summonScreen,#campaignScreen,#teamModal,#profileModal,#bagModal).open{animation:none}}
-</style></head>
+</style><style>
+@media (orientation:landscape){
+ body.battle-v4 .arena.court-day .mini-unit :is(.unit-name,.rage-bar,.trait-note,.unit-power){display:none!important}
+ body.battle-v4 .arena.court-day .mini-unit .unit-hp{width:36px!important;height:5px!important;margin:0 auto!important;background:#442934!important;border:1px solid #15242b!important;border-radius:3px}
+ body.battle-v4 .arena.court-day .enemy-unit .unit-hp i{background:#ff8977!important}
+ body.battle-v4 .arena.court-day .v4-unit-status:not(:empty){margin-top:1px;gap:1px}
+ body.battle-v4 .arena.court-day .v4-unit-status span{font:700 8px/10px Arial;padding:0 2px;white-space:nowrap}
+ body.battle-v4 .arena.court-day #battleFeed{top:64px!important;font:600 11px/14px Arial!important;max-width:45vw!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 8px!important}
+ body.battle-v4 .arena.court-day .v4-contact-pop{font-size:clamp(14px,2.3vw,22px)}
+}
+</style>
+</head>
 <body class="village-home">
 <header>
 <h1>🍥 Naruto Auto Arena</h1>
@@ -2840,7 +2851,7 @@ const action=ult?2:secondary?1:0,skill=globalThis.ArenaTechniques?.get(unit.id,a
 const target=chooseTarget(unit,own,pool,alive,action);
 let dmg=0,healed=0,crit=false;
 document.querySelectorAll('.mini-unit').forEach(n=>n.classList.remove('acting-now'));const acting=el((own===allies?'allyTeam':'foeTeam')+own.indexOf(unit));if(acting)acting.classList.add('acting-now');
-const feed=el('battleFeed');if(feed){feed.textContent=(ult?'🔥 УЛЬТА · ':action===1?'✨ ТЕХНИКА · ':'⚔️ АТАКА · ')+unit.name+' · '+skill+' · '+(nature(unit,action)||'Без стихии');feed.classList.toggle('ult-label',ult)}
+const feed=el('battleFeed');if(feed){feed.textContent=feed.closest?.('.court-day')&&!(unit.id==='konan'&&ult)?skill:(ult?'🔥 УЛЬТА · ':action===1?'✨ ТЕХНИКА · ':'⚔️ АТАКА · ')+unit.name+' · '+skill+' · '+(nature(unit,action)||'Без стихии');feed.classList.toggle('ult-label',ult)}
 if(unit.id==='obito'&&ult)grant(unit,'invincible');
 if(unit.id==='madara'&&ult)grant(unit,'controlImmune',2);
 if(unit.id==='naruto'&&ult)grant(unit,'leech',2);

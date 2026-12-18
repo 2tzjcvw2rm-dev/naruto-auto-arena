@@ -25,17 +25,49 @@ function initArena3d(){
   // Reuse the existing two lights. No shadow-map pass or extra lights on mobile.
   const sun=scene.children.find(o=>o.isDirectionalLight);
   const sky=scene.children.find(o=>o.isHemisphereLight);
-  let konohaLook=false;
+  let konohaLook=false,court=false;
+  // Only the arena copies receive stepped directional light. Keep all texture,
+  // morph and skinning code supplied by each character material.
+  function shadeFighter(meshes){
+    const copies=new Map(),bindings=[];
+    function shade(src){
+      if(!src||!src.isMeshStandardMaterial||src.transparent&&src.opacity<.9)return src;
+      if(copies.has(src))return copies.get(src);
+      const m=src.clone(),compile=src.onBeforeCompile;
+      m.customProgramCacheKey=()=>src.customProgramCacheKey()+'-daylight-1';
+      m.onBeforeCompile=function(shader,renderer){
+        compile.call(this,shader,renderer);
+        const marker='#include <output_fragment>';
+        const band=`
+          float keyLight=dot(normal,normalize(mat3(viewMatrix)*vec3(-.57,.84,.42)));
+          float value=.79+.16*smoothstep(-.13,-.045,keyLight)+.14*smoothstep(.42,.50,keyLight);
+          outgoingLight*=value;
+        `;
+        if(shader.fragmentShader.includes(marker))shader.fragmentShader=shader.fragmentShader.replace(marker,band+marker);
+        else shader.fragmentShader=shader.fragmentShader.replace('gl_FragColor = vec4( outgoingLight',band+'gl_FragColor = vec4( outgoingLight');
+      };
+      copies.set(src,m);return m;
+    }
+    for(const mesh of meshes){
+      const original=mesh.material,lit=Array.isArray(original)?original.map(shade):shade(original);
+      if(lit!==original)bindings.push({mesh,original,lit});
+    }
+    let enabled=false;
+    return {set(active){
+      if(active===enabled)return;
+      enabled=active;for(const b of bindings)b.mesh.material=active?b.lit:b.original;
+    },dispose(){this.set(false);for(const m of copies.values())m.dispose()}};
+  }
   function lightScene(){
     if(sun){
-      sun.color.setHex(konohaLook?0xffefd8:0xffe1ab);
-      sun.position.set(...(konohaLook?[-7,12,4]:[-8,14,8]));
-      sun.intensity=konohaLook?(detail===0?.66:.88):(detail===0?.52:.76);
+      sun.color.setHex(court?0xfff2d9:konohaLook?0xffefd8:0xffe1ab);
+      sun.position.set(...(court?[-7,10,5]:konohaLook?[-7,12,4]:[-8,14,8]));
+      sun.intensity=court?.96:konohaLook?(detail===0?.66:.88):(detail===0?.52:.76);
     }
     if(sky){
       sky.color.setHex(konohaLook?0xe2f1ff:0xfff0d7);
       sky.groundColor.setHex(konohaLook?0x727f64:0x657e7b);
-      sky.intensity=konohaLook?.86:1.01;
+      sky.intensity=court?.76:konohaLook?.86:1.01;
     }
   }
   configure(window.arenaQuality?.()??2);
@@ -53,6 +85,16 @@ function initArena3d(){
     if(konoha){gradient.addColorStop(.27,'rgba(17,22,17,.56)');gradient.addColorStop(.61,'rgba(28,32,25,.22)');}
     gradient.addColorStop(1,'rgba(22,30,27,0)');
     ctx.clearRect(0,0,64,64);ctx.fillStyle=gradient;ctx.fillRect(0,0,64,64);
+    if(court){
+      // The key is above camera left. Lay the long penumbra behind the heels.
+      ctx.save();ctx.translate(39,25);ctx.rotate(-.53);ctx.scale(1,.46);
+      const pen=ctx.createRadialGradient(0,0,0,0,0,24);
+      pen.addColorStop(0,'rgba(26,30,36,.55)');pen.addColorStop(1,'rgba(26,30,36,0)');
+      ctx.fillStyle=pen;ctx.fillRect(-24,-24,48,48);ctx.restore();
+      const core=ctx.createRadialGradient(32,32,1,32,32,13);
+      core.addColorStop(0,'rgba(25,20,14,.87)');core.addColorStop(1,'rgba(25,20,14,0)');
+      ctx.fillStyle=core;ctx.fillRect(18,18,28,28);
+    }
   }
   paintContactShadow(false);
   const shadowMap=new THREE.CanvasTexture(shadowCanvas),shadowGeometry=new THREE.PlaneGeometry(1.5,1.1);
@@ -70,20 +112,37 @@ function initArena3d(){
     const direction=side==='allyTeam'?1:-1;
     return new THREE.Vector3(-direction*({front:1.35,middle:2.9,back:4.45}[row]+(z>0?.24:0)),0,z);
   }
+  // Derive display coordinates from the original lanes without writing to team state.
+  function stageSlot(slot){
+    slot.home.copy(slot.lane);
+    if(court){
+      const side=Math.sign(slot.home.x),row=Math.abs(slot.home.x);
+      slot.home.x=side*((row<2?2.07:row<4?3.42:4.80)+(slot.home.z>0?.14:0));
+      slot.home.z*=1.06;
+    }
+    slot.shading.set(court);
+  }
+  function setCourt(enable){
+    court=enable;
+    for(const slot of slots)stageSlot(slot);
+    lightScene();paintContactShadow(konohaLook);shadowMap.needsUpdate=true;
+    host.parentElement.classList.toggle('court-day',court);
+    if(width&&height)fit();
+  }
   function fit(){
     camera.aspect=width/height;
     // Match the reference court: back row recedes, front row sits lower in frame.
     // Keep the same formation and the full fit volume for large models and HP bars.
     camera.fov=konohaLook?34:32;
-    const center=new THREE.Vector3(0,konohaLook?.37:wideBattle?.05:.85,0);
-    const view=new THREE.Vector3(0,konohaLook?.59:wideBattle?.50:.62,1).normalize();
+    const center=new THREE.Vector3(0,court?.28:konohaLook?.37:wideBattle?.05:.85,0);
+    const view=new THREE.Vector3(0,court?.63:konohaLook?.59:wideBattle?.50:.62,1).normalize();
     camera.position.copy(center).addScaledVector(view,25);camera.lookAt(center);camera.updateMatrixWorld(true);
     const inverse=camera.quaternion.clone().invert(),tan=Math.tan(camera.fov*Math.PI/360);
     let distance=1;
     // Include body width, overhead HP, rear/front lanes and effect clearance.
     for(const x of [-5.5,5.5])for(const y of (wideBattle?[-1.1,1.55]:[0,2.65]))for(const z of [-2.35,2.35]){
       const p=new THREE.Vector3(x,y,z).sub(center).applyQuaternion(inverse);
-      distance=Math.max(distance,p.z+Math.abs(p.x)/(tan*camera.aspect)*(konohaLook?1.04:wideBattle?1.05:1.06),p.z+Math.abs(p.y)/tan*(konohaLook?1.15:wideBattle?1.19:1.12));
+      distance=Math.max(distance,p.z+Math.abs(p.x)/(tan*camera.aspect)*(court?1.08:konohaLook?1.04:wideBattle?1.05:1.06),p.z+Math.abs(p.y)/tan*(court?1.12:konohaLook?1.15:wideBattle?1.19:1.12));
     }
     camera.position.copy(center).addScaledVector(view,distance);camera.lookAt(center);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
   }
@@ -103,6 +162,8 @@ function initArena3d(){
       const target=slots.find(x=>x.side===targetSide&&x.index===targetIndex);
       if(!target)return false; // Keep original 2D fallback during GLB loading.
       if((active.id==='pain'||active.id==='konan'||active.id==='itachi'||active.id==='naruto'||active.id==='sasuke'||active.id==='kakashi'||active.id==='madara')&&active.effect)return true;
+      // Paper Ocean computes its camera and sea bounds at creation, before the next draw.
+      if(court&&active.id==='konan'&&technique===2)setCourt(false);
       active.effect?.dispose();active.effect=null;
       active.attackAt=effectClock;active.effectAt=effectClock;
       active.technique=technique;active.target=target;active.onImpact=onImpact;active.impactMs=technique===2?1817:868;
@@ -153,7 +214,7 @@ function initArena3d(){
     contactPoint(side,index){const slot=slots.find(x=>x.side===side&&x.index===index);return slot?screenPoint(new THREE.Vector3(slot.actor.position.x,slot.actor.position.y+.65,slot.actor.position.z),activeRenderCamera||camera):null},
     bind(){
       const currentBind=++bindSerial;
-      for(const slot of slots){slot.seal?.dispose();slot.returnEffect?.dispose();slot.effect?.dispose();slot.motion?.dispose?.();slot.pose?.dispose?.();scene.remove(slot.actor,slot.shadow)}
+      for(const slot of slots){slot.shading.dispose();slot.seal?.dispose();slot.returnEffect?.dispose();slot.effect?.dispose();slot.motion?.dispose?.();slot.pose?.dispose?.();scene.remove(slot.actor,slot.shadow)}
       window.BattleCinematics?.clear();
       slots=[];
       for(const [side,units] of [['allyTeam',allies],['foeTeam',foes]])units.forEach((u,i)=>{
@@ -169,7 +230,8 @@ function initArena3d(){
           const motion=u.id==='pain'||u.id==='konan'?null:combat?CombatProfile.mount(u.id,fighter,{renderer,scene,camera,battle:true}):(u.id==='naruto'?NarutoCombat.mount(fighter):u.id==='sasuke'?makeSasukeProfileMotion(fighter,true):makeHeroMotion(u.id,fighter));
           const pose=u.id==='pain'?PainCombat.pose(fighter):window.BattlePose?.mount(fighter,u.id)||null;
           const posedMeshes=bodyMeshes.map(mesh=>mesh.parent?mesh:model.getObjectByName(mesh.name)).filter(Boolean);
-          slots.push({layers:window.ArenaMotion?.mount(fighter,u.id,i),id:u.id,combatant:u,unit,model,bodyMeshes:posedMeshes,actor,fighter,shadow,home,side,index:i,motion,pose,attackAt:null,technique:0,target:null,phase:'idle',downGraceUntil:0});unit.classList.add('has-model');
+          slots.push({lane:home.clone(),shading:shadeFighter(posedMeshes),layers:window.ArenaMotion?.mount(fighter,u.id,i),id:u.id,combatant:u,unit,model,bodyMeshes:posedMeshes,actor,fighter,shadow,home,side,index:i,motion,pose,attackAt:null,technique:0,target:null,phase:'idle',downGraceUntil:0});unit.classList.add('has-model');
+          stageSlot(slots[slots.length-1]);
         });
       });
     },
@@ -192,7 +254,8 @@ function initArena3d(){
     const map=Number(host.dataset?.arenaMap||0);
     const nextLook=wideBattle&&map===0;
     const lookChanged=nextLook!==konohaLook;
-    if(lookChanged){konohaLook=nextLook;lightScene();paintContactShadow(konohaLook);shadowMap.needsUpdate=true}
+    const nextCourt=nextLook&&!slots.some(a=>a.id==='konan'&&a.technique===2&&a.effect);
+    if(lookChanged||nextCourt!==court){konohaLook=nextLook;setCourt(nextCourt)}
     const resized=width!==rect.width||height!==rect.height;
     if(resized||lastCameraMode!==wideBattle||lookChanged){
       width=rect.width;height=rect.height;lastCameraMode=wideBattle;
@@ -201,7 +264,7 @@ function initArena3d(){
     }
     // Camera changes do not affect world grounding, lanes, collision, or timing.
     visualGroundY=height>=width?-2.65:-1.1;
-    if(mapEnvironment){try{mapEnvironment.update(map,detail,visualGroundY,wideBattle)}catch(error){mapEnvironment.dispose();mapEnvironment=null;console.warn('Hybrid arena fallback',error)}}
+    if(mapEnvironment){try{mapEnvironment.update(map,detail,visualGroundY,wideBattle,court)}catch(error){mapEnvironment.dispose();mapEnvironment=null;console.warn('Hybrid arena fallback',error)}}
     const warp=slots.find(x=>x.effect?.pull);
     warp?.effect.restore();
     const palmsInPlay=slots.filter(a=>a.id==='hinata'&&a.effect&&effectClock-a.effectAt<1400);
@@ -212,8 +275,8 @@ function initArena3d(){
       if(slot.returnEffect&&!slot.returnEffect.update(effectClock-slot.returnAt,visualGroundY))slot.returnEffect=null;
       actor.scale.setScalar(1.65*(slot.kamuiWarp===undefined?1:slot.kamuiWarp));
       actor.visible=!slot.combatant?.kamuiUntilRound&&(!unit.classList.contains('down')||effectClock<(slot.downGraceUntil||0));
-      shadow.visible=detail>0&&actor.visible;
-      shadow.scale.set(konohaLook?1.12:1,konohaLook?.90:1,1);
+      shadow.visible=(court||detail>0)&&actor.visible;
+      shadow.scale.set(court?1.18:konohaLook?1.12:1,court?1.05:konohaLook?.90:1,1);
       shadow.rotation.z=konohaLook?-.20:0;shadow.renderOrder=konohaLook?1:0;
       const locked=slot.combatant?.sealTurns>0&&slot.combatant.curHp>0;
       if(locked&&!slot.seal)slot.seal=createTotsukaSeal(THREE,scene);
@@ -326,7 +389,7 @@ function initArena3d(){
       if(slot.effect&&!slot.effect.update(elapsed,visualGroundY))slot.effect=null;
       shadow.position.set(actor.position.x,visualGroundY+.012,actor.position.z);
       if(slot.onImpact&&slot.id!=='pain'&&!(slot.id==='konan')&&slot.id!=='naruto'&&slot.id!=='sasuke'&&!(slot.id==='kakashi'||slot.id==='madara')&&elapsed>=slot.impactMs){const impact=slot.onImpact;slot.onImpact=null;impact();}
-      const label=slotPoint(slot,1.98);
+      const label=slotPoint(slot,court?1.89:1.98);
       // Separate the two HUD stacks only during Hinata's choreography.
       const pair=palmsInPlay.find(a=>a===slot||a.target===slot);
       if(pair){
