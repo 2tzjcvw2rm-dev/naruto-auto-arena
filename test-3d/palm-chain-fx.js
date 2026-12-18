@@ -129,17 +129,23 @@
   };
  }
  function chain({T,ring,slot,target,E}){
-  const links=Array.from({length:15},(_,i)=>ring(i%2?0x394358:0x787477,.25));
-  const point=new T.Vector3();
+  const links=Array.from({length:23},(_,i)=>ring(i%2?0x243045:0x8895a7,.29));
+  const start=new T.Vector3(),axis=new T.Vector3(1,0,0),along=new T.Vector3();
   return (p,y)=>{
-   const w=E(p,.17,.46)*(1-E(p,.64,.9));
+   const throwEnd=E(p,.14,.48),pull=E(p,.43,.61),release=E(p,.69,.9);
+   start.copy(slot.actor.position).setY(y+1.03+.14*pull);
+   const radius=.64-.31*pull+.23*release;
    links.forEach((o,i)=>{
-    const t=i/14,a=t*Math.PI*2;
-    point.copy(target.home);point.x+=.48*Math.cos(a);point.z+=.48*Math.sin(a);
-    o.position.copy(slot.actor.position).lerp(point,w);
-    o.position.y=y+1-.28*Math.sin(Math.PI*w)+.18*Math.sin(a);
-    o.rotation.set(i%2?.95:.28,Math.PI/2-a,.4);
-    o.scale.set(.145*w,.084*w,.12*w);o.material.opacity=w;
+    const t=i/22,w=E(throwEnd,t-.06,t+.01)*(1-E(release,1-t,1.06-t));
+    const a=(t-.25)*8.6-Math.PI;
+    o.position.copy(target.home).setY(y+.91+.32*(t-.25));
+    o.position.x+=radius*Math.cos(Math.max(-Math.PI,a));o.position.z+=radius*Math.sin(Math.max(-Math.PI,a));
+    if(t<.25){
+     along.subVectors(o.position,start).normalize();
+     o.position.lerp(start,1-t*4);o.position.y+=.28*(1-pull)*Math.sin(t*4*Math.PI);
+    }else along.set(-Math.sin(a),.08,Math.cos(a)).normalize();
+    o.quaternion.setFromUnitVectors(axis,along);o.rotateX(i%2?1.21:.14);
+    o.scale.set(t<.25?.103:radius*.25,.063,.09);o.material.opacity=w;o.visible=w>.01;
    });
   };
  }
@@ -148,20 +154,26 @@
   const iris=mesh(new T.CircleBufferGeometry(1,40),0xe13b46);
   const pupil=mesh(new T.CircleBufferGeometry(.38,24),0x21172c);
   const marks=Array.from({length:3},()=>mesh(new T.CircleBufferGeometry(.145,12),0x21172c));
-  const rewind=ring(0xffd9ab),hit=ring(0xff6655);
+  const lids=[-1,1].map(side=>({side,line:stroke(T,mesh,0x261629,.044)}));
+  const rewind=[-1,1].map(side=>({side,line:stroke(T,mesh,0xff695a,.052)}));
   return (p,y)=>{
-   const w=E(p,.02,.22)*(1-E(p,.63,.82)),s=.5*w;
+   const w=E(p,.02,.22)*(1-E(p,.63,.82)),s=.31*w;
    [iris,pupil,...marks].forEach((o,i)=>{
     const a=i*2*Math.PI/3+3*p;
     o.renderOrder=5+i;o.material.opacity=w;
-    o.position.copy(slot.home).setY(y+1.65);o.position.z+=.43+i*.013;
+    o.position.copy(slot.home).setY(y+1.49);o.position.x+=slot.side==='allyTeam'?-.6:.6;o.position.z+=.43+i*.013;
     if(i>=2){o.position.x+=.69*s*Math.cos(a);o.position.y+=.69*s*w*Math.sin(a)}
     o.scale.set(s,s*w,1);
    });
-   rewind.position.copy(slot.home).setY(y+1);rewind.scale.setScalar(1.4*(1-E(p,.23,.72)));
-   rewind.material.opacity=w;
-   const u=E(p,.48,.93);
-   hit.position.copy(target.home).setY(y+1);hit.scale.setScalar(u);hit.material.opacity=Math.sin(Math.PI*u);
+   lids.forEach(({side,line})=>line(w,(pt,t)=>{
+    pt.copy(iris.position);pt.x+=(t-.5)*1.12;pt.y+=side*.32*w*Math.sin(Math.PI*t);pt.z+=.1;
+   }));
+   rewind.forEach(({side,line})=>line(E(p,.1,.25)*(1-E(p,.62,.85)),(pt,t)=>{
+    const u=E(p-.22*t,.12,.63);
+    pt.copy(target.home).lerp(iris.position,u);
+    pt.y=y+1+.49*u+side*.51*Math.sin(Math.PI*u);
+    pt.z+=.4*Math.sin(6*u)*side;
+   }));
   };
  }
  function palm({T,mesh,ring,slot,target,E}){
