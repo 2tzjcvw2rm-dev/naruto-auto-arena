@@ -4,7 +4,7 @@
 const files={tree:'tree.glb',bush:'bush.glb',rock:'rock.glb',grass:'grass.glb'};
 const base=new URL('assets/arena/',document.currentScript?.src||new URL('./test-3d/arena-maps-v41.js',location.href));
 const palettes=[
- ['#7e925e','#b1ad76','#465d40','#b8aa79',true],
+ ['#799455','#ded4b8','#595846','#c4bda6',true],
  ['#69845a','#9cab70','#3b583d','#ac9c6d',true],
  ['#869b68','#bcc58a','#526b4e','#b8b28b',true],
  ['#928271','#c0ab8c','#655d58','#b9a58b',false],
@@ -33,18 +33,31 @@ function groundTexture(T,map){
   g.save();g.translate(x,y);g.scale(rx,ry);const v=g.createRadialGradient(0,0,0,0,0,1);v.addColorStop(0,color);v.addColorStop(1,'rgba(0,0,0,0)');g.globalAlpha=alpha;g.fillStyle=v;g.fillRect(-1,-1,2,2);g.restore()
  }
  for(let i=0;i<95;i++)patch(r()*1024,r()*512,35+r()*145,10+r()*63,i%3===0?dark:light,.15+r()*.32);
- g.globalAlpha=.6;g.fillStyle=path;g.beginPath();g.moveTo(140,0);g.bezierCurveTo(210,160,110,310,-60,512);g.lineTo(1084,512);g.bezierCurveTo(930,300,810,130,862,0);g.closePath();g.fill();g.globalAlpha=1;
+ g.globalAlpha=map===0 ? .95 : .6;g.fillStyle=path;g.beginPath();g.moveTo(140,0);g.bezierCurveTo(210,160,110,310,-60,512);g.lineTo(1084,512);g.bezierCurveTo(930,300,810,130,862,0);g.closePath();g.fill();g.globalAlpha=1;
  for(let i=0;i<240;i++)patch(r()*1024,r()*512,8+r()*49,2+r()*13,i%2?light:dark,.06+r()*.13);
  for(let i=0;i<22000;i++){g.globalAlpha=.08+r()*.19;g.fillStyle=i%2?light:dark;g.fillRect(r()*1024,r()*512,.7+r()*3.6,.5+r()*1.7)}
  for(let i=0;i<360;i++){const x=r()*1024,y=r()*512,w=1+r()*6;g.fillStyle=dark;g.globalAlpha=.18+r()*.16;g.beginPath();g.ellipse(x,y,w,w*.27,r(),0,Math.PI*2);g.fill();g.fillStyle=light;g.globalAlpha=.20;g.fillRect(x-w*.6,y-1,w,1)}
  // Ground texture is composited with the backdrop, not an opaque painted sheet.
  g.globalAlpha=1;g.globalCompositeOperation='destination-in';
- const fade=g.createLinearGradient(0,0,0,512);fade.addColorStop(0,'rgba(255,255,255,0)');fade.addColorStop(.25,'rgba(255,255,255,.38)');fade.addColorStop(.60,'rgba(255,255,255,.87)');fade.addColorStop(.88,'rgba(255,255,255,.87)');fade.addColorStop(1,'rgba(255,255,255,.22)');g.fillStyle=fade;g.fillRect(0,0,1024,512);g.globalCompositeOperation='source-over';
+ if(map===0){
+  g.fillStyle="rgba(255,255,255,.94)";g.fillRect(0,0,1024,512);
+ }else{
+ const fade=g.createLinearGradient(0,0,0,512);fade.addColorStop(0,'rgba(255,255,255,0)');fade.addColorStop(.25,'rgba(255,255,255,.38)');fade.addColorStop(.60,'rgba(255,255,255,.87)');fade.addColorStop(.88,'rgba(255,255,255,.87)');fade.addColorStop(1,'rgba(255,255,255,.22)');g.fillStyle=fade;g.fillRect(0,0,1024,512);}
+ g.globalCompositeOperation='source-over';
+ if(map===0){
+  // Paint contact shade into the ground under the shops and the gate.
+  g.fillStyle='#688149';g.fillRect(0,0,1024,74);
+  for(let i=0;i<450;i++)patch(r()*1024,r()*78,5+r()*26,2+r()*9,i%2?soil:dark,.48);
+  for(const x of [295,730])patch(x,34,93,39,'#15251d',.95);
+  for(let i=0;i<160;i++)patch(r()*1024,70+r()*24,12+r()*39,6+r()*21,i%2?soil:dark,.72);
+  for(const x of [410,512,614])patch(x,54,99,45,'#182119',.96);
+ }
  const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;tex.anisotropy=2;return tex
 }
 function create(T,scene){
  const root=new T.Group(),props=new T.Group(),floor=new T.Mesh(new T.PlaneGeometry(33,15),new T.MeshLambertMaterial({color:0xffffff,transparent:true,depthWrite:false}));
  floor.rotation.x=-Math.PI/2;floor.position.set(0,-.025,2.1);floor.renderOrder=-1;root.add(floor,props);scene.add(root);
+ let courtyard;
  let key=-1,detail=-1,serial=0,disposed=false;
  const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=64;const sc=shadowCanvas.getContext('2d');const sg=sc.createRadialGradient(32,32,1,32,32,31);sg.addColorStop(0,'rgba(23,28,21,.45)');sg.addColorStop(1,'rgba(23,28,21,0)');sc.fillStyle=sg;sc.fillRect(0,0,64,64);
  const shadowTexture=new T.CanvasTexture(shadowCanvas),shadowGeometry=new T.PlaneGeometry(1,1),shadowMaterial=new T.MeshBasicMaterial({map:shadowTexture,transparent:true,depthWrite:false});
@@ -60,6 +73,10 @@ function create(T,scene){
   if(key===map&&detail===quality)return;
   key=map;detail=quality;const ticket=++serial;props.clear();
   floor.material.map?.dispose();floor.material.map=groundTexture(T,map);floor.material.needsUpdate=true;floor.visible=!!floor.material.map;
+  if(map===0&&!courtyard&&window.KonohaCourtyard){
+   courtyard=window.KonohaCourtyard(T);root.add(courtyard);
+  }
+  if(courtyard)courtyard.visible=map===0;
   const list=placements(map,quality);
   for(const id of new Set(list.map(o=>o.key)))load(id).then(source=>{
    if(!source||ticket!==serial||disposed)return;
@@ -71,7 +88,7 @@ function create(T,scene){
    }
   })
  }
- return {update(map,quality,y,visible){root.visible=!!visible;if(!visible)return;root.position.y=y;select(map,quality)},inspect(){return {map:key,quality:detail,props:props.children.filter(o=>o.userData.contactShadow).length,groundY:root.position.y}},dispose(){disposed=true;serial++;root.removeFromParent();floor.geometry.dispose();floor.material.map?.dispose();floor.material.dispose();shadowTexture.dispose();shadowGeometry.dispose();shadowMaterial.dispose();props.clear()}}
+ return {update(map,quality,y,visible){root.visible=!!visible;if(!visible)return;root.position.y=y;select(map,quality)},inspect(){return {map:key,quality:detail,props:props.children.filter(o=>o.userData.contactShadow).length,groundY:root.position.y,courtyard:!!courtyard?.visible}},dispose(){disposed=true;courtyard?.geometry.dispose();courtyard?.material.dispose();serial++;scene.remove(root);floor.geometry.dispose();floor.material.map?.dispose();floor.material.dispose();shadowTexture.dispose();shadowGeometry.dispose();shadowMaterial.dispose();props.clear()}}
 }
 window.ArenaMapsV41={create,placements};
 })();
