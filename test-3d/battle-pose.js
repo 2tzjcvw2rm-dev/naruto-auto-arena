@@ -67,7 +67,7 @@ function sealPose(fighter,id){
   parts.push({mesh,source,mat});
  });
  return {update(p,k){
-  const w=k===1?ease(p,0,.21)*(1-ease(p,.64,.98)):0,send=ease(p,.22,.44);
+  const w=k===1||id==='sakura'&&k===2?ease(p,0,.21)*(1-ease(p,.64,.98)):0,send=ease(p,.22,.44);
   for(const {mesh} of parts){
    mesh.morphTargetInfluences[0]=w*(1-send);mesh.morphTargetInfluences[1]=w*send;
   }
