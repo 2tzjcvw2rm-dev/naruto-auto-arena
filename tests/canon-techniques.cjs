@@ -4,7 +4,7 @@ const c=vm.createContext({CustomEvent:class{constructor(type,{detail}){Object.as
 vm.runInContext(fs.readFileSync(src,'utf8'),c);
 const {get,cast}=c.ArenaTechniques;
 const keys=new Set(),files=new Set();
-for(const hero of ['naruto','sasuke','kakashi','itachi','pain','madara','konan']){
+for(const hero of ['naruto','sasuke','kakashi','itachi','pain','madara','konan','sakura','hinata','obito']){
  for(const slot of [0,1,2]){
   if(hero==='konan'&&slot===2)continue;
   const move=get(hero,slot);assert(move?.label&&move?.romaji&&move?.ja,hero+'/'+slot);
@@ -13,7 +13,7 @@ for(const hero of ['naruto','sasuke','kakashi','itachi','pain','madara','konan']
   assert(Object.isFrozen(move));
  }
 }
-assert.equal(keys.size,20);
+assert.equal(keys.size,29);
 assert.equal(get('sasuke',0).label,'Катон: Большой огненный шар');
 assert.equal(get('konan',2),null);
 assert.equal(cast('konan',2,'allyTeam'),null);
@@ -24,4 +24,4 @@ assert.equal(cast('sasuke',0,'allyTeam').move.id,'sasuke/gokakyu');
 assert.equal(seen.length,1);
 assert.equal(seen[0].type,'arena:technique-cast');
 assert.equal(seen[0].detail.side,'allyTeam');
-console.log('PASS 20 stable technique cues; untouched Konan ultimate; no audio output');
+console.log('PASS 29 stable technique cues; untouched Konan ultimate; no audio output');

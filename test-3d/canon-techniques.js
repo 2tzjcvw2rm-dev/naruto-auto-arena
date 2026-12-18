@@ -2,6 +2,15 @@
 (function(root){
 'use strict';
 const entries={
+"sakura": [["okasho", "Удар цветущей сакуры", "Ōkashō", "桜花衝", "named"],
+  ["byakugo", "Печать сотни сил", "Byakugō no In", "百豪の印", "adaptation"],
+  ["shosen", "Мистическая ладонь", "Shōsen Jutsu", "掌仙術", "named"]],
+ "obito": [["kusari", "Захват цепью", "Kusari", "鎖", "adaptation"],
+  ["kamui", "Камуи", "Kamui", "神威", "named"],
+  ["izanagi", "Идзанаги", "Izanagi", "伊邪那岐", "adaptation"]],
+ "hinata": [["juken", "Мягкий кулак", "Jūken", "柔拳", "named"],
+  ["hakke-64", "Восемь триграмм · 64 ладони", "Hakke Rokujūyon Shō", "八卦六十四掌", "named"],
+  ["shugo-hakke-64", "Защита восьми триграмм · 64 ладони", "Shugo Hakke Rokujūyon Shō", "守護八卦六十四掌", "adaptation"]],
  naruto:[
   ['kage-bunshin','Теневые клоны','Kage Bunshin no Jutsu','影分身の術'],
   ['rasengan','Расенган','Rasengan','螺旋丸'],
